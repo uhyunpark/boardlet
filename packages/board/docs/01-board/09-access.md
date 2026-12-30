@@ -554,7 +554,8 @@ all of them. They don't say where or what.
 
 ### Is there a static token for callers without OIDC?
 
-No: the board issues no credentials. A caller with an OIDC token gets in by a
+On a board on Cloudflare, yes: see [Tokens](./13-tokens.md). Any other board
+issues no credentials. A caller with an OIDC token gets in by a
 [grant](#grants) that names it, a project, a repository's runs, or an issuer's
 claims, and each token lives as long as it does. A credential of your own,
 such as a session cookie, takes

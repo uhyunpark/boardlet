@@ -6,6 +6,9 @@ import type { BlobStore } from './blob.ts'
 import { METHODS } from './routing.ts'
 import { alarmScheduler, type AlarmScheduler, type AlarmStorage } from '../scheduler/alarm.ts'
 import { durableSqlite } from '../store/durable-sqlite.ts'
+import { tokenGrants, untilRevoked } from '../tokens/store.ts'
+import type { StoredGrant } from './auth.ts'
+import { unauthorized } from './errors.ts'
 
 export type CloudflareOptions = {
   /** The Durable Object's `ctx.storage`. Its class must be listed in `new_sqlite_classes`. */
@@ -33,14 +36,32 @@ export function cloudflare(options: CloudflareOptions): CloudflareBackend {
   }
 
   const methods = Object.fromEntries(
-    METHODS.map((name) => [name, async (caller: Caller, input: never, signal: AbortSignal) => (open().backend[name] as (...args: unknown[]) => unknown)(caller, input, signal)]),
+    METHODS.map((name) => [
+      name,
+      async (caller: Caller, input: { wait?: number } | undefined, signal: AbortSignal) => {
+        const method = open().backend[name] as (...args: unknown[]) => unknown
+        if (!input?.wait || !('identity' in caller)) return method(caller, input, signal)
+        const revoked = untilRevoked(options.storage, caller.identity.principal.id)
+        const answer = await method(caller, input, AbortSignal.any([signal, revoked]))
+        if (revoked.aborted) throw unauthorized('this token was revoked')
+        return answer
+      },
+    ]),
   ) as unknown as ProtocolMethods
 
   return {
     ...methods,
     routes: [],
     keeps: true,
-    trust: { grants: async () => open().backend.trust.grants() },
+    trust: {
+      // Added to the array the engine answered, which `decided` knows it by.
+      async grants() {
+        const grants = (await open().backend.trust.grants()) as StoredGrant[]
+        grants.push(...tokenGrants(options.storage))
+        return grants
+      },
+      decided: (access, grants) => open().backend.trust.decided(access, grants),
+    },
     bind(given) {
       if (binding) throw new Error('cloudflare: this backend already serves a board: create one cloudflare() per board()')
       binding = given
