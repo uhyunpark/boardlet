@@ -146,6 +146,38 @@ describe("a board's tokens", () => {
     expect((await team(ADMIN, 'GET', '/messages?channel=dev')).body.messages.map(({ text }: { text: string }) => text)).toEqual(['from gemini'])
   })
 
+  it('sends none of them where a grant names whoever was revoked, or every person, either', async () => {
+    const { team, make, call, alarm } = worker()
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const secrets = { ada: await make('ada', 'owner'), mac: await make('mac') }
+    const grants = [
+      { principals: [{ kind: 'project', project: 'prj_mac', environments: ['production'] }, { kind: 'user', userId: 'ada' }], can: { dev: ['read', 'post'] } },
+      { principals: [{ kind: 'all-users' }], can: { ops: ['read', 'post'] } },
+    ]
+    expect((await team(ADMIN, 'POST', '/grants/batch', { grants, lockMeOut: true })).status).toBe(200)
+    const later = (secret: string, channel: string, text: string) => team(secret, 'POST', '/schedules', { channel, text, in: '1m' })
+    for (const [secret, channel] of [[secrets.ada, 'dev'], [secrets.ada, 'ops'], [secrets.mac, 'dev'], [ADMIN, 'dev'], [ADMIN, 'ops']] as const) expect((await later(secret, channel, 'late')).status).toBe(201)
+    for (const name of ['ada', 'mac']) await call(ADMIN, 'DELETE', `/api/tokens/${name}`)
+    for (let ran = 0; ran < 5; ran++) {
+      vi.setSystemTime(Date.now() + 61_000)
+      await alarm()
+    }
+    for (const channel of ['dev', 'ops']) {
+      const { messages } = (await team(ADMIN, 'GET', `/messages?channel=${channel}`)).body
+      expect(messages.map(({ by }: { by: { principal: string } }) => by.principal)).toEqual(['site:user:owner'])
+    }
+    // Made again, it's named by the grant again.
+    const again = await make('mac', 'reader')
+    expect((await team(again, 'POST', '/messages', { channel: 'dev', text: 'back' })).status).toBe(201)
+  })
+
+  it('leaves the admin able to change grants once the one that lets every person in is revoked', async () => {
+    const { team } = worker()
+    expect((await team(ADMIN, 'POST', '/grants/g1/revoke', {})).body).toEqual({ revoked: true })
+    const back = await team(ADMIN, 'POST', '/grants', { principals: [{ kind: 'all-users' }], can: { '*': ['read'] } })
+    expect(back.status).toBe(200)
+  })
+
   it('makes a revoked name again as who it was, with only its new secret', async () => {
     const { team, make, call } = worker()
     for (const role of ['owner', 'agent']) {

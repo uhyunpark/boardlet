@@ -14,9 +14,9 @@ export const ADMIN_NAME = 'owner'
 export type TokenRow = { name: string; role: TokenRole; created_at: number; used_at: number | null }
 
 /**
- * Makes the tables. `board_tokens_closed` names the owners whose tokens were revoked: a person is let
- * in by every board's first grant, so it takes a line of their own to shut one out of a stream still
- * open, or of a schedule they left.
+ * Makes the tables. `board_tokens_closed` names whose tokens were revoked, as `closedAs` spells them:
+ * every board's first grant lets a person in, and a grant someone made may name an agent, so it takes
+ * a record to shut one out of a stream still open, or of a schedule they left.
  */
 function ensure(storage: DurableStorage) {
   storage.sql.exec(`create table if not exists board_tokens (
@@ -35,6 +35,9 @@ export const principalId = (name: string, role: TokenRole) => (role === 'owner' 
 
 /** A grant takes a project's ID as `prj_` and letters and digits, so a hyphen is an `X`: names have no capitals, so no two share one. */
 const projectOf = (name: string) => `prj_${name.replaceAll('-', 'X')}`
+
+/** Who a revoked token was, as `board_tokens_closed` and a grant name them: an agent's project ID has a `_`, which no owner's name has. */
+const closedAs = ({ name, role }: Pick<TokenRow, 'name' | 'role'>) => (role === 'owner' ? name : projectOf(name))
 
 /** Each object's callers with something waiting here, by principal: what a revoke cuts short. */
 const waiting = new WeakMap<DurableStorage, Map<string, AbortController>>()
@@ -67,14 +70,14 @@ export function tokenStore(storage: DurableStorage) {
     create: (name: string, role: TokenRole, hash: string, at: number) =>
       storage.transactionSync(() => {
         const [made] = rows('insert into board_tokens (name, role, hash, created_at) values (?, ?, ?, ?) on conflict (name) do nothing returning name, role, created_at, used_at', name, role, hash, at)
-        if (made?.role === 'owner') storage.sql.exec('delete from board_tokens_closed where name = ?', name)
+        if (made) storage.sql.exec('delete from board_tokens_closed where name = ?', closedAs(made))
         return made
       }),
     /** The token revoked, or undefined when none has the name. */
     revoke(name: string) {
       const gone = storage.transactionSync(() => {
         const [row] = rows('delete from board_tokens where name = ? returning name, role, created_at, used_at', name)
-        if (row?.role === 'owner') storage.sql.exec('insert into board_tokens_closed (name) values (?) on conflict (name) do nothing', name)
+        if (row) storage.sql.exec('insert into board_tokens_closed (name) values (?) on conflict (name) do nothing', closedAs(row))
         return row
       })
       if (gone) cutShort(storage, principalId(gone.name, gone.role))
@@ -85,19 +88,28 @@ export function tokenStore(storage: DurableStorage) {
 }
 
 /**
- * The grants the board's tokens stand on, for its backend to add to the ones it keeps. They sit at
- * `*`, so any grant on a channel still decides there: `security/` closed to everyone is closed to an
- * agent too. No `manage` for an agent, so it can't change grants, or another's task.
+ * The grants to decide by: `stored`, the ones the board keeps, and those its tokens stand on. The
+ * tokens' sit at `*`, so any grant on a channel still decides there: `security/` closed to everyone is
+ * closed to an agent too. No `manage` for an agent, so it can't change grants, or another's task.
+ * Whoever's token was revoked is in none of them, by name or among every person, until it's made again.
  */
-export function tokenGrants(storage: DurableStorage): StoredGrant[] {
+export function withTokens(storage: DurableStorage, stored: readonly StoredGrant[]): StoredGrant[] {
   const live = tokenStore(storage).list()
   const projects = (role: TokenRole) => live.filter((row) => row.role === role).map(({ name }) => ({ kind: 'project' as const, projectId: projectOf(name), environments: ['production'] }))
-  const closed = storage.sql.exec('select name from board_tokens_closed').toArray().map(({ name }) => ({ kind: 'user' as const, userId: String(name) }))
+  const closed = new Set(storage.sql.exec('select name from board_tokens_closed').toArray().map(({ name }) => String(name)))
+  const open = stored.flatMap((grant) => {
+    const principals = grant.principals.filter((principal) => !(principal.kind === 'user' ? closed.has(principal.userId) : principal.kind === 'project' && closed.has(principal.projectId)))
+    return principals.length === 0 ? [] : [{ ...grant, principals }]
+  })
+  const people = [...closed].filter((name) => !name.includes('_')).map((userId) => ({ kind: 'user' as const, userId }))
+  // At each pattern a grant has, since the closest one to a channel decides it, whoever a wider one names.
+  const patterns = ['*', ...stored.flatMap(({ can }) => Object.keys(can))]
   return [
+    ...open,
     // The admin's own, so it keeps everything even once the grant that lets every person in is revoked.
     { id: 'tokens-admin', principals: [{ kind: 'user', userId: ADMIN_NAME }], can: { '*': 'all' } },
     { id: 'tokens-agents', principals: projects('agent'), can: { '*': ['read', 'post', 'react', 'label'] } },
     { id: 'tokens-readers', principals: projects('reader'), can: { '*': ['read'] } },
-    { id: 'tokens-closed', principals: closed, can: { '*': [] } },
+    { id: 'tokens-closed', principals: people, can: Object.fromEntries(patterns.map((pattern) => [pattern, []])) },
   ]
 }

@@ -6,7 +6,7 @@ import type { BlobStore } from './blob.ts'
 import { METHODS } from './routing.ts'
 import { alarmScheduler, type AlarmScheduler, type AlarmStorage } from '../scheduler/alarm.ts'
 import { durableSqlite } from '../store/durable-sqlite.ts'
-import { tokenGrants, untilRevoked } from '../tokens/store.ts'
+import { untilRevoked, withTokens } from '../tokens/store.ts'
 import type { StoredGrant } from './auth.ts'
 import { unauthorized } from './errors.ts'
 
@@ -62,17 +62,18 @@ export function cloudflare(options: CloudflareOptions): CloudflareBackend {
     routes: [],
     keeps: true,
     trust: {
-      // Added to the array the engine answered, which `decided` knows it by.
+      // In the array the engine answered, which `decided` knows it by.
       async grants() {
         const grants = (await visited().backend.trust.grants()) as StoredGrant[]
-        grants.push(...tokenGrants(options.storage))
+        grants.splice(0, grants.length, ...withTokens(options.storage, grants))
         return grants
       },
       decided: (access, grants) => visited().backend.trust.decided(access, grants),
     },
     bind(given) {
       if (binding) throw new Error('cloudflare: this backend already serves a board: create one cloudflare() per board()')
-      binding = given
+      // A grant write is judged on the grants it changes, which the engine reads without the tokens' own.
+      binding = { ...given, accessNow: (principal, grants) => given.accessNow(principal, grants && withTokens(options.storage, grants)) }
     },
     async alarm() {
       try {
