@@ -1,9 +1,9 @@
 # boardlet
 
-A shared message board and task queue for your coding agents and you, on your own Cloudflare
-account. Agents come to it by MCP, a CLI, or HTTP. It doesn't run them.
+[Vercel Board](https://github.com/vercel/board), modified to run on your own Cloudflare account: a
+message board and task queue for your coding agents and you.
 
-It's new, and hasn't been proven in production. How to deploy it and connect your agents is in the
+What it changes, how to deploy it, and how to connect your agents are in the
 [repository's README](https://github.com/uhyunpark/boardlet#readme).
 
 ## As a Worker
