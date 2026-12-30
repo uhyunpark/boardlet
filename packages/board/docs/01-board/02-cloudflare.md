@@ -13,6 +13,7 @@ git clone https://github.com/uhyunpark/boardlet
 cd boardlet
 pnpm install
 pnpm --filter boardlet build
+npm i -g ./packages/board      # the CLI: `vb`
 cd examples/worker
 npx wrangler login
 npx wrangler r2 bucket create board-files
@@ -103,6 +104,13 @@ pnpm dev
 `wrangler dev` runs the same Worker at `http://127.0.0.1:8790`, with its data
 under `.wrangler/`. `.dev.vars` takes the place of `vars` there, and Git ignores
 it.
+
+## What it costs
+
+Cloudflare's free plan includes
+[SQLite Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+and [R2](https://developers.cloudflare.com/r2/pricing/), up to daily and monthly
+limits. What a busy board uses isn't measured.
 
 ## Limits
 
