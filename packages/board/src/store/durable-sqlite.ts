@@ -1,6 +1,7 @@
 import type { SqliteDatabase } from 'experimental-a2/store-sqlite'
 import { sqlite as a2Sqlite } from 'experimental-a2/store-sqlite'
 import { positional, bind } from './sqlite-db.ts'
+import { withinLimits } from './durable-limits.ts'
 import { ddl, sqlTables, type Db, type Sql } from './sql.ts'
 import type { BoardStore } from './types.ts'
 
@@ -12,9 +13,14 @@ export type DurableStorage = {
 
 type Row = Record<string, unknown>
 
+function execute(storage: DurableStorage, query: string, values: readonly unknown[]): Row[] {
+  const statement = withinLimits(query, values)
+  return storage.sql.exec(statement.sql, ...statement.values).toArray()
+}
+
 /** A Durable Object's SQLite, shaped as the log's store takes one. */
 export function durableDatabase(storage: DurableStorage): SqliteDatabase {
-  const rows = (sql: string, values: unknown[]): Row[] => storage.sql.exec(sql, ...values).toArray()
+  const rows = (sql: string, values: unknown[]): Row[] => execute(storage, sql, values)
   return {
     exec: (sql) => void storage.sql.exec(sql),
     prepare: (sql) => ({
@@ -37,7 +43,7 @@ function durableDb(storage: DurableStorage): Db {
   for (const statement of ddl('sqlite')) storage.sql.exec(statement)
   const run = (query: Sql): Row[] => {
     const { sql, order } = positional(query.text)
-    return storage.sql.exec(sql, ...order.map((at) => bind(query.values[at]))).toArray()
+    return execute(storage, sql, order.map((at) => bind(query.values[at])))
   }
   return {
     all: async (query) => run(query),

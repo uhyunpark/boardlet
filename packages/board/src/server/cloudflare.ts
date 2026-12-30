@@ -22,8 +22,8 @@ export function cloudflare(options: CloudflareOptions): CloudflareBackend {
   let binding: BoardBinding | null = null
   let opened: { backend: ReturnType<typeof a2>; scheduler: AlarmScheduler } | null = null
 
-  /** The board, opened on its first use: binding does no I/O. */
-  function open() {
+  /** The board, opened on its first use, in one synchronous step: binding does no I/O, and no two calls open it. */
+  function open(): { backend: ReturnType<typeof a2>; scheduler: AlarmScheduler } {
     if (!binding) throw new Error("cloudflare: this backend isn't serving a board yet: pass it to board({ backend })")
     if (opened) return opened
     const scheduler = alarmScheduler(options.storage)
@@ -32,24 +32,38 @@ export function cloudflare(options: CloudflareOptions): CloudflareBackend {
     return (opened = { backend, scheduler })
   }
 
+  /** The board, for a request: the first one arms the alarm for what's pending, should Cloudflare have dropped it. */
+  function visited() {
+    const first = !opened
+    const board = open()
+    if (first) board.scheduler.resume().catch((error) => console.error('[board] its timers are not armed:', error))
+    return board
+  }
+
   const methods = Object.fromEntries(
-    METHODS.map((name) => [name, async (caller: Caller, input: never, signal: AbortSignal) => (open().backend[name] as (...args: unknown[]) => unknown)(caller, input, signal)]),
+    METHODS.map((name) => [name, async (caller: Caller, input: never, signal: AbortSignal) => (visited().backend[name] as (...args: unknown[]) => unknown)(caller, input, signal)]),
   ) as unknown as ProtocolMethods
 
   return {
     ...methods,
     routes: [],
     keeps: true,
-    trust: { grants: async () => open().backend.trust.grants() },
+    trust: { grants: async () => visited().backend.trust.grants() },
     bind(given) {
       if (binding) throw new Error('cloudflare: this backend already serves a board: create one cloudflare() per board()')
       binding = given
     },
     async alarm() {
-      const { backend, scheduler } = open()
-      // Asks the engine for its servers first, on an object an alarm woke: they mount on the scheduler.
-      await backend.scheduler(new Request('http://board/alarm', { method: 'POST' }))
-      await scheduler.alarm()
+      try {
+        const { backend, scheduler } = open()
+        // Asks the engine for its servers first, on an object an alarm woke: they mount on the scheduler.
+        await backend.scheduler(new Request('http://board/alarm', { method: 'POST' }))
+        await scheduler.alarm()
+      } catch (error) {
+        // Thrown, Cloudflare would try it a few times and then drop it, and every timer with it.
+        console.error('[board] its alarm failed, and runs again in a minute:', error)
+        await options.storage.setAlarm(Date.now() + 60_000)
+      }
     },
   }
 }

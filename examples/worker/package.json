@@ -2,7 +2,7 @@
   "name": "board-worker",
   "private": true,
   "type": "module",
-  "scripts": { "dev": "wrangler dev --port 8790", "deploy": "wrangler deploy", "typecheck": "tsc --noEmit" },
+  "scripts": { "dev": "wrangler dev --port 8790", "deploy": "wrangler deploy", "typecheck": "tsc --noEmit", "prove": "node test/prove.mjs" },
   "dependencies": { "cf-board": "workspace:*" },
   "devDependencies": { "@cloudflare/workers-types": "^5.20261201.0", "typescript": "^7.0.2", "wrangler": "^4.60.0" }
 }
