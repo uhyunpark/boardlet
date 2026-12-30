@@ -47,6 +47,8 @@ export default defineConfig([
       'backend-local': 'src/backend-local/index.ts',
       // `backend-cloudflare`: a board in a Durable Object, for Workers with `nodejs_compat`.
       'backend-cloudflare': 'src/backend-cloudflare/index.ts',
+      // `cf-board/worker`: the whole board as a Worker, its Durable Object included.
+      worker: 'src/worker/index.ts',
       // `cf-board/mcp`: the board as a remote MCP endpoint, with nothing that needs Node.
       mcp: 'src/mcp/index.ts',
       cli: 'src/cli/bin.ts',
@@ -60,6 +62,7 @@ export default defineConfig([
     // into the entry, it would load that entry (the CLI, say) wherever the chunk loads.
     inputOptions: { experimental: { chunkOptimization: false } },
     dts: true,
+    external: ['cloudflare:workers'],
     // The local board's engine is inlined: what board runs of experimental-a2 ships in dist, its types
     // too, so installing board installs no experimental-a2, and nothing else from node_modules is.
     deps: {

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cloudflare, tokens, type TokensOptions } from '../src/backend-cloudflare/index.ts'
 import { board } from '../src/server/index.ts'
-import { durableStorage } from './board-tokens-storage.ts'
+import { durableStorage } from './durable-storage.ts'
 import { memoryBlob } from '../src/server/blob.ts'
 
 const ORIGIN = 'https://board.test'
@@ -9,7 +9,7 @@ const ADMIN = 'admin-secret'
 
 /** A board in a Durable Object with `tokens()`, wired as `examples/worker` is, on a fake `ctx.storage`. */
 function worker(options: TokensOptions = { adminToken: ADMIN }) {
-  const storage = durableStorage()
+  const { storage, db } = durableStorage()
   const callers = tokens(storage, options)
   const backend = cloudflare({ storage, blob: memoryBlob() })
   const team = board({ url: `${ORIGIN}/api/board`, backend, authenticate: callers.authenticate })
@@ -29,7 +29,7 @@ function worker(options: TokensOptions = { adminToken: ADMIN }) {
     expect(made.status).toBe(201)
     return made.body.secret
   }
-  return { storage, alarm: () => backend.alarm(), fetch, call, make, team: (token: string, method: string, path: string, body?: unknown) => call(token, method, `/api/board${path}`, body) }
+  return { storage, db, alarm: () => backend.alarm(), fetch, call, make, team: (token: string, method: string, path: string, body?: unknown) => call(token, method, `/api/board${path}`, body) }
 }
 
 afterEach(() => {
@@ -179,7 +179,7 @@ describe('/api/tokens', () => {
     const without = worker({ adminToken: '' })
     expect((await without.call('', 'GET', '/api/tokens')).body.error.code).toBe('no_admin_token')
     expect((await without.team('undefined', 'GET', '/me')).status).toBe(401)
-    expect(await tokens(durableStorage(), { adminToken: ADMIN }).fetch(new Request(`${ORIGIN}/api/tokenship`))).toBeNull()
+    expect(await tokens(durableStorage().storage, { adminToken: ADMIN }).fetch(new Request(`${ORIGIN}/api/tokenship`))).toBeNull()
     // No page on another site may call it.
     const preflight = await fetch(new Request(`${ORIGIN}/api/tokens`, { method: 'OPTIONS', headers: { origin: 'https://evil.test' } }))
     expect(preflight.headers.get('access-control-allow-origin')).toBeNull()
@@ -187,15 +187,15 @@ describe('/api/tokens', () => {
   })
 
   it('shows a secret once, and keeps only what it hashes to', async () => {
-    const { call, storage } = worker()
+    const { call, db } = worker()
     const made = await call(ADMIN, 'POST', '/api/tokens', { name: 'claude-mac' })
     const { secret } = made.body
     expect(secret).toMatch(/^cfb_[\w-]{43}$/)
     expect(made.headers.get('cache-control')).toBe('no-store')
     const listed = await call(ADMIN, 'GET', '/api/tokens')
     expect(listed.body.tokens).toEqual([{ name: 'claude-mac', role: 'agent', principal: expect.any(String), createdAt: expect.any(String), lastUsedAt: null }])
-    const tables = storage.db.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]
-    const kept = JSON.stringify(tables.map(({ name }) => storage.db.prepare(`select * from "${name}"`).all()))
+    const tables = db.prepare("select name from sqlite_master where type = 'table'").all() as { name: string }[]
+    const kept = JSON.stringify(tables.map(({ name }) => db.prepare(`select * from "${name}"`).all()))
     expect(kept).toContain('claude-mac')
     expect(kept).not.toContain(secret)
     expect(kept).not.toContain(secret.slice(4))

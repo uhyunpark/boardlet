@@ -61,6 +61,10 @@
       "types": "./dist/backend-cloudflare.d.mts",
       "default": "./dist/backend-cloudflare.mjs"
     },
+    "./worker": {
+      "types": "./dist/worker.d.mts",
+      "default": "./dist/worker.mjs"
+    },
     "./mcp": {
       "types": "./dist/mcp.d.mts",
       "default": "./dist/mcp.mjs"

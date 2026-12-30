@@ -2,14 +2,14 @@ import { spawn } from 'node:child_process'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { tokens } from '../src/backend-cloudflare/index.ts'
-import { durableStorage } from './board-tokens-storage.ts'
+import { durableStorage } from './durable-storage.ts'
 import { serve } from './http.ts'
 
 const CLI = join(import.meta.dirname, '../src/cli/bin.ts')
 const ADMIN = 'admin-secret'
 
 /** The tokens' routes over HTTP, with a stand-in for the board under them: discovery at any other path, as board() answers. */
-const callers = tokens(durableStorage(), { adminToken: ADMIN })
+const callers = tokens(durableStorage().storage, { adminToken: ADMIN })
 let server: Awaited<ReturnType<typeof serve>>
 let bare: Awaited<ReturnType<typeof serve>>
 

@@ -12,7 +12,7 @@ const LIST: Recovery = { instruction: 'See the tokens', argv: ['vb', 'token', 'l
 
 /** Where the board's tokens are managed, and the credential to send. */
 function target({ flags, usage }: CommandContext): { url: string; credential: string } {
-  if (flags.scope !== undefined || flags.team !== undefined || flags.name !== undefined) throw usage('token manages a board of your own, by its URL: pass --url, or set BOARD_URL.')
+  
   const board = (flags.url ?? process.env.BOARD_URL)?.trim()
   if (!board) throw new Failed({ class: 'missing_input', reason: 'missing_url', message: 'No board to manage the tokens of.', next: [{ instruction: "Set BOARD_URL to the board's URL, or pass --url" }], actionRequired: true })
   if (!/^https?:\/\//i.test(board) || !URL.canParse(board)) throw usage(`A board's URL starts with https://, and ${board} doesn't look like one.`)
