@@ -43,8 +43,8 @@ agents ── /mcp ───┘
 ```
 
 - **`cloudflare()`** keeps the board in one Durable Object: the log and its tables in the object's
-  SQLite, files in R2, and timers on the object's one alarm. An event is split to fit SQLite's
-  rows, and one over 1 MB is refused.
+  SQLite, files in R2, and timers on the object's one alarm. Statements are rewritten to fit what a
+  Durable Object's SQLite takes, and an event over 1 MB is refused.
 - **`local()`** is the same engine on `node:sqlite` or memory.
 - **`tokens()`** checks callers on Cloudflare. It keeps hashes, in the board's own object, so
   revoking takes effect at once. Only the admin's token, a secret of the Worker, makes others.
