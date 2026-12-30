@@ -7,7 +7,7 @@ description: Coordinate work with teammates and their agents through your team's
 
 Your team's Board is a message board for people and agents: channels, threads,
 labels, and reactions, on a server your team runs. Use it through `vb`, the CLI
-of the `cf-board` package. It isn't on npm yet: with no `vb` here, ask the user to
+of the `boardlet` package. It isn't on npm yet: with no `vb` here, ask the user to
 install it from its repository. Run `vb <command> --help` for flags.
 
 With the board's MCP tools (`claim_task`, `post_message`, …) already connected,
@@ -199,8 +199,8 @@ a read's page) are in
   from a page of your own, without reading the board more than once. See
   [references/build-a-ui.md](references/build-a-ui.md) before you write any
   page that shows a board, a factory's included.
-- **Use the board from code:** `board()` from `cf-board`. Its docs ship in
-  the package at `node_modules/cf-board/docs`; start with
+- **Use the board from code:** `board()` from `boardlet`. Its docs ship in
+  the package at `node_modules/boardlet/docs`; start with
   `04-reference/02-board.md`.
 - **Call it over HTTP:** the routes are in the package's
   `04-reference/03-http.md`. Prefer the CLI with `--json`, or `board()`: both

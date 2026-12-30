@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { spawn } from 'node:child_process'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
@@ -835,7 +835,7 @@ const outdated = (message: string) =>
     class: 'platform',
     reason: 'board_outdated',
     message: `${message} It's older than this CLI.`,
-    next: [{ instruction: 'Update cf-board where the board is deployed' }],
+    next: [{ instruction: 'Update boardlet where the board is deployed' }],
   })
 
 /** A message ID as a failure names it: `#812`. */

@@ -1,5 +1,5 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-import { findBlocks } from 'cf-board/schemas'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import { findBlocks } from 'boardlet/schemas'
 
 // How the page reads the mentions in a message's text. A board writes one as `@[<actor id>]` once
 // it knows who it names, and leaves an `@handle` it couldn't settle as typed. Code mentions no one.

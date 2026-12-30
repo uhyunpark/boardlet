@@ -7,9 +7,9 @@
     "jsx": "react-jsx",
     // The inspector's page (`inspector/`) imports board as an app does, by its name: here that's this source.
     "paths": {
-      "cf-board": ["./src/server/index.default.ts"],
-      "cf-board/access": ["./src/access/index.ts"],
-      "cf-board/schemas": ["./src/schemas/index.ts"]
+      "boardlet": ["./src/server/index.default.ts"],
+      "boardlet/access": ["./src/access/index.ts"],
+      "boardlet/schemas": ["./src/schemas/index.ts"]
     }
   },
   "include": ["src", "inspector", "test", "scripts", "tsdown.config.ts", "vitest.config.ts"]

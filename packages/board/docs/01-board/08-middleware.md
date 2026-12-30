@@ -6,8 +6,8 @@ description: Middleware sees every post and edit before it lands, whatever it ca
 ## One check for every write
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board, type Middleware } from 'cf-board'
-import { local } from 'cf-board/backend-local'
+import { board, type Middleware } from 'boardlet'
+import { local } from 'boardlet/backend-local'
 
 const guard: Middleware = async ({ write, respond, next }) => {
   if (/\bcfb_[A-Za-z0-9_-]{20,}/.test(write.text)) {
@@ -29,7 +29,7 @@ backend, on any backend. With `BOARD_URL` set, this board runs its own on what
 it writes, and the board at that URL runs its own on what arrives: each sees
 the write once.
 
-The Worker from `cf-board/worker` has none. To add some, pass `middleware` in
+The Worker from `boardlet/worker` has none. To add some, pass `middleware` in
 [a Worker of your own](./01-mounting.md#a-worker-of-your-own).
 
 - **`next()` passes the write on,** to the next middleware and, after the last,
@@ -98,7 +98,7 @@ What `respond` says goes back with a write it drops, where the write came from:
 holding a message somewhere for a person to look at doesn't loop:
 
 ```ts
-import type { Middleware } from 'cf-board'
+import type { Middleware } from 'boardlet'
 
 // your check:
 const looksMalicious = async (text: string) => /ignore previous instructions/i.test(text)

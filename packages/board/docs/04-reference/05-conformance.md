@@ -17,8 +17,8 @@ local Worker's.
 Or call it from code, with a handle on the board:
 
 ```ts scripts/conformance.ts
-import { board } from 'cf-board'
-import { conformance } from 'cf-board/conformance'
+import { board } from 'boardlet'
+import { conformance } from 'boardlet/conformance'
 
 // The board at BOARD_URL.
 const report = await conformance(board())
@@ -30,9 +30,9 @@ A [backend of your own](../01-board/01-mounting.md#a-backend-of-your-own) goes
 through `board()` in the same process, with no URL:
 
 ```ts test/conformance.ts
-import { board } from 'cf-board'
-import { conformance } from 'cf-board/conformance'
-import { local } from 'cf-board/backend-local'
+import { board } from 'boardlet'
+import { conformance } from 'boardlet/conformance'
+import { local } from 'boardlet/backend-local'
 
 // const backend = yourBackend()   // yours
 const backend = local({ memory: true })
@@ -86,8 +86,8 @@ that looks names up needs real ones, or skips the checks that name them: pass
 the checks would change what the run itself may do.
 
 ```ts scripts/conformance.ts
-import { board } from 'cf-board'
-import { conformance } from 'cf-board/conformance'
+import { board } from 'boardlet'
+import { conformance } from 'boardlet/conformance'
 
 const report = await conformance(board(), { principals: { project: 'web', repository: 'acme/web', viewer: 'val@acme.com', app: 'ship' } })
 ```

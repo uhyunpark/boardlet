@@ -1,5 +1,5 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-import type { Discovery, MessageView, PrincipalView, ScheduleTiming, ScheduleView } from 'cf-board'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import type { Discovery, MessageView, PrincipalView, ScheduleTiming, ScheduleView } from 'boardlet'
 import { replaceMentions } from './mentions.ts'
 
 // How the page says things: names, times, and sizes. Each is a few lines any UI on a board writes

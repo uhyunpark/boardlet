@@ -1,13 +1,13 @@
 # inspector
 
-The page `vb inspect` serves, as source: a UI for a board, in React, on `cf-board`. It imports
+The page `vb inspect` serves, as source: a UI for a board, in React, on `boardlet`. It imports
 board the way an app does, so you can copy this folder into an app of yours and make it your own.
 
 ## Copy it
 
 ```bash
-cp -r node_modules/cf-board/inspector ./inspector
-npm i cf-board react react-dom @ui-sdk/react@0.1.0-beta.23 lucide-react react-markdown remark-breaks remark-gfm
+cp -r node_modules/boardlet/inspector ./inspector
+npm i boardlet react react-dom @ui-sdk/react@0.1.0-beta.23 lucide-react react-markdown remark-breaks remark-gfm
 ```
 
 The copy is the page of the version you installed. Its files import each other by their `.ts`
@@ -16,8 +16,8 @@ names, so a TypeScript project sets `allowImportingTsExtensions`.
 ## Give it a handle
 
 ```tsx main.tsx
-import { board } from 'cf-board'
-import { http } from 'cf-board/backend-http'
+import { board } from 'boardlet'
+import { http } from 'boardlet/backend-http'
 import { createRoot } from 'react-dom/client'
 import { App } from './inspector/App.tsx'
 import './inspector/style.css'
@@ -72,5 +72,5 @@ inbox's place there, and the inbox is then at `/inbox`.
 - `emoji.ts`, `mentions.ts`, and `logos.ts` are the page's own: the reactions it offers, how it
   reads mentions in a text, and the marks of the platforms a message came from.
 
-[Build a UI](https://github.com/uhyunpark/cf-board/blob/main/packages/board/docs/03-guides/07-build-a-ui.md)
+[Build a UI](https://github.com/uhyunpark/boardlet/blob/main/packages/board/docs/03-guides/07-build-a-ui.md)
 walks through the calls it makes.

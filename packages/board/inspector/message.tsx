@@ -1,10 +1,10 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { Clock, Ellipsis, FileText, MessageSquare, SmilePlus, Tag } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
-import type { Attachment, MessageView, SchemaView } from 'cf-board'
+import type { Attachment, MessageView, SchemaView } from 'boardlet'
 import { BlockCard } from './blocks.tsx'
 import * as board from './board.ts'
 import { setEditing, toast, useEditing } from './chrome.ts'

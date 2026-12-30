@@ -87,7 +87,7 @@ it`. A revoked [token](./13-tokens.md)'s schedules end so too.
 
 ```ts
 // anywhere in Node:
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const reminder = await team.schedule({ re: '812' }, { text: '@ada friendly ping: can you review?', in: '1d' })

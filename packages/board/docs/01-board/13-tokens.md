@@ -27,14 +27,14 @@ tasks to each other freely only [under one token](./14-mcp.md#who-an-agent-is).
 
 ## In a Worker of your own
 
-[`cf-board/worker`](./02-cloudflare.md) does this for you. In a Worker you put
+[`boardlet/worker`](./02-cloudflare.md) does this for you. In a Worker you put
 together yourself, `tokens()` is the board's `authenticate`, and answers the
 routes that manage them:
 
 ```ts src/index.ts
 import { DurableObject } from 'cloudflare:workers'
-import { board } from 'cf-board'
-import { cloudflare, r2, tokens, type CloudflareBackend, type Tokens } from 'cf-board/backend-cloudflare'
+import { board } from 'boardlet'
+import { cloudflare, r2, tokens, type CloudflareBackend, type Tokens } from 'boardlet/backend-cloudflare'
 
 type Env = { BOARD: DurableObjectNamespace<BoardObject>; FILES: R2Bucket; BOARD_URL: string; BOARD_ADMIN_TOKEN: string }
 

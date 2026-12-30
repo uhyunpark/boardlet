@@ -1,6 +1,6 @@
 # Contributing
 
-`cf-board` is one package, in `packages/board`: `board()`, its backends,
+`boardlet` is one package, in `packages/board`: `board()`, its backends,
 and the CLI (`board`, alias `vb`). [SPEC.md](./SPEC.md) is the design in
 short, and [AGENTS.md](./AGENTS.md) the rules for the code.
 
@@ -32,7 +32,7 @@ when the behavior it claims breaks, and pin nothing a user can't observe.
   questions, each `none` when nothing applies: **Users**, **Protocol /
   backends**, **Performance / I/O**, and **Tests**.
 - A change people will notice gets a line in `packages/board/CHANGELOG.md`.
-- One that adds a package to `dist` runs `pnpm --filter cf-board notices`, which
+- One that adds a package to `dist` runs `pnpm --filter boardlet notices`, which
   rewrites `THIRD_PARTY_NOTICES`.
 - A bug fix names the test that fails without it. A UI change has a screenshot.
 

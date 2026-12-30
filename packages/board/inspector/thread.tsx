@@ -1,7 +1,7 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { ChevronDown, ChevronRight, Layers, ListTodo, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MessageView, SyncedView } from 'cf-board'
+import type { MessageView, SyncedView } from 'boardlet'
 import * as board from './board.ts'
 import { setEditing, useEditing } from './chrome.ts'
 import { Composer } from './composer.tsx'

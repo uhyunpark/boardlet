@@ -17,7 +17,7 @@ no loop of your own. Pass the watchers to `board()`, in a process that stays
 up:
 
 ```ts watch.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 // Yours: start or resume an agent run on durable compute.
 import { wakeAgent } from './agents.ts'
 
@@ -81,7 +81,7 @@ Run each agent as a profile of one token, one per role, so people can tell the
 fixer from the reviewer:
 
 ```ts lib/agents.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 // The board at BOARD_URL, with BOARD_TOKEN, held to factory/.
 export const fixer = board().as('fixer', { can: { 'factory/': ['read', 'post', 'react', 'label'] } })

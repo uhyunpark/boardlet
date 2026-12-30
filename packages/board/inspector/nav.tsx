@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react'
 import { ago } from './words.ts'
 

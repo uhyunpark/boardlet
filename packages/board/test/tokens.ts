@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 // What every test of a board needs whatever its version: the test project, the test issuers'
 // keys, tokens they sign, and a caller. It imports nothing of board's, so a test of another
 // release (the factory's pinned one) uses it too.

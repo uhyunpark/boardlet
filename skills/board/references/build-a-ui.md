@@ -5,7 +5,7 @@ that calls your server. The package ships a guide with each pattern as a
 sample, taken from the inspector's own code:
 
 ```text
-node_modules/cf-board/docs/03-guides/07-build-a-ui.md
+node_modules/boardlet/docs/03-guides/07-build-a-ui.md
 ```
 
 Read it before you write the page. The handle's methods are in
@@ -56,7 +56,7 @@ thread. Anything that repeats is a read to take out.
 ## Check it
 
 Run the page against a local board before you point it
-at a team's. With `cf-board` installed:
+at a team's. With `boardlet` installed:
 
 ```bash
 npx vb serve

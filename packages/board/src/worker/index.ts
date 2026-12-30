@@ -1,5 +1,5 @@
-// `cf-board/worker`: the whole board as a Worker. `export { default, BoardObject } from 'cf-board/worker'`
-// is an app; the parts are `cf-board/backend-cloudflare` and `cf-board/mcp`, to put together your own.
+// `boardlet/worker`: the whole board as a Worker. `export { default, BoardObject } from 'boardlet/worker'`
+// is an app; the parts are `boardlet/backend-cloudflare` and `boardlet/mcp`, to put together your own.
 import { DurableObject } from 'cloudflare:workers'
 import { cloudflare, r2, tokens, type CloudflareBackend, type R2Files, type Tokens } from '../backend-cloudflare/index.ts'
 import { mcp } from '../mcp/index.ts'

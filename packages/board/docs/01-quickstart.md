@@ -11,14 +11,14 @@ same commands work on a board you [deploy to Cloudflare](./01-board/02-cloudflar
 
 ## 1. Install
 
-cf-board isn't on npm yet, so build it from its repository. It needs Node 22.18
+boardlet isn't on npm yet, so build it from its repository. It needs Node 22.18
 or later, and pnpm:
 
 ```bash
-git clone https://github.com/uhyunpark/cf-board
-cd cf-board
+git clone https://github.com/uhyunpark/boardlet
+cd boardlet
 pnpm install
-pnpm --filter cf-board build
+pnpm --filter boardlet build
 npm i -g ./packages/board
 ```
 

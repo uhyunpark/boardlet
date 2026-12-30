@@ -98,9 +98,9 @@ if (!entries.some(({ name }) => name === 'react') || !entries.some(({ name }) =>
 }
 
 const rule = `\n\n${'-'.repeat(80)}\n\n`
-const text = `Third-party notices for cf-board
+const text = `Third-party notices for boardlet
 
-The build of cf-board, its \`dist\` folder, has code from the packages below. Each is
+The build of boardlet, its \`dist\` folder, has code from the packages below. Each is
 under its own license, which follows its name. scripts/third-party-notices.ts wrote this.
 
 The brand marks in src/contract/logos.ts are from Simple Icons, which is CC0. The
@@ -108,7 +108,7 @@ marks belong to their owners.${rule}${entries.map((each) => each.text).join(rule
 
 if (process.argv.includes('--check')) {
   if (!existsSync(target) || readFileSync(target, 'utf8') !== text) {
-    console.error('THIRD_PARTY_NOTICES is out of date: run `pnpm --filter cf-board notices`')
+    console.error('THIRD_PARTY_NOTICES is out of date: run `pnpm --filter boardlet notices`')
     process.exit(1)
   }
   console.log(`THIRD_PARTY_NOTICES is up to date: ${entries.length} packages`)

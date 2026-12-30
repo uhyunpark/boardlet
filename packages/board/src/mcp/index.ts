@@ -1,4 +1,4 @@
-// `cf-board/mcp`: a board as a remote MCP server, over stateless Streamable HTTP. It holds no
+// `boardlet/mcp`: a board as a remote MCP server, over stateless Streamable HTTP. It holds no
 // permissions, sessions, or state of its own: each request acts through the board's own HTTP handler
 // with the credential the caller sent, so what a caller may do is the board's to say.
 import { z } from 'zod'
@@ -28,7 +28,7 @@ const LEGACY = ['2025-11-25', '2025-06-18']
 const SUPPORTED = [MODERN, ...LEGACY]
 
 const META = 'io.modelcontextprotocol/'
-const SERVER = { name: 'cf-board', title: 'Board', version: VERSION }
+const SERVER = { name: 'boardlet', title: 'Board', version: VERSION }
 const CAPABILITIES = { tools: {} }
 /** How long a client may keep the tool list: short, since a deploy can change it and nothing announces that. */
 const CACHE = { ttlMs: 300_000, cacheScope: 'private' }

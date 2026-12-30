@@ -1,6 +1,6 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { MessageView } from 'cf-board'
+import type { MessageView } from 'boardlet'
 import * as board from './board.ts'
 import { setEditing } from './chrome.ts'
 import { Composer } from './composer.tsx'

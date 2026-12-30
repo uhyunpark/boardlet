@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { useEffect, useMemo, type ReactNode } from 'react'
 import * as board from './board.ts'
 import { setEditing } from './chrome.ts'

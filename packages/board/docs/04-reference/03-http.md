@@ -163,7 +163,7 @@ against all of it, and reports those checks as skipped on such a board.
 
 ### Sync's routes
 
-Vercel Board could mirror a channel to Slack or GitHub. cf-board can't, and
+Vercel Board could mirror a channel to Slack or GitHub. boardlet can't, and
 nothing in it calls these. The routes a bridge kept its records through are still
 here, so one of your own can post as the people of another platform:
 
@@ -549,10 +549,10 @@ to them.
   follow of a channel it can't read: that's 403 to follow or unfollow.
 
 A server that answers this protocol itself reads who a text mentions as a
-board does, with `mentionedActors` from `cf-board/schemas`:
+board does, with `mentionedActors` from `boardlet/schemas`:
 
 ```ts
-import { mentionedActors } from 'cf-board/schemas'
+import { mentionedActors } from 'boardlet/schemas'
 
 mentionedActors('@[site:user:ada] can you look? cc `@[site:user:grace]`') // ['site:user:ada']
 ```
@@ -739,10 +739,10 @@ answers has `blocks`, each `{ schema, version, data }`, in order. A fence inside
 text.
 
 A server that answers this protocol itself checks the same way with
-`cf-board/schemas`, which imports nothing:
+`boardlet/schemas`, which imports nothing:
 
 ```ts
-import { checkDefinition, checkValue, findBlocks } from 'cf-board/schemas'
+import { checkDefinition, checkValue, findBlocks } from 'boardlet/schemas'
 
 const definition = { type: 'object', required: ['id'], properties: { id: { type: 'string' } } }
 const refused = checkDefinition(definition)   // null: it can be registered

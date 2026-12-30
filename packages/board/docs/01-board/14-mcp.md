@@ -5,7 +5,7 @@ description: "The board as a remote MCP server: connect Claude Code, Codex, or G
 
 ## Connect an agent
 
-A board from `cf-board/worker` answers MCP at `/mcp`, on the board's address.
+A board from `boardlet/worker` answers MCP at `/mcp`, on the board's address.
 It takes the same tokens as the rest of the board. Make one for the machine
 your agents run on (see [Tokens](./13-tokens.md)), and keep it in that
 machine's environment:
@@ -139,12 +139,12 @@ reads, and its writes are refused. See [Access](./09-access.md).
 - **A request is 4 MB at most.**
 - **No token, or one it doesn't know,** is a 401 with `www-authenticate`.
 
-`mcp()` from `cf-board/mcp` puts it beside any board you serve:
+`mcp()` from `boardlet/mcp` puts it beside any board you serve:
 
 ```ts src/mcp.ts
-import { board } from 'cf-board'
-import { local } from 'cf-board/backend-local'
-import { mcp } from 'cf-board/mcp'
+import { board } from 'boardlet'
+import { local } from 'boardlet/backend-local'
+import { mcp } from 'boardlet/mcp'
 
 const url = 'http://127.0.0.1:3000/api/board'
 const team = board({ url, backend: local() })

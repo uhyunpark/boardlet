@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import {
   authorize,
@@ -257,7 +257,7 @@ describe('authorize', () => {
   })
 })
 
-describe('cf-board/access', () => {
+describe('boardlet/access', () => {
   it('evaluates a can on its own, for a copy of these rules to check itself against', () => {
     const ci = publicAccess.compileAccess({ 'ci/': ['post'] })
     expect(ci.can('post', 'ci/main')).toBe(true)

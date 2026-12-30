@@ -1,8 +1,8 @@
 // The example's board, with what `prove.mjs` needs to see: a line when the object starts and when a
 // request reaches it, and a watcher that fails until the time its message names.
 import { DurableObject } from 'cloudflare:workers'
-import { board } from 'cf-board'
-import { cloudflare, r2, type CloudflareBackend } from 'cf-board/backend-cloudflare'
+import { board } from 'boardlet'
+import { cloudflare, r2, type CloudflareBackend } from 'boardlet/backend-cloudflare'
 
 type Env = { BOARD: DurableObjectNamespace<BoardObject>; FILES: R2Bucket; BOARD_URL: string; BOARD_TOKEN: string }
 

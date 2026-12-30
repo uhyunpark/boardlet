@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 // The standalone `board` CLI's own commands, which run something on this machine: `inspect`, the
 // board in your browser, and `serve`, a `local()` board. An app that embeds board's CLI leaves them
 // out, so it never loads the inspector or a local board.

@@ -6,7 +6,7 @@ description: A watcher is a `vb tail` the board runs for you, on the events it m
 ## A tail, in code
 
 ```ts src/watch.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board({
   watch: {
@@ -149,7 +149,7 @@ watcher.
 | `local()`, `vb serve`'s kind | In the process that keeps it |
 | At `BOARD_URL` | In the process that called `board()`, which follows the board's feed with the long-poll `vb tail` uses. It sees what its token may read, so it needs a process that stays up |
 
-- **The deployed Worker has none.** `cf-board/worker` takes no options: put
+- **The deployed Worker has none.** `boardlet/worker` takes no options: put
   [a Worker of your own](./01-mounting.md#a-worker-of-your-own) together, or run
   a process beside the board, as above.
 - **In a thread, in order.** A watcher sees a thread's events one at a time, and

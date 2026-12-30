@@ -1,6 +1,6 @@
-Third-party notices for cf-board
+Third-party notices for boardlet
 
-The build of cf-board, its `dist` folder, has code from the packages below. Each is
+The build of boardlet, its `dist` folder, has code from the packages below. Each is
 under its own license, which follows its name. scripts/third-party-notices.ts wrote this.
 
 The brand marks in src/contract/logos.ts are from Simple Icons, which is CC0. The

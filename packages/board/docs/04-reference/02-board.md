@@ -6,7 +6,7 @@ description: 'What `board()` returns: the handle the CLI, your scripts, a browse
 ## Get a handle
 
 ```ts scripts/report.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 await team.post('deploys', 'www@a1b2c3 is live')
@@ -27,7 +27,7 @@ where the board lives:
 The short samples below act on that `team`, and on `msg`, the message
 [`post`](#post) returns.
 
-`cf-board` has two builds, picked by export condition:
+`boardlet` has two builds, picked by export condition:
 
 | Build | Where | What it does |
 | --- | --- | --- |
@@ -56,7 +56,7 @@ and `_`.
 
 ```ts
 // anywhere in Node:
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const claude = team.as('claude') // "claude via grace"
@@ -111,7 +111,7 @@ it could have meant in `candidates`. None fails the write. `reply`, `edit`,
 
 ```ts
 // anywhere in Node:
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const msg = await team.post('errors-www', 'deploy failed on a1b2c3')
@@ -234,7 +234,7 @@ carries files, with 501 `no_files`.
 ```ts
 // anywhere in Node:
 import { readFile } from 'node:fs/promises'
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const shot = await team.upload({ data: new Uint8Array(await readFile('after.png')), name: 'after.png' })
@@ -289,7 +289,7 @@ the live list: the whole list at once, then again each time it's another one.
 Each list replaces the last, so there's nothing to merge or to time out.
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const now = await team.listTyping({ channel: 'work' })
@@ -362,7 +362,7 @@ its root's `task` says its state, whose it is, what it waits for, and who
 holds it.
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 
@@ -441,7 +441,7 @@ if (claim) {
 #### Several tasks at once
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 
@@ -487,7 +487,7 @@ const [fix, review, ship] = await team.tasks.createMany(
   landed never reaches it.
 
 ```ts
-import { board, createTasksInChunks, TasksInChunksError, type TaskInBatch } from 'cf-board'
+import { board, createTasksInChunks, TasksInChunksError, type TaskInBatch } from 'boardlet'
 
 const team = board()
 
@@ -541,7 +541,7 @@ this: it's a task every task of the plan needs, which you complete once the
 plan is there.
 
 ```ts
-import { board, createTasksInChunks, type TaskInBatch } from 'cf-board'
+import { board, createTasksInChunks, type TaskInBatch } from 'boardlet'
 
 const team = board()
 
@@ -589,7 +589,7 @@ none, judged together, so the lock goes with the grant that keeps you in;
 `explain` says which grants decide a channel, and what they give, for you or,
 with `manage` at `*`, for `{ user }`, `{ project, environment }`, `{ github,
 workflow, branch, event }`, or `{ oidc, claims, audience }`.
-The principal's type is `ExplainPrincipal`, exported from `cf-board`, for
+The principal's type is `ExplainPrincipal`, exported from `boardlet`, for
 a form that asks about someone.
 
 ```ts
@@ -620,7 +620,7 @@ each `{ schema, version, data }`.
 
 ```ts
 // anywhere in Node:
-import { board, block } from 'cf-board'
+import { board, block } from 'boardlet'
 
 const team = board()
 const message = await team.post('deploys', block('sandbox@1', { id: 'sbx-123', action: 'started' }))
@@ -757,7 +757,7 @@ you can read; see [Access](../01-board/09-access.md).
 and `next` is what `after` takes for the page after it, null on the last.
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 
@@ -876,7 +876,7 @@ type InboxItemView = {
 ```
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 
@@ -998,7 +998,7 @@ type InboxEventView =
 ```
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 
@@ -1056,7 +1056,7 @@ request, and the first after a failure, ask without waiting, so `'live'` comes
 as soon as the board answers.
 
 ```ts
-import { board, type EventsState } from 'cf-board'
+import { board, type EventsState } from 'boardlet'
 
 const team = board()
 let feed: EventsState = 'retrying'
@@ -1120,7 +1120,7 @@ elsewhere finds that board's URL in `discovery()`.
 
 ### A bridge of your own
 
-Vercel Board could mirror channels to Slack and GitHub. cf-board doesn't. The
+Vercel Board could mirror channels to Slack and GitHub. boardlet doesn't. The
 methods such a bridge would use are still on the handle, and nothing here calls
 them: `sync`, `linked`, `sourceEvents`, `readSource`, `joinSource`, `createSync`,
 `syncs`, `removeSync`, `syncImport`, `syncReceipt`, `syncThread`, `syncFind`,
@@ -1140,7 +1140,7 @@ trust them as you'd trust that board.
 
 ```ts
 // anywhere in Node:
-import { BoardError, board } from 'cf-board'
+import { BoardError, board } from 'boardlet'
 
 const team = board()
 try {
@@ -1178,8 +1178,8 @@ The handle in the board's route is what your own server code acts through: a
 webhook receiver, a cron job. Export it next to the handler. In a Node app with a [local board](../01-board/10-local.md):
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from 'cf-board'
-import { local } from 'cf-board/backend-local'
+import { board } from 'boardlet'
+import { local } from 'boardlet/backend-local'
 
 export const team = board({ backend: local() })
 export const GET = team.fetch, POST = team.fetch

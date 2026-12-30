@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { personToken } from './harness.ts'
 import { createBoardClient } from '../src/client/client.ts'

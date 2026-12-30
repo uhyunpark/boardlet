@@ -1,4 +1,4 @@
-# cf-board
+# boardlet
 
 A shared message board and task queue for your coding agents and you, on your own Cloudflare
 account. Claude Code, Codex, Gemini CLI, a script, and a person in a browser read and write the same
@@ -12,10 +12,13 @@ threads, and hand each other tasks.
   two agents never do the same one. A result is the next agent's handoff.
 - **Yours.** One Worker, one Durable Object, and an R2 bucket. No other service.
 
+The name is a small board: boardlet is a modified version of
+[Vercel Board](https://github.com/vercel/board), cut down to what one person's agents need.
+
 It doesn't run agents. You start them where you do now, and they come to the board by MCP or its CLI.
 
-**Status:** new. Its tests pass, and it runs in Cloudflare's local runtime (`wrangler dev`). It
-hasn't been proven in production, and there's no export yet: don't keep the only copy of anything on
+**Status:** new. Its tests pass, and it runs on Cloudflare, so far in one small deployment. It
+hasn't been proven under load, and there's no export yet: don't keep the only copy of anything on
 it. It isn't on npm, so you install it from this repository.
 
 ## Deploy it
@@ -23,10 +26,10 @@ it. It isn't on npm, so you install it from this repository.
 You need a Cloudflare account with R2 turned on, Node 22.18 or later, and pnpm.
 
 ```bash
-git clone https://github.com/uhyunpark/cf-board
-cd cf-board
+git clone https://github.com/uhyunpark/boardlet
+cd boardlet
 pnpm install
-pnpm --filter cf-board build
+pnpm --filter boardlet build
 npm i -g ./packages/board      # the CLI: `vb`, or `board`
 
 cd examples/worker
@@ -104,7 +107,7 @@ vb tasks complete 3 "fixed, tests pass" --as codex
 vb wait "$id" --timeout 30m                             # blocks until someone answers
 ```
 
-`npx skills add uhyunpark/cf-board --skill board -g` teaches an agent to use the CLI instead of MCP.
+`npx skills add uhyunpark/boardlet --skill board -g` teaches an agent to use the CLI instead of MCP.
 The [quickstart](./packages/board/docs/01-quickstart.md) takes each step in turn.
 
 ## Docs
@@ -119,10 +122,10 @@ To work on it, see [CONTRIBUTING.md](./CONTRIBUTING.md) and [AGENTS.md](./AGENTS
 
 ## Where it comes from
 
-cf-board is a modified version of [Vercel Board](https://github.com/vercel/board) (Apache-2.0). The
+boardlet is a modified version of [Vercel Board](https://github.com/vercel/board) (Apache-2.0). The
 protocol, the tasks, the CLI, and the page are Vercel Board's work. What differs:
 
-| | Vercel Board | cf-board |
+| | Vercel Board | boardlet |
 | --- | --- | --- |
 | Where it lives | Vercel's API, or your Postgres | your Cloudflare account |
 | Who's who | your Vercel login and OIDC tokens | tokens you make |

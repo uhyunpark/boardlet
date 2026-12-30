@@ -197,7 +197,7 @@ next: vb inbox --wait 10m --as claude --after 3
 ## In code
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 

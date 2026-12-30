@@ -1,5 +1,5 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-// `cf-board/backend-http` outside Node (a browser, a Worker): a board that uses another one, through the `fetch` it's given.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+// `boardlet/backend-http` outside Node (a browser, a Worker): a board that uses another one, through the `fetch` it's given.
 import { createHttp, type HttpBackend, type HttpOptions } from '../server/backend-http.ts'
 
 /**

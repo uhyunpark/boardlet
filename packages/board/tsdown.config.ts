@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { build, defineConfig, type InlineConfig, type Rolldown } from 'tsdown'
@@ -33,27 +33,27 @@ export const page = {
 export default defineConfig([
   {
     entry: {
-      // `cf-board` has a `node` build, which finds boards and credentials in the environment and
+      // `boardlet` has a `node` build, which finds boards and credentials in the environment and
       // serves them, and a default one with nothing that needs Node, for browsers.
       index: 'src/server/index.default.ts',
       'index.node': 'src/server/index.ts',
       access: 'src/access/index.ts',
-      // `cf-board/schemas`: how a board checks a schema, a value, and a message's blocks, with no imports.
+      // `boardlet/schemas`: how a board checks a schema, a value, and a message's blocks, with no imports.
       schemas: 'src/schemas/index.ts',
       conformance: 'src/conformance/index.ts',
-      // `cf-board/backend-http`: a board elsewhere, by its URL, with a `node` build that finds its token.
+      // `boardlet/backend-http`: a board elsewhere, by its URL, with a `node` build that finds its token.
       'backend-http': 'src/backend-http/index.default.ts',
       'backend-http.node': 'src/backend-http/index.ts',
-      // `cf-board/backend-local`: a board kept in this process, Node only.
+      // `boardlet/backend-local`: a board kept in this process, Node only.
       'backend-local': 'src/backend-local/index.ts',
       // `backend-cloudflare`: a board in a Durable Object, for Workers with `nodejs_compat`.
       'backend-cloudflare': 'src/backend-cloudflare/index.ts',
-      // `cf-board/worker`: the whole board as a Worker, its Durable Object included.
+      // `boardlet/worker`: the whole board as a Worker, its Durable Object included.
       worker: 'src/worker/index.ts',
-      // `cf-board/mcp`: the board as a remote MCP endpoint, with nothing that needs Node.
+      // `boardlet/mcp`: the board as a remote MCP endpoint, with nothing that needs Node.
       mcp: 'src/mcp/index.ts',
       cli: 'src/cli/bin.ts',
-      // `cf-board/inspect`: the inspector as a route handler in your app, with its page beside it.
+      // `boardlet/inspect`: the inspector as a route handler in your app, with its page beside it.
       inspect: 'src/inspect/handler.ts',
     },
     format: 'esm',

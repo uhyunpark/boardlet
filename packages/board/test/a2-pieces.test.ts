@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -68,10 +68,10 @@ describe('local() from the build', () => {
     // Resolved as an app resolves it, through the package's exports, to what the build put there.
     const require = createRequire(import.meta.url)
     const built = async <T,>(spec: string) => (await import(pathToFileURL(require.resolve(spec)).href)) as T
-    expect(require.resolve('cf-board/backend-local')).toMatch(/dist\/backend-local\.mjs$/)
-    const { local } = await built<typeof import('../src/backend-local/index.ts')>('cf-board/backend-local')
-    const { board: mounted } = await built<typeof import('../src/server/index.ts')>('cf-board')
-    const { oidcTokens } = await built<typeof import('../src/access/index.ts')>('cf-board/access')
+    expect(require.resolve('boardlet/backend-local')).toMatch(/dist\/backend-local\.mjs$/)
+    const { local } = await built<typeof import('../src/backend-local/index.ts')>('boardlet/backend-local')
+    const { board: mounted } = await built<typeof import('../src/server/index.ts')>('boardlet')
+    const { oidcTokens } = await built<typeof import('../src/access/index.ts')>('boardlet/access')
     // In the test project, as a deployment of it finds itself.
     vi.stubEnv('VERCEL_PROJECT_ID', PROJECT_ID)
     vi.stubEnv('VERCEL_ORG_ID', TEAM_ID)

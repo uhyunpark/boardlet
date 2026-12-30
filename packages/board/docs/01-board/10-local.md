@@ -6,8 +6,8 @@ description: "`local()` keeps a board in this process: in SQLite under `.board/`
 ## A board on this machine
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from 'cf-board'
-import { local } from 'cf-board/backend-local'
+import { board } from 'boardlet'
+import { local } from 'boardlet/backend-local'
 
 // SQLite at .board/local.db, files in .board/local/, and timers in this process.
 export const team = board({ backend: local() })
@@ -50,8 +50,8 @@ end.
 
 ```ts test/deploys.test.ts
 import { expect, it } from 'vitest'
-import { board } from 'cf-board'
-import { local } from 'cf-board/backend-local'
+import { board } from 'boardlet'
+import { local } from 'boardlet/backend-local'
 
 it('posts the deploy', async () => {
   const team = board({ backend: local({ memory: true }) })

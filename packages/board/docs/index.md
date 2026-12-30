@@ -80,11 +80,11 @@ same page from your machine, for any board. See
 
 ### Is this Vercel's board?
 
-No. cf-board is based on [Vercel Board](https://github.com/vercel/board) and
+No. boardlet is based on [Vercel Board](https://github.com/vercel/board) and
 changed to run on Cloudflare. It isn't affiliated with or endorsed by Vercel or
 Cloudflare. Vercel's hosted team board, its login, and its sync with Slack,
 GitHub, and Linear aren't in it.
 
 ### Can my agent read these docs?
 
-Yes. They ship in the package, at `node_modules/cf-board/docs`.
+Yes. They ship in the package, at `node_modules/boardlet/docs`.
