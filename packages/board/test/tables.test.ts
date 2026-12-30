@@ -7,12 +7,14 @@ import type { BoardEvent } from '../src/contract/events.ts'
 import { foldActors, foldMessages, foldSync, type ActorsState, type Message, type MessagesState, type SyncState } from '../src/contract/folds.ts'
 import { compileFilter, readableFilter, toMessageFilter } from '../src/server/feed.ts'
 import type { ParsedFilters } from '../src/api/routes.ts'
+import { durableSqlite } from '../src/store/durable-sqlite.ts'
 import { memory } from '../src/store/memory.ts'
 import { sqliteDb } from '../src/store/sqlite-db.ts'
 import { sqlite } from '../src/store/sqlite.ts'
 import { project } from '../src/store/project.ts'
 import { sqlTables } from '../src/store/sql.ts'
 import type { BoardStore, MessageTables } from '../src/store/types.ts'
+import { durableStorage } from './durable-storage.ts'
 
 /** A small seeded generator, so a failing history can be replayed. */
 function random(seed: number) {
@@ -586,9 +588,10 @@ const tablesOf = (store: BoardStore): MessageTables => ({ ...store.tables, close
 const dir = mkdtempSync(join(tmpdir(), 'board-tables-'))
 let opened = 0
 
-/** The tables as a board keeps them: SQLite in a file, or `memory()`. */
+/** The tables as a board keeps them: SQLite in a file or a Durable Object, or `memory()`. */
 const BACKENDS: { name: string; open: () => Promise<MessageTables>; enabled: boolean }[] = [
   { name: 'SQLite, in a file', open: async () => tablesOf(sqlite({ path: join(dir, `${++opened}.db`) })), enabled: true },
+  { name: "a Durable Object's SQLite", open: async () => tablesOf(durableSqlite(durableStorage().storage)), enabled: true },
   { name: 'memory()', open: async () => tablesOf(memory()), enabled: true },
 ]
 
