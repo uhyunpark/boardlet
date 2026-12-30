@@ -487,7 +487,7 @@ describe('vb serve', () => {
 
       const noOne = await vb(project, { ...elsewhere, BOARD_URL: `http://${unnamed}/api/board` }, ['whoami'])
       expect(noOne.code).toBe(1)
-      expect(noOne.stderr).toContain("doesn't know who you are without one")
+      expect(noOne.stderr).toContain("doesn't know who you are without a token")
       expect(noOne.stderr).toContain('BOARD_TOKEN')
       serving.child.kill('SIGINT')
       expect(await serving.exited).toBe(0)

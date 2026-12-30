@@ -77,16 +77,17 @@ describe('a copy of the inspector, in an app outside this package', () => {
       await mkdir(dirname(join(app, 'node_modules', name)), { recursive: true })
       await symlink(await realpath(join(root, 'node_modules', name)), join(app, 'node_modules', name))
     }
-    await mkdir(join(app, 'node_modules', '@vercel'), { recursive: true })
+    await mkdir(join(app, 'node_modules'), { recursive: true })
     await symlink(root, join(app, 'node_modules', manifest.name))
     await writeFile(
       join(app, 'main.tsx'),
       [
         "import { board } from 'cf-board'",
+        "import { http } from 'cf-board/backend-http'",
         "import { createRoot } from 'react-dom/client'",
         "import { App } from './inspector/App.tsx'",
         '',
-        "const team = board({ team: 'acme', api: '/api/vercel' })",
+        "const team = board({ backend: http(new URL('/board', location.origin).href) })",
         "createRoot(document.getElementById('root')!).render(<App team={team} base=\"/board\" />)",
       ].join('\n'),
     )
@@ -114,8 +115,7 @@ describe('a copy of the inspector, in an app outside this package', () => {
     })
     const files = (await readdir(join(app, 'out'))).filter((name) => /\.m?js$/.test(name))
     const all = (await Promise.all(files.map((name) => readFile(join(app, 'out', name), 'utf8')))).join('\n')
-    // It's the page: its handle is on Vercel's board, as the entry made it.
-    expect(all).toContain('/v1/messageboard')
+    // It's the page.
     expect(all).toContain('Go to a channel')
     // And only that: no proxy of `vb inspect`'s to reach, and nothing a browser doesn't have.
     expect(all).not.toContain('x-inspect-token')

@@ -363,7 +363,7 @@ export function MessageRow({ m, options, continued = false }: { m: MessageView; 
         <>
           <MenuSeparator />
           <MenuItem onClick={() => setEditing(m.id)}>Edit message</MenuItem>
-          <MenuItem danger onClick={() => confirm(`Delete #${m.id}? It's removed on Slack and GitHub too.`) && void board.remove(m.id)}>
+          <MenuItem danger onClick={() => confirm(`Delete #${m.id}?`) && void board.remove(m.id)}>
             Delete message
           </MenuItem>
         </>

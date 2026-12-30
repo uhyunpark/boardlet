@@ -29,7 +29,7 @@ describe('CLI output has no emoji', () => {
     const out = formatSchedule(schedule)
     expect(out).not.toMatch(pictograph)
     expect(out).toMatch(/^s12  new thread in dev · once · next in 2m \(.+\) · 2 files · by Julian\n    ping$/)
-    // An ID is shown as the board gave it: Vercel's are already `sch_…`.
+    // An ID is shown as the board gave it: one that isn't `s12` stays whole.
     expect(formatSchedule({ ...schedule, id: 'sch_0eec95f5' })).toMatch(/^sch_0eec95f5  new thread in dev /)
   })
 })

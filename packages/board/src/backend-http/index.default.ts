@@ -1,4 +1,4 @@
-// A board that uses another one, outside Node, internal: the inspector's page, through the `fetch` it gives.
+// `cf-board/backend-http` outside Node (a browser, a Worker): a board that uses another one, through the `fetch` it's given.
 import { createHttp, type HttpBackend, type HttpOptions } from '../server/backend-http.ts'
 
 /**

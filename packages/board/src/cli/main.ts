@@ -8,12 +8,9 @@ import { mentionValue, withMentions } from '../api/tail.ts'
 import { BoardError, type ClaimedTask, type Filters, type ProfileOption, type TaskInBatch, type Written } from '../client/client.ts'
 import type { Mentioned } from '../contract/mentions.ts'
 import { createTasksInChunks, TasksInChunksError } from '../client/chunks.ts'
-import { boardUrl, connect, environmentProfile, handFetch, handLogin, handToken, PASSED, vercelProjectFile } from '../client/node.ts'
+import { boardUrl, connect, environmentProfile } from '../client/node.ts'
 import { http } from '../backend-http/index.ts'
-import { credentialed, credentialSource, handProgram, handTeam, vercel } from '../backend-vercel/index.ts'
 import { board as boardAt, type Board } from '../server/index.ts'
-import { isBoardName, readsAfterInParts } from '../server/board.ts'
-import { apiThreadRoot, isApiMessageId, searchesFor } from '../server/backend-vercel.ts'
 import { normalizeEmoji } from '../contract/emoji.ts'
 import { typeOf } from '../contract/files.ts'
 import { ATTACHMENTS_PER_MESSAGE_MAX, DIRECT_UPLOAD_BYTES_MAX, MESSAGE_TEXT_MAX, type Attachment, AttachmentId } from '../contract/schemas.ts'
@@ -23,8 +20,8 @@ import { explainPrincipalOf, explanationLine, GrantMisuse, grantCanOf, KINDS, pa
 import { formatSchema, formatSchemas } from './schemas.ts'
 import { parseSchemaId } from '../contract/data-schemas.ts'
 import { block } from '../contract/blocks.ts'
-import { actorName, claimLine, formatAccess, formatConformance, formatEvent, formatFollows, formatGrants, formatInbox, inboxShown, grantRow, formatManagedSync, formatSchedule, formatTasks, formatTyping, mentionedIn, nameOf, reactionNames, formatSourceRead, formatSynced, formatThreadSummaries, formatThreads, terminalText, who } from './format.ts'
-import { fileClaims, memoryClaims, tokenClaims, type Claims } from './claims.ts'
+import { actorName, claimLine, formatAccess, formatConformance, formatEvent, formatFollows, formatGrants, formatInbox, inboxShown, grantRow, formatSchedule, formatTasks, formatTyping, mentionedIn, nameOf, reactionNames, formatThreadSummaries, formatThreads, terminalText, who } from './format.ts'
+import { fileClaims, type Claims } from './claims.ts'
 import { runCommand } from './run.ts'
 import { AGENTS, allowRules, cliOf, disallow, installedHook, tilde, uninstallHook, type HookAgent } from './hooks.ts'
 import { commands, filters as filterOptions, globalOptions, options, type CliCommand } from './commands.ts'
@@ -51,8 +48,8 @@ function usage(message: string, options: { reason?: string; next?: Recovery[] } 
 /** A command's help page, which says how to use it. */
 const helpRecovery = (command = current.command): Recovery => ({ instruction: 'See how to use it', argv: [...cli(), ...(command ? [command] : []), '--help'] })
 
-/** This CLI's name as argv, to build a command a person runs: `['vb']`, `['vercel', 'board']`. */
-const cli = () => named().split(' ')
+/** This CLI's name as argv, to build a command a person runs: `['vb']`. */
+const cli = () => [named()]
 
 /** This run's command as typed, with `extra` where options go: before any `--`, after which everything is text. */
 function rerun(...extra: string[]): string[] {
@@ -131,10 +128,7 @@ function markAttachmentId(args: string[]): string[] {
 /** Commands that are gone, and what to run instead. Their flags don't matter: an old hook's `vb update --skip` gets this too. */
 function removedCommand(word: string): Failed | undefined {
   const gone = (next: Recovery[], why = '') => usage(`\`${named()} ${word}\` is gone.${why}`, { reason: 'unknown_command', next })
-  const url: Recovery[] = [
-    { instruction: "Pass the board's URL", argv: [...cli(), 'read', 'dev', '--url', '<URL>'] },
-    { instruction: "Or, in a Vercel project, its team's board needs no URL" },
-  ]
+  const url: Recovery[] = [{ instruction: "Pass the board's URL, or set BOARD_URL and BOARD_TOKEN", argv: [...cli(), 'read', 'dev', '--url', '<URL>'] }]
   const removed: Record<string, () => Failed> = {
     update: () =>
       gone([
@@ -194,42 +188,12 @@ export type CommandContext = {
 }
 
 /**
- * The CLI an app runs: its name, as help, usage, and errors say it (`board`, `vercel board`),
+ * The CLI an app runs: its name, as help, usage, and errors say it (`board`),
  * and its own commands.
  */
 export type App = {
   name: string
   commands: Record<string, Command>
-  /**
-   * With no board URL, it talks to the team's board in Vercel's API even outside a Vercel project:
-   * your login's team, as `vercel board` does. Without it, only in one (or with `--scope`).
-   */
-  teamBoard?: boolean
-  /** Shows a failure as this app shows its own; without it, the CLI prints `error: …`, or with `--json`, its JSON document. */
-  onError?: (failure: Failure, mode: { json: boolean }) => void
-  /** Shows a warning, outside `--json` (where it's in the result's `warnings`); without it, the CLI prints `warning: …`. */
-  onWarning?: (warning: Warning) => void
-  /**
-   * Your Vercel login, asked for only when a request needs it: the app's own, refreshed when it's
-   * asked. It's who every command runs as, wherever the app runs: nothing the environment holds
-   * goes ahead of it, a deployment's own token and `BOARD_TOKEN` included.
-   */
-  login?: () => Promise<string>
-  /**
-   * A Vercel token someone passed the app for this run (`vercel board --token`): the login to use
-   * in place of `login`. Board sends it itself, as a Bearer token, never through `fetch`.
-   */
-  token?: string
-  /**
-   * How board's requests to Vercel's API go with that login: the app's own fetch, which adds the
-   * login's credentials (a DPoP proof, say). Without it, board sends the login as a Bearer token.
-   */
-  fetch?: typeof fetch
-  /**
-   * The team whose board to use when `--scope` names none, as the app resolves its own (its link,
-   * its saved team), asked for only when a request needs it. Null is your login's default team.
-   */
-  team?: () => Promise<string | null>
 }
 
 type Flags = ReturnType<typeof parseAll>['values']
@@ -252,12 +216,8 @@ let bareMentions: string | undefined
 let reached: string | null = null
 /** The task `tasks run` holds, once it's claimed one: with --ready, the command line names only its channel. */
 let runTask: string | undefined
-/** The team whose default board this run reached, nothing naming one of its boards: `--scope`'s, or the one the environment finds. */
-let teamDefault: { team: string | undefined } | null = null
 /** Where the credential this run sent came from, as `whoami` says it, for a refusal to say which to replace. */
 let sent: () => string | null = () => null
-/** How long the message text this run sends is, for a backend's refusal of it to say what to do instead. */
-let sentLength = 0
 
 /**
  * The help `words` ask for: a command's page when they name one (`read`, `sources read`), or with
@@ -372,7 +332,7 @@ function usualOption(option: string, word: string | undefined): Failed | undefin
     return unknown('Its text is an argument, in quotes.', { instruction: 'Pass the text after what it goes to', argv: [...cli(), word, to, '<TEXT>'] })
   }
   if (option === '--set' && word === 'label') return unknown('Its labels are arguments.', { instruction: 'Pass each as key=value', argv: [...cli(), 'label', '<ID>', '<KEY=VALUE>'] })
-  if (option === '--board' && word !== undefined && optionsOf(word).includes('name')) return unknown('Did you mean --name?', { instruction: "Name one of the team's boards with --name, or a board's URL with --url" })
+  if (option === '--board' && word !== undefined) return unknown('Did you mean --url?', { instruction: "Name a board by its URL with --url, or set BOARD_URL" })
   return undefined
 }
 
@@ -445,7 +405,7 @@ const specOf = (word: string | undefined): CliCommand | undefined =>
 /** The subcommand of `word`'s command this run names, right after the command, by its name or an alias. */
 function subcommandOf(word: string | undefined): CliCommand | undefined {
   const command = specOf(word)
-  if (!command?.subcommands || command.argumentsBeforeSubcommand) return undefined
+  if (!command?.subcommands) return undefined
   const named = positionals[1]
   return command.subcommands.find((sub) => sub.name === named || (sub.aliases ?? []).includes(named ?? ''))
 }
@@ -462,10 +422,7 @@ const sentence = (text: string) => {
   return `${trimmed.charAt(0).toUpperCase()}${trimmed.slice(1)}${/[.!?]$/.test(trimmed) ? '' : '.'}`
 }
 
-/**
- * Where a run's output goes and its files come from: the terminal and this machine's, or for
- * `vb()`, its caller's, with the board handle it runs on.
- */
+/** Where a run's output goes and its files come from: the terminal and this machine's. */
 export type Io = {
   write(chunk: string | Uint8Array): void
   error(chunk: string): void
@@ -475,16 +432,6 @@ export type Io = {
   writeFile(path: string, data: Uint8Array, options?: { exclusive?: boolean }): Promise<void>
   /** What `-` reads. */
   stdin(): Promise<string>
-  /** Stops `tail` and `wait`, and fails any other command its requests haven't finished, as `board`'s handle ends them; without one, Ctrl-C stops `tail` and `wait`. */
-  signal?: AbortSignal
-  /** The handle to run on, in place of the one the environment and `--url` find. */
-  board?: Board
-  /** What `board`'s task claims are kept by, where `board` is made for one call: the handle its caller holds. */
-  claimsOf?: object
-  /** Where `board`'s task claims are kept, for the profile a run writes as, in place of memory: a store that outlives the call, the process, or the instance. */
-  claims?: (profile: string | null) => Claims
-  /** The token `board`'s claims take, the caller's own: with it, a claim needs no store, as any call that has the token settles it. */
-  claimToken?: string
   /** Whether a person reads it at a terminal: JSON is indented there. */
   tty?: boolean
 }
@@ -502,7 +449,7 @@ const TERMINAL: Io = {
   stdin: readStdin,
   tty: process.stdout.isTTY === true,
 }
-let io: Io = TERMINAL
+const io: Io = TERMINAL
 
 // What a person reads can't drive their terminal; what a program reads is byte for byte what the board said.
 const out = (text: string) => io.write(`${terminalText(text)}\n`)
@@ -516,8 +463,7 @@ function messageId(value: string | undefined, what = 'message ID'): string {
   const id = value?.replace(/^#/, '') ?? ''
   if (value === undefined) throw usage(`Missing the ${what}.`, { reason: 'missing_arguments' })
   if (!/^[^\s/]+$/.test(id)) throw usage(`${value} isn't a ${what}.`)
-  // A thread's own ID, as a message's `thread` gives it, names its root.
-  return apiThreadRoot(id) ?? id
+  return id
 }
 
 /** Characters that change how a name reads without showing: invisible formatting (bidi overrides, zero-width), and line and paragraph separators. */
@@ -535,20 +481,10 @@ const tooLarge = (path: string) =>
   new Failed({ class: 'limit', reason: 'payload_too_large', message: `Can't attach ${path}. It's over ${DIRECT_UPLOAD_BYTES_MAX / 1024 / 1024} MB, the most an attachment can be.` })
 
 /**
- * Whether an ID goes in and out bare: a number, one Vercel's API hands out (`msg_…`, or a thread's `thr_…`), or a
- * thread's key (`key:<principal>:…`, which no channel's name can be), a message even where a channel has its name.
+ * Whether an ID goes in and out bare: a number, or a thread's key (`key:<principal>:…`, which no
+ * channel's name can be), a message even where a channel has its name.
  */
-const bareId = (value: string) => /^\d+$/.test(value) || isApiMessageId(value) || apiThreadRoot(value) !== null || /^key:\S+$/.test(value)
-
-/**
- * What a value that starts like Vercel's message or thread ID but isn't a whole one (a copy cut short) would be
- * whole: its thread's root, when the thread's part is all there, or only that it's cut short.
- */
-const partialApiId = (value: string): { root: string | null } | null => {
-  if (!/^(?:msg|thr)_[0-9a-f-]/.test(value) || bareId(value)) return null
-  const thread = /^(?:msg|thr)_([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})_?$/.exec(value)
-  return { root: thread ? `msg_${thread[1]}_1` : null }
-}
+const bareId = (value: string) => /^\d+$/.test(value) || /^key:\S+$/.test(value)
 
 /** Whether an argument names a message rather than a channel: `#<id>`, or an ID that goes bare. */
 const isMessageRef = (value: string) => /^#[^\s/]+$/.test(value) || bareId(value)
@@ -710,13 +646,10 @@ function mismatched(path: string): Failed {
   })
 }
 
-/**
- * Whether `value` is a schedule's own ID and not a message's: `s12` on a local board, `sch_…` on
- * Vercel's. A message's is a number or `msg_…`, so neither is ever one.
- */
-export const isScheduleId = (value: string): boolean => /^(?:s\d+|sch_\S+)$/i.test(value)
+/** Whether `value` is a schedule's own ID (`s12`) and not a message's, which is a number. */
+export const isScheduleId = (value: string): boolean => /^s\d+$/i.test(value)
 
-/** A schedule's ID as the board gave it: `s12`, or `sch_…` on Vercel's board. */
+/** A schedule's ID as the board gave it: `s12`, or another board's own. */
 function scheduleId(value: string | undefined): string {
   if (value === undefined) throw usage('Missing the schedule ID, like s12.', { reason: 'missing_arguments' })
   if (!/^[^\s/]+$/.test(value)) throw usage(`${value} isn't a schedule ID like s12.`)
@@ -765,8 +698,6 @@ async function namingSelf(error: unknown): Promise<never> {
 /** The options that say which board this run acts on, as it was given them: a command suggested for the same board carries them. */
 const onSameBoard = (): string[] => [
   ...(flags.url !== undefined ? ['--url', flags.url] : []),
-  ...(flags.scope !== undefined || flags.team !== undefined ? ['--scope', (flags.scope ?? flags.team)!] : []),
-  ...(flags.name !== undefined ? ['--name', flags.name] : []),
 ]
 
 /**
@@ -838,26 +769,18 @@ function filters(channel?: string): Filters & { after?: string } {
   }
 }
 
-/**
- * The board the environment points at. With none, the team's board for an app that has one
- * (null), or else how to point at one, with the commands this app has.
- */
-function configuredUrl(): string | null {
+/** The board the environment points at, or how to point at one. */
+function configuredUrl(): string {
   try {
     return boardUrl()
   } catch (error) {
     if (!(error instanceof BoardError) || error.code !== 'no_board') throw error
-    // In a Vercel project, its team's board.
-    if (app.teamBoard || process.env.VERCEL_ORG_ID || vercelProjectFile()) return null
     throw new Failed({
       class: 'missing_input',
-      reason: 'missing_scope',
+      reason: 'missing_board',
       actionRequired: true,
-      message: "No board to use. Nothing sets one, and this directory isn't in a Vercel project.",
-      next: [
-        { instruction: "Use a team's board", argv: rerun('--scope', '<TEAM>') },
-        { instruction: 'Or a board at a URL', argv: rerun('--url', '<URL>') },
-      ],
+      message: "No board to use: BOARD_URL isn't set.",
+      next: [{ instruction: 'Set BOARD_URL and BOARD_TOKEN' }, { instruction: 'Or pass its URL, with BOARD_TOKEN set', argv: rerun('--url', '<URL>') }],
     })
   }
 }
@@ -867,12 +790,6 @@ function configuredUrl(): string | null {
  * JSON the text is, from wherever text comes (the argument, stdin, `--file`).
  */
 async function content(value: string | undefined, options: { optional?: boolean } = {}): Promise<string> {
-  const said = await given(value, options)
-  sentLength = said.length
-  return said
-}
-
-async function given(value: string | undefined, options: { optional?: boolean }): Promise<string> {
   const schema = flags.schema
   if (schema === undefined) return text(value, options)
   if (!parseSchemaId(schema)) throw usage(`${schema} doesn't name a schema. One is name@version, like sandbox@1.`)
@@ -943,12 +860,6 @@ function doing(): string {
       return `react to ${ref(a)}`
     case 'typing':
       return a === 'list' ? `list who's typing${b === undefined ? '' : ` in ${b}`}` : `show typing in ${ref(a)}`
-    case 'sync':
-      if (a === 'remove') return `remove sync ${b ?? ''}`.trimEnd()
-      // One word is a message, and two are a channel and what the board syncs it with.
-      return b === undefined ? `list where ${ref(a)} is synced` : `sync ${a} with ${b}`
-    case 'syncs':
-      return a === undefined ? 'list syncs' : `list ${a}'s syncs`
     case 'schedule':
       return a === 'cancel' ? `cancel schedule ${b}` : `schedule a message in ${message ? ref(a) : (a ?? 'a channel')}`
     case 'channels':
@@ -956,8 +867,6 @@ function doing(): string {
     case 'schedules':
     case 'actors':
       return `list ${command}`
-    case 'list':
-      return "list the team's boards"
     case 'tasks': {
       if (a === undefined || !TASK_VERBS.has(a)) return a === undefined ? 'list tasks' : `list tasks in ${a}`
       const one = b === undefined ? 'a task' : `task ${ref(b)}`
@@ -973,8 +882,6 @@ function doing(): string {
       return a === 'create' ? (flags.file !== undefined ? 'create the grants' : 'create the grant') : a === 'update' ? `update grant ${b}` : a === 'explain' ? `explain ${b ?? 'the channel'}` : a === 'revoke' ? `revoke grant ${b}` : 'list grants'
     case 'schemas':
       return a === 'create' ? `register schema ${b ?? ''}`.trimEnd() : a === 'inspect' ? `read schema ${b ?? ''}`.trimEnd() : 'list schemas'
-    case 'sources':
-      return b === undefined ? 'list sources' : b === 'events' ? `read ${a}'s events` : `${b} ${c ?? 'it'} on ${a}`
     case 'download':
       return `download ${a ?? 'the attachment'}`
     case 'inbox': {
@@ -1001,17 +908,13 @@ function doing(): string {
 }
 
 /** The commands whose first argument is always a message. */
-const ON_MESSAGE = new Set(['reply', 'edit', 'delete', 'react', 'label', 'typing', 'sync', 'schedules'])
+const ON_MESSAGE = new Set(['reply', 'edit', 'delete', 'react', 'label', 'typing', 'schedules'])
 
 /** What a 404 means this run couldn't find, when its arguments name it: `message #812`. */
 function missing(): string | undefined {
   const { command = '', args } = current
   const [a, b] = args
   if (a === undefined) return undefined
-  if (command === 'read' && /^https?:\/\//i.test(a)) return "that link's message on this board"
-  if (command === 'sync' && a === 'remove') return b === undefined ? undefined : `sync ${b}`
-  // A channel and its source: nothing there is a message.
-  if (command === 'sync' && b !== undefined) return undefined
   // A list of who's typing names no message.
   if (command === 'typing' && a === 'list') return undefined
   if (ON_MESSAGE.has(command) || (['read', 'post', 'schedule'].includes(command) && isMessageRef(a))) return `message ${ref(a)}`
@@ -1026,7 +929,7 @@ function missing(): string | undefined {
 }
 
 /**
- * What `error` means for this run, in the Vercel CLI's terms. What the handle raised itself says
+ * What `error` means for this run. What the handle raised itself says
  * what and why, and its hint what fixes it. What a board answered is said by what this run was
  * doing, with the board's words under it and in `data`, never in what to run: a board can answer
  * with any code, the handle's own included.
@@ -1046,39 +949,11 @@ function failureOf(error: unknown): Failure {
       class: kind, reason, message, ...(next.length ? { next } : {}), data: said,
     })
     switch (code) {
-      case 'not_logged_in':
-        return { class: 'auth', reason: 'login_required', message: "You're not logged in to Vercel.", next: [{ instruction: 'Log in', argv: ['vercel', 'login'] }], data: said }
-      case 'no_access':
-        return own('permission', 'permission_denied')
-      case 'wrong_project':
-        return own('permission', 'wrong_project')
-      case 'protected':
-        return own('permission', 'deployment_protected')
-      case 'no_project':
-        return own('platform', 'no_project')
       case 'no_token':
         return own('auth', 'token_unavailable')
       case 'no_board':
-        // A person's named board that isn't there, or that they can't see: this command again makes it.
-        return own('not_found', 'board_not_found', [{ instruction: 'Check the name, or make it', argv: rerun('--ensure') }])
-      case 'board_name_taken':
-        return own('conflict', 'board_name_taken')
-      case 'board_renamed':
-        return own('conflict', 'board_renamed')
-      case 'board_not_granted':
-        return own('permission', 'board_not_granted')
-      case 'watchers_need_project':
-        return own('permission', 'watchers_need_project')
-      case 'missing_team':
-        return {
-          // A CI log is read widely: this names the option without the command's text.
-          ...own('missing_input', 'missing_scope', [
-            { instruction: "Use a team's board: add --scope <TEAM_ID>" },
-            { instruction: 'Or set VERCEL_ORG_ID to its ID' },
-          ]),
-          actionRequired: true,
-        }
-      case 'invalid_board_name':
+        return own('not_found', 'board_not_found')
+      case 'invalid_profile':
         return own('usage', 'invalid_arguments', [helpRecovery()])
       case 'too_many_redirects':
         return own('network', 'network_error')
@@ -1090,17 +965,6 @@ function failureOf(error: unknown): Failure {
         return own('usage', 'wrong_url')
       case 'too_large':
         return { ...own('limit', 'payload_too_large'), message: `Can't ${doing()}. ${sentence(message)}` }
-      case 'no_team':
-        // Outside a linked project, the app may know no team to use: the same command with one, or a board's URL, still works.
-        return {
-          ...own('platform', 'api_error', [
-            ...fix,
-            { instruction: "Use a team's board", argv: rerun('--scope', '<TEAM>') },
-            { instruction: 'Or a board at a URL (or set BOARD_URL)', argv: rerun('--url', '<URL>') },
-          ]),
-          message: "Couldn't tell which team's board to use.",
-          details: [message],
-        }
       case 'upload_failed':
         return { ...own('platform', 'upload_failed'), message: `Failed to ${doing()}.`, details: [message] }
       case 'channel_exists':
@@ -1135,8 +999,7 @@ function failureOf(error: unknown): Failure {
   if (status === 400 && code === 'schema_not_found' && current.command !== 'schemas')
     return theirs('usage', code, `Can't ${doing()}.`, [{ instruction: 'See the schemas this board has', argv: [...cli(), 'schemas'] }])
   // Too much text: what it can't hold goes in a file, on a message that can take one (an edit can't).
-  // Vercel's API says it as `invalid_message`, which also means empty text: only text over the limit is too long.
-  if (status === 400 && (code === 'text_too_long' || (code === 'invalid_message' && sentLength > MESSAGE_TEXT_MAX)))
+  if (status === 400 && code === 'text_too_long')
     return {
       ...theirs('limit', 'payload_too_large', `Can't ${doing()}. A message's text is at most ${MESSAGE_TEXT_MAX.toLocaleString('en-US')} characters.`, [
         // A task's root takes no file, and neither does an edit: the long part goes in a reply that does.
@@ -1155,40 +1018,11 @@ function failureOf(error: unknown): Failure {
   // the full report goes in a reply in the task's thread, and the note in a line or two.
   const note = status === 400 ? taskNoteTooLong(message) : null
   if (note) return { ...theirs('limit', 'payload_too_large', `Can't ${doing()}. Its ${note} is too long for the board.`, note === 'result' ? noteRecovery('report') : noteRecovery('detail')) }
-  // A limit on the team's boards, which the team's plan sets: no argument fixes it, and the team's own board is still there.
-  if (code === 'too_many_boards')
-    return theirs(
-      'limit',
-      code,
-      `Can't ${doing()}. The team has all the boards it can.`,
-      current.command === 'conformance'
-        ? [
-            // It refuses the team's board unnamed: another board by its URL, or the team's own by its name, which it posts to and changes the grants of.
-            { instruction: 'Check a board by its URL, such as one from vb serve', argv: [...rerunWithout(['--name', '--scope']).filter((arg) => arg !== '--ensure'), '--url', '<URL>'] },
-            { instruction: "Or the team's own board, which it posts to and changes the grants of", argv: [...rerunWithout(['--name']).filter((arg) => arg !== '--ensure'), '--name', 'General'] },
-          ]
-        : flags.name !== undefined
-        ? [{ instruction: "Use the team's board instead", argv: rerunWithout(['--name']).filter((arg) => arg !== '--ensure') }]
-        : process.env.BOARD_NAME
-          ? [{ instruction: "Use the team's board instead: unset BOARD_NAME, then run", argv: rerunWithout([]).filter((arg) => arg !== '--ensure') }]
-          : [],
-    )
-  if (code === 'private_boards_unavailable')
-    return theirs('limit', code, `Can't ${doing()}. This team's plan has no private boards.`, [
-      { instruction: 'Keep the board open to the whole team, or move the team to a plan with private boards' },
-    ])
   // A profile the board refused (--as, BOARD_PROFILE): its rule is the board's, in its words under the headline.
   if (status === 400 && code === 'invalid_profile') return theirs('usage', code, `Can't ${doing()}. The board doesn't take that profile.`)
-  // A connector whose service the board has no default for: the same command, told to attach each event.
-  if (status === 400 && code === 'connect_no_default' && current.command === 'sync')
-    return theirs('usage', code, `Can't ${doing()}.`, [{ instruction: 'Attach each event to its message, as event.json', argv: rerun('--raw') }])
   // What the board said is what to fix.
   if (status === 400) return theirs('usage', specific('invalid_arguments'), `Can't ${doing()}.`)
-  if (status === 401) return theirs('auth', 'login_required', "The board didn't accept your credentials.", loginRecoveries())
-  // A team's SAML session that lapsed: a new login reaches it again, where a grant changes nothing.
-  if (status === 403 && code === 'reauthentication_required') return theirs('auth', 'login_required', 'Your team needs you to log in again.', loginRecoveries())
-  // A token that expired or was revoked: logging in again fixes it, where a grant changes nothing.
-  if (status === 403 && code === 'invalid_token') return theirs('auth', 'login_required', "The board didn't accept your credentials: they expired or were revoked.", loginRecoveries())
+  if (status === 401) return theirs('auth', 'invalid_token', "The board didn't accept your credentials.", tokenRecoveries())
   if (status === 403) return theirs('permission', 'permission_denied', `You can't ${doing()}.`, refusedRecoveries())
   // A message that's there, and names no item of this inbox: adding it is what puts one there.
   if (status === 404 && code === 'not_in_inbox' && current.command === 'inbox' && current.args[1] !== undefined)
@@ -1240,12 +1074,6 @@ function failureOf(error: unknown): Failure {
   // A file too big for one request, on a board whose store takes none bigger: a limit, which the board's words give.
   if (status === 501 && code === 'no_direct_uploads')
     return theirs('limit', 'payload_too_large', `Can't ${doing()}. The file is too large for this board.`, [{ instruction: 'Compress it, or split it into smaller files' }])
-  // The day's uploads, which Vercel's API counts for a team and for each caller: the wait is until midnight UTC, not a minute.
-  if (status === 429 && (code === 'upload_quota_exceeded' || code === 'principal_upload_quota_exceeded'))
-    return theirs('limit', code, `Can't ${doing()}. That's more than ${code === 'upload_quota_exceeded' ? 'the team' : 'you'} can upload today.`, [
-      { instruction: 'Leave the files out, or put them elsewhere and link them' },
-      { instruction: 'Or run it again after midnight UTC' },
-    ])
   // How long to wait is what the board said, when it said: a minute is only a guess.
   if (status === 429)
     return theirs('rate_limit', 'rate_limited', `Can't ${doing()}. Too many requests to the board.`, [
@@ -1263,23 +1091,11 @@ function failureOf(error: unknown): Failure {
 /** The options that say which board this run is on, and as whom, as typed: what a way out to another command keeps. */
 const onThisBoard = (): string[] => [
   ...(flags.url !== undefined ? ['--url', flags.url] : []),
-  ...((flags.scope ?? flags.team) !== undefined ? ['--scope', (flags.scope ?? flags.team)!] : []),
-  ...(flags.name !== undefined ? ['--name', flags.name] : []),
   ...(flags.as ? ['--as', flags.as] : []),
 ]
 
-/**
- * Where to go when the board won't take the credential sent: a token you passed is yours to replace, and so is
- * BOARD_TOKEN: logging in changes nothing while either is the one sent, or a workflow's own, where there's no login.
- */
-const loginRecoveries = (): Recovery[] =>
-  sent() === PASSED
-    ? [{ instruction: 'Pass a token it accepts' }]
-    : sent() === 'BOARD_TOKEN'
-      ? [{ instruction: 'Pass a token it accepts in BOARD_TOKEN, or unset it' }]
-      : sent() === 'GitHub Actions OIDC'
-        ? [{ instruction: 'Pass a token it accepts in BOARD_TOKEN' }]
-        : [{ instruction: 'Log in again', argv: ['vercel', 'login'] }]
+/** Where to go when the board won't take the credential sent: another one. */
+const tokenRecoveries = (): Recovery[] => [{ instruction: sent() === 'BOARD_TOKEN' || sent() === null ? 'Set BOARD_TOKEN to a token it accepts' : `Set BOARD_TOKEN to a token it accepts, in place of ${sent()}'s` }]
 
 /** Where to go from a 403: what you may do on this board, and who can let you do more. */
 const refusedRecoveries = (): Recovery[] => [
@@ -1287,7 +1103,7 @@ const refusedRecoveries = (): Recovery[] => [
   { instruction: "Or ask someone who manages the board's grants to give you access" },
 ]
 
-/** The filters a board answers 501 to on a read when it keeps no index of them, as Vercel's does: --text there in some reads. */
+/** The filters a board answers 501 to on a read when it keeps no index of them. */
 const UNINDEXED = ['--by', '--mentions', '--source', '--text']
 
 /**
@@ -1321,59 +1137,11 @@ function unsupportedRecoveries(): Recovery[] {
 /** `42s`, `2m`: a wait the way people say it. */
 const waitFor = (seconds: number) => (seconds < 120 ? `${Math.max(1, seconds)}s` : `${Math.ceil(seconds / 60)}m`)
 
-/** How this run ends with `failure`: shown on stderr, or by the app, and its exit code. With `--json`, its document carries the run's warnings, which may say why it failed. */
+/** How this run ends with `failure`: shown on stderr, and its exit code. With `--json`, its document carries the run's warnings, which may say why it failed. */
 function report(failure: Failure, json: boolean): number {
-  if (app.onError) app.onError(failure, { json })
-  else if (json) io.error(`${JSON.stringify(warnings.length ? { ...failureDocument(failure), warnings } : failureDocument(failure))}\n`)
+  if (json) io.error(`${JSON.stringify(warnings.length ? { ...failureDocument(failure), warnings } : failureDocument(failure))}\n`)
   else io.error(`${terminalText(formatFailure(failure))}\n`)
   return exitCode(failure)
-}
-
-/**
- * A team's board in Vercel's API, by the URL its discovery names it with
- * (`https://api.vercel.com/v1/messageboard/boards/<board>?teamId=<team>`): its board and team.
- */
-function vercelBoard(url: string): { board: string; team?: string } | null {
-  let parsed: URL
-  try {
-    parsed = new URL(url)
-  } catch {
-    return null
-  }
-  const found = /^\/v1\/messageboard\/boards\/([^/]+)\/?$/.exec(parsed.pathname)
-  if (parsed.origin !== 'https://api.vercel.com' || !found) return null
-  const team = parsed.searchParams.get('teamId')
-  return { board: decodeURIComponent(found[1]!), ...(team ? { team } : {}) }
-}
-
-/**
- * Whether the board this run reads is a team's, on Vercel's API. A handle board() made says so by its backend, wherever
- * its requests go, a route to the API included; another handle by the URL its discovery answers. A board that doesn't
- * answer is none.
- */
-async function teamBoard(): Promise<boolean> {
-  const known = onTeamBoard()
-  if (known !== undefined) return known
-  const vercels = io.board ? readsAfterInParts(io.board) : undefined
-  if (vercels !== undefined) return vercels
-  const discovery = await client().discovery().catch(() => null)
-  return discovery !== null && vercelBoard(discovery.url) !== null
-}
-
-/**
- * Whether this run's board is a team's board in Vercel's API, as its flags and environment say,
- * without a request: undefined when they don't say (an in-process handle, or no board to use).
- */
-function onTeamBoard(): boolean | undefined {
-  if (io.board) return undefined
-  try {
-    if (flags.url !== undefined) return vercelBoard(flags.url) !== null
-    if (flags.scope !== undefined || flags.team !== undefined || flags.name !== undefined) return true
-    const url = configuredUrl()
-    return url === null || vercelBoard(url) !== null
-  } catch {
-    return undefined
-  }
 }
 
 /** Who the handle writes as: `--as`'s profile (with `--avatar`), or what the environment says (`BOARD_PROFILE`), else yourself. */
@@ -1384,111 +1152,17 @@ function profileFlag(): ProfileOption | undefined {
 }
 
 /**
- * The board this command talks to, as `--as` says: a handle on it, where it is (null until its
- * discovery says, for a team's board), and how it reaches it. It's `--url`'s; a team's board in
- * Vercel's API for `--scope` or `--team`; the one the environment points at; or the team's board
- * of the Vercel project it runs in, or, for an app with a team board, your login's.
+ * The board this command talks to, as `--as` says: a handle on it, where it is, and how it reaches
+ * it. It's `--url`'s, or the one at `BOARD_URL`.
  */
-function connection(url: string | undefined = flags.url, options: { token?: string; can?: string; headers?: Record<string, string> } = {}) {
+function connection(url: string = flags.url ?? configuredUrl(), options: { token?: string; headers?: Record<string, string> } = {}) {
   const profile = profileFlag()
-  const team = flags.scope ?? flags.team
-  const name = boardNameFlag(url, team)
-  // A name names a team's board as --scope does, so it goes before BOARD_URL too.
-  const configured = url ?? (team === undefined && name === undefined ? configuredUrl() : null)
-  if (configured === null) {
-    if (name === undefined) teamDefault = { team }
-    const board = boardAt({ backend: vercel({ ...(team !== undefined ? { team } : {}), ...sending(options.token, options.can, options.headers) }), ...(name !== undefined ? { name, ensure: flags.ensure === true } : {}) })
-    sent = credentialSource
-    return { url: null, transport: { source: credentialSource }, board: profile !== undefined ? board.as(profile) : board }
-  }
-  const at = configured.replace(/\/+$/, '')
+  const at = url.replace(/\/+$/, '')
   reached = at
-  // A team's board in Vercel's API (what `whoami` prints for one) is reached through the API, as `--scope` is.
-  const onVercel = vercelBoard(at)
-  if (onVercel) {
-    const board = boardAt({ backend: vercel({ ...onVercel, ...sending(options.token, options.can, options.headers) }) })
-    sent = credentialSource
-    return { url: at as string | null, transport: { source: credentialSource }, board: profile !== undefined ? board.as(profile) : board }
-  }
-  const extra = { ...options.headers, ...(options.can !== undefined ? { 'x-board-can': options.can } : {}) }
-  const transport = connect(at, { ...(options.token !== undefined ? { token: options.token } : {}), ...(Object.keys(extra).length > 0 ? { fetch: withHeaders(extra) } : {}) })
+  const transport = connect(at, { ...(options.token !== undefined ? { token: options.token } : {}), ...(options.headers ? { fetch: withHeaders(options.headers) } : {}) })
   const board = boardAt({ backend: http(at, { fetch: transport.fetch }) })
   sent = transport.source
-  return { url: at as string | null, transport: transport as { source(): string | null }, board: profile !== undefined ? board.as(profile) : board }
-}
-
-/**
- * The team's boards, in Vercel's API: `--scope`'s team, the one `--url` or `BOARD_URL` names when
- * it's a team's board there, or the one the environment finds. A board of its own (`vb serve`, a
- * deployment's) is one board, with no team's to list.
- */
-async function teamBoards() {
-  if (io.board) throw usage("list isn't available in-process: the board handle you pass is one board.", { reason: 'not_available', next: [] })
-  if (flags.name !== undefined || flags.ensure)
-    throw usage(`list lists every board of the team, and --${flags.name !== undefined ? 'name' : 'ensure'} picks one: leave it out.`, { reason: 'conflicting_options' })
-  let team = flags.scope ?? flags.team
-  if (team !== undefined && flags.url !== undefined)
-    throw usage("--url names its board, its team included, and --scope a team: pass one of them.", { reason: 'conflicting_options' })
-  const url = flags.url ?? (team === undefined ? configuredUrl() : null)
-  if (url !== null && url !== undefined) {
-    const onVercel = vercelBoard(url.replace(/\/+$/, ''))
-    if (!onVercel)
-      throw usage(`${url} is a board of its own, with no team's boards to list: list lists a team's, in Vercel's API.`, {
-        reason: 'not_available',
-        next: [{ instruction: "List a team's boards", argv: rerunWithout(['--url'], '--scope', '<TEAM>') }],
-      })
-    team = onVercel.team
-  }
-  sent = credentialSource
-  return vercel({ ...(team !== undefined ? { team } : {}), ...sending(undefined) }).boards()
-}
-
-/**
- * The team's board this run names: `--name`, or `BOARD_NAME`, on `--scope`'s team or the one the
- * environment finds. A URL names a board itself, its team included. `BOARD_NAME` is read only
- * where it picks the board: beside `BOARD_URL`, which names another, nothing says which one.
- */
-function boardNameFlag(url: string | undefined, team: string | undefined): string | undefined {
-  if (flags.name !== undefined && flags.url !== undefined)
-    throw usage("--name names a team's board, and --url a board by its URL: pass one of them.", { reason: 'conflicting_options' })
-  if (team !== undefined && flags.url !== undefined)
-    throw usage("--url names its board, its team included, and --scope a team's board: pass one of them.", { reason: 'conflicting_options' })
-  if (flags.ensure && flags.url !== undefined)
-    throw usage("--ensure makes a team's board by its name, and --url names a board by its URL: pass one of them.", { reason: 'conflicting_options' })
-  if (url !== undefined) return undefined
-  const named = process.env.BOARD_NAME || undefined
-  if (flags.name === undefined && team === undefined && named !== undefined && process.env.BOARD_URL?.trim())
-    throw usage("BOARD_NAME names a team's board, and BOARD_URL a board by its URL: unset one.", { reason: 'conflicting_options' })
-  const given = flags.name ?? named
-  if (given === undefined && flags.ensure) throw usage('--ensure makes the board --name names: pass --name too.', { reason: 'missing_arguments' })
-  if (given === undefined) return undefined
-  const from = flags.name !== undefined ? '--name' : 'BOARD_NAME'
-  if (given.includes('/')) {
-    // Another team's board is its team, with --scope, and its name.
-    const [owner, ...rest] = given.split('/')
-    const argv = rerunWithout(['--name', '--scope', '--team'], '--scope', owner || '<TEAM>', '--name', rest.join('/') || '<NAME>')
-    throw usage(`${from} takes a board's name alone, not its team's.`, {
-      next: [flags.name !== undefined ? { instruction: 'Pass its team with --scope', argv } : { instruction: 'Set BOARD_NAME to the name alone, and pass its team with --scope' }],
-    })
-  }
-  if (!isBoardName(given)) throw usage(`${from} ${given} isn't a board's name: one is 1 to 64 characters.`)
-  return given
-}
-
-/** For Vercel's API, `token` in place of your own credentials, `can` narrowing them, and `headers` beside them. */
-function sending(token: string | undefined, can?: string, extra: Record<string, string> = {}): { fetch?: typeof fetch } {
-  if (token === undefined && can === undefined && Object.keys(extra).length === 0) return {}
-  return {
-    fetch: (input, init = {}) => {
-      // The headers go in init: vercel()'s own fetch builds its credentials onto init's, and a Request's would be lost.
-      const headers = new Headers(init.headers ?? (input instanceof Request ? input.headers : undefined))
-      if (token !== undefined) headers.set('authorization', `Bearer ${token}`)
-      if (can !== undefined) headers.set('x-board-can', can)
-      for (const [name, value] of Object.entries(extra)) headers.set(name, value)
-      // Without a token of its own, it goes with the credentials vercel() would find.
-      return (token === undefined ? credentialed() : globalThis.fetch)(input, { ...init, headers })
-    },
-  }
+  return { url: at, transport, board: profile !== undefined ? board.as(profile) : board }
 }
 
 /** A fetch that adds `headers` to each request to a board on HTTP, as a proxy holding its credentials would: `x-board-can`, say. */
@@ -1500,12 +1174,8 @@ function withHeaders(headers: Record<string, string>): typeof fetch {
   }
 }
 
-/** A handle on the board this command talks to: `vb()`'s, as `--as` says, or the one `connection()` finds. */
-function client(): Board {
-  if (!io.board) return connection().board
-  const profile = profileFlag()
-  return profile === undefined ? io.board : io.board.as(profile)
-}
+/** A handle on the board this command talks to, as `--as` says. */
+const client = (): Board => connection().board
 
 async function readStdin(): Promise<string> {
   const chunks: Buffer[] = []
@@ -1523,7 +1193,6 @@ function hookAgents(names: string[]): HookAgent[] {
 /** Says what a write that went through had to say: in its JSON result with `--json`, on stderr otherwise. */
 function warn(warning: Warning) {
   if (flags.json) warnings.push(warning)
-  else if (app.onWarning) app.onWarning(warning)
   else io.error(`${terminalText(`warning: ${warning.message}`)}\n`)
 }
 
@@ -1609,10 +1278,9 @@ async function run(command: string | undefined, args: string[]): Promise<number>
       return 0
 
     case 'whoami': {
-      const { board, url: given, transport } = connection()
+      const { board, url, transport } = connection()
       // Its discovery too, so a URL to a board that isn't there, or you can't reach, says so.
-      const [me, discovered] = await Promise.all([board.me(), board.discovery()])
-      const url = given ?? discovered.url
+      const [me] = await Promise.all([board.me(), board.discovery()])
       const source = transport.source()
       if (flags.json) {
         result({ ...me, board: url, source })
@@ -1634,22 +1302,9 @@ async function run(command: string | undefined, args: string[]): Promise<number>
 
     case 'conformance': {
       if (args.length > 0) throw usage('conformance takes no arguments: pass its channel with --channel.')
-      // It posts and changes grants, so it checks a board someone named, never the team's by default.
-      const named = flags.name !== undefined || flags.url !== undefined || Boolean(process.env.BOARD_URL?.trim()) || Boolean(process.env.BOARD_NAME)
-      if (!io.board && !named)
-        throw usage('conformance posts and changes grants, so name a scratch board for it.', {
-          reason: 'needs_scratch_board',
-          next: [
-            { instruction: 'Check a scratch board on this team, by its name', argv: rerun('--name', '<BOARD>') },
-            { instruction: 'Or a board by its URL', argv: rerun('--url', '<URL>') },
-          ],
-        })
-      // The same board with this run's own credential and headers of the run's (x-board-can, a profile), as a proxy holding it sends them:
-      // what `vb()` was handed can't be opened again.
-      const withHeaders = io.board ? {} : { withHeaders: (headers: Record<string, string>) => connection(undefined, { headers }).board }
-      // Open the board first: one it can't reach (no room for it, no grant, a lapsed login) is this run's error, not a check the board failed.
+      // Open the board first: one it can't reach (no grant, a token that ran out) is this run's error, not a check the board failed.
       await client().me()
-      const report = await conformance(client(), { ...(flags.channel ? { channel: flags.channel } : {}), ...withHeaders })
+      const report = await conformance(client(), { ...(flags.channel ? { channel: flags.channel } : {}), withHeaders: (headers) => connection(undefined, { headers }).board })
       if (flags.json) result(report)
       else out(formatConformance(report))
       return report.ok ? 0 : 1
@@ -1699,7 +1354,7 @@ async function run(command: string | undefined, args: string[]): Promise<number>
         }
         const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
         const { threads, messages, lastIndex } = channel
-        // Counts only where the board keeps them: a team board in Vercel's API doesn't. One made
+        // Counts only where the board keeps them. One made
         // before anything posted to it has no last message.
         const counted = threads !== undefined && messages !== undefined
           ? `  ${count(threads, 'thread', 'threads')} · ${count(messages, 'message', 'messages')}${lastIndex ? ` · last #${lastIndex}` : ''}`
@@ -1708,19 +1363,6 @@ async function run(command: string | undefined, args: string[]): Promise<number>
       }
       // A page that isn't the last says how to read the next.
       if (listed.next !== null) out(`\n(more not shown: ${commandLine(rerunWithout(['--after'], '--after', listed.next))})`)
-      return 0
-    }
-
-    case 'list': {
-      if (args[0] !== undefined) throw usage(`list takes no arguments: ${args[0]} is one too many.`)
-      const listed = await teamBoards()
-      if (flags.json) return result(listed), 0
-      if (listed.boards.length === 0) return out('no boards you can use on this team yet'), 0
-      const width = Math.max(...listed.boards.map((board) => board.name.length))
-      for (const board of listed.boards) {
-        const notes = [...(board.id === listed.defaultBoardId ? ['default'] : []), ...(board.visibility === 'private' ? ['private'] : [])]
-        out(`${board.name.padEnd(width)}  ${board.id}${notes.length > 0 ? `  ${notes.join(', ')}` : ''}`.trimEnd())
-      }
       return 0
     }
 
@@ -1742,34 +1384,25 @@ async function run(command: string | undefined, args: string[]): Promise<number>
     case 'read': {
       const target = args[0]
       const board = client()
-      // A platform's link to a message (a Slack permalink, a GitHub comment) reads the board's thread it synced.
-      const link = target !== undefined && /^https?:\/\//i.test(target)
-      if (target && (link || isMessageRef(target))) {
+      if (target && isMessageRef(target)) {
         // A thread is read whole: what finds threads doesn't narrow one, and it's said before anything is read.
         const across = (['by', 'text', 'mentions', 'source', 're', 'before'] as const).find((name) => flags[name] !== undefined)
         if (across !== undefined) throw usage(`Can't use --${across} on one thread. It's read whole: --after, --limit, and --label narrow its replies.`)
-        // A link reads the thread it synced whole.
-        if (link && flags.limit !== undefined) throw usage("Can't use --limit with a link. Read the thread by its ID to page its replies.")
         // A board reads the replies after a message itself, so a long thread isn't read whole for its last few.
-        const after = !link && flags.after !== undefined ? flags.after.replace(/^#/, '') : undefined
-        const thread = link
-          ? await board.linked(target)
-          : await board.thread(messageId(target), {
-              ...(after !== undefined && isMessageRef(after) ? { after: messageId(after) } : {}),
-              // The newest replies, or with --after the first after it: the board says what a count is.
-              ...(flags.limit !== undefined ? { limit: flags.limit } : {}),
-            }).catch((error: unknown) => {
-              // A message of another thread is no place in this one, which is the flag's to say.
-              if (error instanceof BoardError && error.status === 400 && /isn't a message of this thread/.test(error.message))
-                throw usage(`--after ${flags.after} isn't a message of this thread. On one thread, it takes one of its messages.`)
-              throw error
-            })
-        // A board older than this CLI answers /links with its discovery document. Its 404 stays: a
-        // current board's means the link isn't one it synced.
-        if (link && !Array.isArray((thread as { replies?: unknown }).replies)) throw outdated("This board can't read links.")
+        const after = flags.after !== undefined ? flags.after.replace(/^#/, '') : undefined
+        const thread = await board.thread(messageId(target), {
+          ...(after !== undefined && isMessageRef(after) ? { after: messageId(after) } : {}),
+          // The newest replies, or with --after the first after it: the board says what a count is.
+          ...(flags.limit !== undefined ? { limit: flags.limit } : {}),
+        }).catch((error: unknown) => {
+          // A message of another thread is no place in this one, which is the flag's to say.
+          if (error instanceof BoardError && error.status === 400 && /isn't a message of this thread/.test(error.message))
+            throw usage(`--after ${flags.after} isn't a message of this thread. On one thread, it takes one of its messages.`)
+          throw error
+        })
         // What narrows it is narrowed here, from the replies it came with.
         const narrowed = flags.after !== undefined || (flags.label?.length ?? 0) > 0
-        const replies = narrowed ? narrowedReplies(thread, { after: link || after === undefined || !isMessageRef(after) }) : thread.replies
+        const replies = narrowed ? narrowedReplies(thread, { after: after === undefined || !isMessageRef(after) }) : thread.replies
         if (flags.json) return result({ ...thread, replies }), 0
         // Reactions name people who may not have written here: look up the ones that show.
         const authors = new Set([thread.message, ...replies].map((m) => m.by.actor))
@@ -1788,20 +1421,8 @@ async function run(command: string | undefined, args: string[]): Promise<number>
       if (flags.before !== undefined && flags.after !== undefined) throw usage("Can't use --before with --after. One pages back, the other reads forward.")
       // A read of one channel's threads as they are is the one a board pages back, by the `older` its page answers:
       // it's asked for the page as shown, so that `older` goes on from the last thread listed.
-      // So is one by mentions or text, which Vercel's board answers without its search from that page, and there one
-      // its search answers: text of 3 or more characters as it counts them, or mentions, before a cursor. A page of
-      // that can be short of its limit, or empty, with more after it.
       const keys = Object.keys(filters())
-      const content = searchesFor(filters())
-      // The page as answered (--json) doesn't depend on it, so it isn't asked then.
-      const searched = !flags.json && content && !keys.includes('after') && (await teamBoard())
-      // After a cursor, Vercel's board reads its feed a part at a time and says itself when there's more, a full page
-      // included: it's asked for the page as shown, and that page's cursor goes on. Which board it is is known with no
-      // request, by the backend of the handle this read holds.
-      const inParts = keys.includes('after') && !keys.includes('re') && content && readsAfterInParts(board) === true
-      // As printed for a person: --json is the page as the board answered it.
-      const forward = !flags.json && inParts
-      const paged = searched || forward || (target !== undefined && !target.endsWith('/') && keys.every((key) => key === 'mentions' || key === 'text'))
+      const paged = target !== undefined && !target.endsWith('/') && keys.every((key) => key === 'mentions' || key === 'text')
       // Otherwise one thread more than asked for, where a read lists that many, tells whether the page is all of
       // them. Not for --json, which is the board's page as it answered.
       const peek = !paged && !flags.json && flags.before === undefined && Number.isInteger(limit) && limit >= 1 && limit < THREADS_LIMIT_MAX
@@ -1817,7 +1438,7 @@ async function run(command: string | undefined, args: string[]): Promise<number>
       // as shown says itself whether there are more, by its `older`. One asked for a thread more doesn't: its `older`
       // is past the thread it left out.
       const older = !peek && typeof listed.older === 'string' ? listed.older : undefined
-      const more = peek ? listed.threads.length > limit : forward ? false : listed.older === null ? false : older !== undefined || listed.threads.length === limit
+      const more = peek ? listed.threads.length > limit : listed.older === null ? false : older !== undefined || listed.threads.length === limit
       const page = listed.threads.length > limit ? { ...listed, threads: flags.after !== undefined ? listed.threads.slice(0, limit) : listed.threads.slice(-limit) } : listed
       // A board that looked through threads to find none says by that the channel has some.
       const scanned = typeof listed.scanned === 'number' ? listed.scanned : undefined
@@ -1826,23 +1447,17 @@ async function run(command: string | undefined, args: string[]): Promise<number>
       if (!page.threads.length && target && !scanned && listed.more !== true) {
         // Every channel, a page at a time: a name close to the one typed could be any of them.
         const channels = (await everyChannel(board)).map((c) => c.path)
-        // Vercel's board reads a pattern after a cursor with the channel it's under: that channel is the pattern's too.
-        const base = inParts && target.endsWith('/') ? target.slice(0, -1) : undefined
-        if (!channels.some((path) => path === target || path === base || path.startsWith(target.replace(/\/?$/, '/')))) {
-          const partial = partialApiId(target)
-          const guess = partial ? partial.root : closestChannel(target, channels)
+        if (!channels.some((path) => path === target || path.startsWith(target.replace(/\/?$/, '/')))) {
+          const guess = closestChannel(target, channels)
           throw new Failed({
             class: 'not_found',
             reason: 'channel_not_found',
             message: `Couldn't find channel ${target}.${guess ? ` Did you mean ${guess}?` : ''}`,
             details: [
-              ...(partial ? [`It looks like a message ID cut short: a whole one is msg_<thread>_<n>, ending in the message's number. Check the full ID.`] : []),
               'A channel appears with its first post: one nobody has posted in yet is not there to read.',
-              ...(teamDefault ? [`This is ${teamDefault.team ?? 'the team'}'s default board: --name reads another of its boards.`] : []),
             ],
             next: [
-              { instruction: 'See its channels', argv: [...cli(), 'channels', ...(teamDefault?.team !== undefined ? ['--scope', teamDefault.team] : [])] },
-              ...(teamDefault ? [{ instruction: "Read it on another of the team's boards", argv: rerun('--name', '<BOARD>') }] : []),
+              { instruction: 'See its channels', argv: [...cli(), 'channels'] },
             ],
           })
         }
@@ -1890,9 +1505,9 @@ async function run(command: string | undefined, args: string[]): Promise<number>
         )
       // A page back from one isn't where the board is now: only a read of the latest says what's new since.
       if (flags.before !== undefined) return 0
-      // Such a board reads no further by its cursor, nor does Vercel's by text, which it searches: a wait with the same
+      // Such a board reads no further by its cursor: a wait with the same
       // filters from it sees what comes next, and misses nothing posted since this read.
-      if (scanned !== undefined || searched) {
+      if (scanned !== undefined) {
         const argv = rerunWithout(['--after', '--limit', '-n'], '--after', String(page.cursor))
         argv[argv.indexOf('read', cli().length)] = 'wait'
         out(`\nnew since then: ${commandLine(argv)}`)
@@ -1919,7 +1534,6 @@ async function run(command: string | undefined, args: string[]): Promise<number>
         ...(files.length ? { attachments: files } : {}),
         ...(flags.label?.length ? { labels: labelPairs(flags.label) } : {}),
         ...(flags['idempotency-key'] ? { id: flags['idempotency-key'] } : {}),
-        ...(flags['no-sync'] ? { noSync: true } : {}),
       }
       const message = re === undefined
         ? await board.post(target, options)
@@ -1939,7 +1553,6 @@ async function run(command: string | undefined, args: string[]): Promise<number>
         ...(files.length ? { attachments: files } : {}),
         ...(flags.label?.length ? { labels: labelPairs(flags.label) } : {}),
         ...(flags['idempotency-key'] ? { id: flags['idempotency-key'] } : {}),
-        ...(flags['no-sync'] ? { noSync: true } : {}),
         ...(flags.after !== undefined ? { after: messageId(flags.after) } : {}),
       })
       printMessage(message)
@@ -1967,7 +1580,6 @@ async function run(command: string | undefined, args: string[]): Promise<number>
         text: said,
         ...(files.length ? { attachments: files } : {}),
         ...(flags.label?.length ? { labels: labelPairs(flags.label) } : {}),
-        ...(flags['no-sync'] ? { noSync: true } : {}),
         ...(flags.in ? { in: flags.in } : {}),
         ...(flags.at ? { at: instant('at', flags.at) } : {}),
         ...(flags.every ? { every: flags.every } : {}),
@@ -2215,77 +1827,6 @@ async function run(command: string | undefined, args: string[]): Promise<number>
       return 0
     }
 
-    case 'syncs': {
-      const list = await client().syncs(args[0] !== undefined ? { channel: args[0] } : {})
-      if (flags.json) return result({ syncs: list }), 0
-      out(list.length ? list.map(formatManagedSync).join('\n') : 'no syncs')
-      return 0
-    }
-
-    case 'sync': {
-      if (args[0] === 'remove') {
-        if (!args[1]) throw usage(`Missing the sync to remove: its ID, as \`${named()} syncs\` shows it.`, { reason: 'missing_arguments' })
-        const removed = await client().removeSync(args[1])
-        if (flags.json) return result({ sync: removed, outcome: 'removed' }), 0
-        return out(`removed ${formatManagedSync(removed)}`), 0
-      }
-      // One word is always a message: a channel's syncs are `syncs`'s to list, so a message's ID mistyped is a message
-      // that isn't there, never a channel with no syncs. Two words are a channel and what the board syncs it with.
-      if (args[1] !== undefined) {
-        const channel = args[0]!
-        // A message, whole or cut short, is never taken for a channel: a sync is of a channel, and no thread has one of its own.
-        if (isMessageRef(channel) || partialApiId(channel))
-          throw usage(`${ref(channel)} is a message, and a board syncs a channel: ${named()} sync <channel> slack/vercel:#channel.`, {
-            reason: 'invalid_arguments',
-            next: [{ instruction: 'See where its thread is synced', argv: [...cli(), 'sync', channel] }],
-          })
-        // A Slack channel through a Slack app, named as a connector is: `slack/vercel:#alerts` is through Vercel's.
-        // The app is sent as it's typed: which ones the board mirrors through is the board's to say.
-        const mirrored = /^(slack\/[^\s/:]+):(.+)$/.exec(args[1])
-        // A Vercel Connect connector, as Connect names it (`jira/acme`) or by its ID: its events land in the channel.
-        // Which of the team's it is, and what its service's events land as, is the board's to say.
-        const connector = !mirrored && /^(?:[^\s/:]+\/[^\s/:]+|scl_[^\s/:]+)$/.test(args[1]) ? args[1] : null
-        if (!mirrored && !connector)
-          throw usage(`${args[1]} isn't something a board syncs a channel with: slack/vercel:#channel, or a connector as Vercel Connect names it (jira/acme).`, { reason: 'invalid_arguments' })
-        // Each option is one source's: on the other it would be dropped, and the sync made wouldn't be the one asked for.
-        if (mirrored && flags.raw) throw usage("--raw is for a connector's events: a Slack channel is mirrored message for message.", { reason: 'invalid_arguments' })
-        if (connector && flags.workspace !== undefined) throw usage('--workspace is for a Slack channel: a connector is one of the team\'s.', { reason: 'invalid_arguments' })
-        const board = client()
-        const made = await board
-          .createSync(
-            mirrored
-              ? { channel, source: 'slack', slack: { app: mirrored[1]!, channel: mirrored[2]!, ...(flags.workspace ? { workspace: flags.workspace } : {}) } }
-              : { channel, source: 'connect', connect: { connector: connector!, ...(flags.raw ? { raw: true } : {}) } },
-          )
-          .catch(async (error: unknown) => {
-            // A sync is of a channel that's there, and no channel is made for one: a name mistyped says which it may have meant.
-            if (!(error instanceof BoardError) || error.code !== 'channel_not_found') throw error
-            const guess = closestChannel(channel, (await everyChannel(board)).map((c) => c.path))
-            throw new Failed({
-              class: 'not_found',
-              reason: 'channel_not_found',
-              message: `Couldn't find channel ${channel}.${guess ? ` Did you mean ${guess}?` : ''}`,
-              details: ["A sync is of a channel that's there: none is made for it."],
-              next: [{ instruction: 'Make the channel', argv: [...cli(), 'channels', 'create', channel] }],
-            })
-          })
-        // One that waits on its source, as a Slack channel that has yet to agree, says so in place of `syncing`.
-        if (flags.json) return result({ sync: made, outcome: made.state === 'active' ? 'synced' : made.state }), 0
-        return out(made.state === 'active' ? `syncing ${formatManagedSync(made)}` : formatManagedSync(made)), 0
-      }
-      // A channel's name alone: its syncs have a list of their own. An ID cut short is still a message that isn't there.
-      if (args[0] !== undefined && !isMessageRef(args[0]) && !partialApiId(args[0]))
-        throw usage(`${args[0]} isn't a message: ${named()} sync <message> says where its thread is synced.`, {
-          reason: 'invalid_arguments',
-          next: [{ instruction: "List a channel's syncs", argv: [...cli(), 'syncs', args[0]] }],
-        })
-      const id = messageId(args[0])
-      const { targets } = await client().sync(id)
-      if (flags.json) return result({ targets }), 0
-      out(targets.length ? formatSynced(targets) : 'not synced anywhere')
-      return 0
-    }
-
     case 'download': {
       const id = args[0]
       if (!id) throw usage(`Missing the attachment to download: the ID \`${named()} read\` shows on a file line.`, { reason: 'missing_arguments' })
@@ -2318,53 +1859,15 @@ async function run(command: string | undefined, args: string[]): Promise<number>
     }
 
     case 'inbox': {
-      // Nothing after it, or one of its verbs. A sync entry's raw events, once `inbox <key>`, are `sources <key> events`.
+      // Nothing after it, or one of its verbs.
       const word = args[0]
       if (word !== undefined && !INBOX_VERBS.has(word)) {
         const guess = closest(word, [...INBOX_VERBS])
         throw usage(`Unknown command ${word} for ${named()} inbox.${guess ? ` Did you mean ${guess}?` : ''}`, {
           reason: 'unknown_command',
-          // A word near a verb is a slip. Any other is likely a sync entry's key, as `inbox <key>` once took.
-          next: [
-            ...(guess ? [] : [{ instruction: "For a sync entry's raw events", argv: [...cli(), 'sources', word, 'events', ...(args[1] ? [args[1]] : []), ...(flags.limit ? ['--limit', String(flags.limit)] : []), ...onThisBoard()] }]),
-            helpRecovery(),
-          ],
         })
       }
       return inbox(args)
-    }
-
-    case 'sources': {
-      const [key, sub, target] = args
-      if (!key) {
-        const { sync } = await client().discovery()
-        if (flags.json) return result({ sources: sync }), 0
-        if (sync.length === 0) return out('no sources: this board has no sync configured'), 0
-        for (const entry of sync) out(`${entry.key}  ${entry.platform}`)
-        return 0
-      }
-      if (sub === 'join' && target) {
-        const joined = await client().joinSource(key, target)
-        if (flags.json) return result({ ...joined, outcome: joined.joined ? 'joined' : 'unchanged' }), 0
-        const label = joined.name ? `#${joined.name}` : joined.channel
-        return out(joined.joined ? `joined ${label}` : `already in ${label}`), 0
-      }
-      if (sub === 'events') {
-        const events = await client().sourceEvents(key, { ...(target ? { channel: target } : {}), ...(flags.limit ? { limit: Number(flags.limit) } : {}) })
-        if (flags.json) return result({ events }), 0
-        if (events.length === 0) return out('no events'), 0
-        for (const entry of events) {
-          const event = entry.event as { kind: string; thread: string; text?: string; type?: string; emoji?: string; author?: { handle: string } }
-          const detail = event.text ?? event.type ?? event.emoji ?? ''
-          out(`${entry.createdAt}  ${entry.channel}  ${event.kind}  ${event.author?.handle ?? ''}  ${detail.split('\n')[0]}`)
-        }
-        return 0
-      }
-      if (sub !== 'read' && sub !== 'join') throw usage(sub === undefined ? `Missing what to do with ${key}: read, join, or events.` : `Unknown command ${sub} for ${named()} sources.`, { reason: sub === undefined ? 'missing_arguments' : 'unknown_command' })
-      if (!target) throw usage(`Missing the channel, thread, or link to ${sub}.`, { reason: 'missing_arguments' })
-      const read = await client().readSource(key, target, { ...(flags.limit ? { limit: Number(flags.limit) } : {}), ...(flags.after ? { after: String(flags.after) } : {}) })
-      if (flags.json) return result(read), 0
-      return out(formatSourceRead(key, read, Date.now(), named())), 0
     }
 
     case 'tail': {
@@ -2439,12 +1942,10 @@ function unknownCommand(command: string): Failed {
   const guess = closest(command, commandNames())
   // What people and agents type for a command that goes by another name here.
   const other = Object.hasOwn(OTHER_NAMES, command.toLowerCase()) ? OTHER_NAMES[command.toLowerCase()] : undefined
-  // On a team's board, what works there; where nothing says which board, what works on every one.
-  const said = other?.teams && onTeamBoard() !== false ? other.teams : other
-  return usage(`Unknown command ${command} for ${named()}.${said ? '' : guess ? ` Did you mean ${guess}?` : ''}`, {
+  return usage(`Unknown command ${command} for ${named()}.${other ? '' : guess ? ` Did you mean ${guess}?` : ''}`, {
     reason: 'unknown_command',
     next: [
-      ...(said ? [{ instruction: said.instruction, argv: [...cli(), ...said.argv] }] : []),
+      ...(other ? [{ instruction: other.instruction, argv: [...cli(), ...other.argv] }] : []),
       { instruction: 'See all commands', argv: [...cli(), '--help'] },
     ],
   })
@@ -2498,8 +1999,6 @@ async function inbox(args: string[]): Promise<number> {
       for (const option of ['unread', 'read', 'snoozed', 'label', 'before', 'limit'] as const)
         if (flags[option] !== undefined && flags[option] !== false && !(Array.isArray(flags[option]) && flags[option].length === 0)) throw usage(`--${option} is for the list: --wait answers the next thing to arrive, whatever it is.`)
       const wait = seconds('wait')!
-      // In-process, calls run one at a time: one that waits holds the rest, so it needs a way to be stopped, as `wait` does.
-      if (io.board && !io.signal) throw usage('--wait holds every later call, as vb() runs one at a time: pass a signal.', { reason: 'not_available', next: [] })
       const controller = new AbortController()
       const stop = stopOn(controller)
       // What arrives is what a wait is for: a message, or a snoozed item coming back. What its reader did to the
@@ -2517,7 +2016,7 @@ async function inbox(args: string[]): Promise<number> {
           else after = next.cursor
         }
       } catch (error) {
-        // Stopped while it asked: by Ctrl-C, or by whoever runs it in-process. That's no failure of the read.
+        // Stopped while it asked, by Ctrl-C. That's no failure of the read.
         if (!controller.signal.aborted) throw error
       } finally {
         stop.release()
@@ -2667,10 +2166,7 @@ async function createPlan(target: string, text: string | undefined, path: string
     throw usage(`--${own} is one task's: with --file, set ${key} on each task in the file.`)
   }
   const board = client()
-  // --no-sync is each task's that doesn't say: one with its own noSync keeps it.
-  const tasks = (await planFrom(parsed, path, board)).map((task) => (flags['no-sync'] && task.noSync === undefined ? { ...task, noSync: true } : task))
-  // Each root is a message: the longest says what a backend's refusal of one's text means, as for a task made alone.
-  sentLength = Math.max(0, ...tasks.map((task) => (typeof task.text === 'string' ? task.text.length : 0)))
+  const tasks = await planFrom(parsed, path, board)
   const key = flags['idempotency-key'] ?? crypto.randomUUID()
   let made: MessageView[]
   try {
@@ -2702,7 +2198,7 @@ async function createPlan(target: string, text: string | undefined, path: string
 }
 
 /** What a task of a plan's `--file` takes, as `tasks.createMany` does. */
-const PLAN_KEYS = ['key', 'text', 'labels', 'needs', 'for', 'noSync', 'attachments']
+const PLAN_KEYS = ['key', 'text', 'labels', 'needs', 'for', 'attachments']
 
 /** The key of a plan's task that says what a task's own option does, as the error naming it shows it. */
 const PLAN_KEY_OF_FLAG: Partial<Record<'label' | 'needs' | 'for' | 'claim' | 'lease', string>> = {
@@ -2813,11 +2309,10 @@ const claimFlag = () => (flags as { claim?: unknown }).claim === true
 
 /**
  * The profile this run writes as, as an actor's ID has it: `--as`'s, or the environment's
- * (`BOARD_PROFILE`), or null as yourself. `vb()`'s board is a handle that already is someone, so
- * only `--as` names one there.
+ * (`BOARD_PROFILE`), or null as yourself.
  */
 function writesAs(): string | null {
-  const profile = profileFlag() ?? (io.board ? null : environmentProfile())
+  const profile = profileFlag() ?? environmentProfile()
   const name = typeof profile === 'string' ? profile : (profile?.name ?? null)
   return name === null ? null : name.toLowerCase()
 }
@@ -2828,15 +2323,12 @@ const asTyped = () => (flags.as ? ['--as', flags.as] : [])
 /**
  * This run's board, and the claims it holds there as whoever it writes as. A claim's token is the
  * CLI's to keep: in a file under its config directory, by the board's URL, the task, and the
- * profile this run writes as; or for `vb()`, whose board is a handle, in the store its caller
- * passes, or else in memory for as long as the handle lasts.
+ * profile this run writes as.
  */
 function tasksOn(): { board: Board; claims: Claims } {
   const profile = writesAs()
-  if (io.board && io.claimToken !== undefined) return { board: client(), claims: tokenClaims(client(), io.claimToken) }
-  if (io.board) return { board: client(), claims: io.claims?.(profile) ?? memoryClaims(io.claimsOf ?? io.board, profile) }
   const { board, url } = connection()
-  return { board, claims: fileClaims(async () => url ?? (await board.discovery()).url, profile) }
+  return { board, claims: fileClaims(async () => url, profile) }
 }
 
 /** The actor `profile` names under `principal`: a task is assigned to one of its owner's profiles. */
@@ -2947,15 +2439,12 @@ async function claimFor(board: Board, claims: Claims, target: string | undefined
   if (!flags.ready) {
     for (const given of ['label', 'from', 'wait'] as const)
       if (flags[given] !== undefined) throw usage(`--${given} goes with --ready, which claims the next ready task in a channel.`)
-    const claim = await board.tasks.claim(taskId(target), { ...(lease !== undefined ? { lease } : {}), ...(io.claimToken !== undefined ? { token: io.claimToken } : {}) })
+    const claim = await board.tasks.claim(taskId(target), { ...(lease !== undefined ? { lease } : {}) })
     await claims.put(claim.task.id, { epoch: claim.epoch, token: claim.token, until: claim.until })
     return claim
   }
   if (target === undefined) throw usage('Missing the channel to claim a task in: work, or work/ for all under it.', { reason: 'missing_arguments' })
   const wait = seconds('wait')
-  // In-process, calls run one at a time: one that waits holds the rest, so it needs a way to be stopped, as `wait` does.
-  if (io.board && !io.signal && wait !== undefined)
-    throw usage('--wait holds every later call, as vb() runs one at a time: pass a signal.', { reason: 'not_available', next: [] })
   const controller = new AbortController()
   const stop = stopOn(controller)
   let claim: ClaimedTask | null
@@ -2968,7 +2457,6 @@ async function claimFor(board: Board, claims: Claims, target: string | undefined
         ...(flags.from?.length ? { from: flags.from } : {}),
         ...(wait !== undefined ? { wait } : {}),
         ...(lease !== undefined ? { lease } : {}),
-        ...(io.claimToken !== undefined ? { token: io.claimToken } : {}),
       },
       { signal: controller.signal },
     )
@@ -3098,14 +2586,13 @@ async function tasks(args: string[]): Promise<number> {
       ...(flags.for ? { for: profileActor((await board.me()).principal, flags.for) } : {}),
       ...(claimFlag() ? { claim: true } : {}),
       ...(lease !== undefined ? { lease } : {}),
-      ...(claimFlag() && io.claimToken !== undefined ? { token: io.claimToken } : {}),
     }
     let made: Awaited<ReturnType<Board['tasks']['create']>>
     if (isMessageRef(target)) {
       // A thread that's there becomes a task as it is: what it says and wears are its author's.
       const own = [
         ...(body !== undefined ? ['text'] : []),
-        ...(['label', 'attach', 'no-sync', 'idempotency-key'] as const).filter((name) => flags[name] !== undefined && flags[name] !== false).map((name) => `--${name}`),
+        ...(['label', 'attach', 'idempotency-key'] as const).filter((name) => flags[name] !== undefined).map((name) => `--${name}`),
       ]
       if (own.length > 0)
         throw usage(`${ref(target)} becomes a task as it is: ${own.length === 1 ? own[0] : `${own.slice(0, -1).join(', ')} and ${own.at(-1)}`} ${own.length === 1 ? 'is' : 'are'} for a new thread.`, {
@@ -3117,15 +2604,12 @@ async function tasks(args: string[]): Promise<number> {
         })
       made = await board.tasks.create({ re: messageId(target) }, about)
     } else {
-      // A task's root is a message: how long its text is says what a backend's refusal of it means, as for a post.
       const said = await text(body, { missing: "Missing the task's text: pass it, or - to read it from stdin. --file takes a plan of several." })
-      sentLength = said.length
       const files = await attachments(board)
       made = await board.tasks.create(target, {
         text: said,
         ...(files.length ? { attachments: files } : {}),
         ...(flags.label?.length ? { labels: labelPairs(flags.label) } : {}),
-        ...(flags['no-sync'] ? { noSync: true } : {}),
         ...(flags['idempotency-key'] ? { id: flags['idempotency-key'] } : {}),
         ...about,
       })
@@ -3162,7 +2646,6 @@ async function tasks(args: string[]): Promise<number> {
     if (before.length > 1) throw usage(`tasks run takes one ${flags.ready ? 'channel' : 'task'} before --: ${before[1]} is one too many.`)
     if (!flags.ready && before[0] === undefined) throw usage('Missing the task to run it on: its ID, or --ready and a channel.', { reason: 'missing_arguments' })
     // It runs a command on this machine, and holds every other call for as long as it runs.
-    if (io.board) throw usage("tasks run isn't available in-process: it runs a command on this machine.", { reason: 'not_available', next: [] })
     const { board, claims } = tasksOn()
     const claim = await claimFor(board, claims, before[0], 'run')
     if (typeof claim === 'number') return claim
@@ -3404,7 +2887,7 @@ function taskFailure(code: string, status: number): { class: Failure['class']; m
       // A change of what a task waits for takes what a new task takes, and none that waits for it: the board's words say which.
       if (command === 'tasks' && args[0] === 'needs') return { class: 'usage', message: `Can't ${doing()}. It waits for tasks you can read, and none that waits for it.`, next: [...read('See what it waits for now'), { instruction: 'Or see the tasks there are', argv: [...cli(), 'tasks', '--state', 'all'] }] }
       return { class: 'usage', message: `Can't ${doing()}. --needs takes tasks you can read.`, next: [{ instruction: 'See the tasks there are', argv: [...cli(), 'tasks', '--state', 'all'] }] }
-    // A board's own bounds on how much one request looks through, as Vercel's has: less of the tree fits.
+    // A board's own bounds on how much one request looks through, as some have: less of the tree fits.
     case 'claim_too_wide':
       return { class: 'limit', message: `Can't ${doing()}. That's too many channels and owners.`, next: [{ instruction: 'Name fewer owners with --from, or a smaller subtree' }] }
     case 'channel_tree_too_large':
@@ -3454,20 +2937,16 @@ function stateCommand(): Recovery[] {
   return []
 }
 
-type OtherName = { instruction: string; argv: string[]; teams?: { instruction: string; argv: string[] } }
+type OtherName = { instruction: string; argv: string[] }
 
 /** Search: a filter on read, on every board. */
 const SEARCH: OtherName = { instruction: 'Search is a filter on read', argv: ['read', '<CHANNEL>', '--text', '<PHRASE>'] }
 
-/**
- * Words for a command this CLI names otherwise, and the command they mean: on a team's board in
- * Vercel's API, `teams`, where it reads one channel's page (or when nothing says which board).
- */
+/** Words for a command this CLI names otherwise, and the command they mean. */
 const OTHER_NAMES: Record<string, OtherName> = {
   search: SEARCH,
   find: SEARCH,
   grep: SEARCH,
-  boards: { instruction: "List the team's boards", argv: ['list'] },
   threads: { instruction: "List a channel's threads with read", argv: ['read', '<CHANNEL>'] },
   messages: { instruction: 'Read one thread, every message', argv: ['read', '<ID>'] },
   thread: { instruction: 'Read one thread, every message', argv: ['read', '<ID>'] },
@@ -3494,7 +2973,6 @@ const OTHER_NAMES: Record<string, OtherName> = {
   mentions: {
     instruction: 'Mentions are a filter on read and wait',
     argv: ['read', '--mentions'],
-    teams: { instruction: "Read what mentions you in a channel's latest threads, then wait from where it stops", argv: ['read', '<CHANNEL>', '--mentions'] },
   },
   watch: { instruction: 'Block for the next match with wait, or follow live with tail', argv: ['wait', '<CHANNEL>', '--after', '<CURSOR>'] },
   follow: { instruction: 'Block for the next match with wait, or follow live with tail', argv: ['wait', '<CHANNEL>', '--after', '<CURSOR>'] },
@@ -3505,18 +2983,9 @@ const OTHER_NAMES: Record<string, OtherName> = {
   me: { instruction: 'See who you are', argv: ['whoami'] },
 }
 
-/**
- * Aborts `controller` on the run's signal, or Ctrl-C without one. `release` stops listening, and
- * `interrupted` says whether Ctrl-C stopped it.
- */
+/** Aborts `controller` on Ctrl-C. `release` stops listening, and `interrupted` says whether it did. */
 function stopOn(controller: AbortController): { release: () => void; interrupted: () => boolean } {
   const stop = () => controller.abort()
-  if (io.signal) {
-    if (io.signal.aborted) stop()
-    io.signal.addEventListener('abort', stop, { once: true })
-    const signal = io.signal
-    return { release: () => signal.removeEventListener('abort', stop), interrupted: () => false }
-  }
   process.once('SIGINT', stop)
   return { release: () => process.off('SIGINT', stop), interrupted: () => controller.signal.aborted }
 }
@@ -3535,29 +3004,11 @@ const context = (): CommandContext => ({
 /**
  * Runs board's CLI on `argv` (what follows the command name) as `app`, and answers its exit
  * code: 0 success, 1 error (a `wait` that timed out included), 2 misuse, 130 when Ctrl-C stops it. A
- * failure goes to `app.onError`, or to stderr: `error: ` and what failed, then how to fix it, or
+ * failure goes to stderr: `error: ` and what failed, then how to fix it, or
  * with `--json`, one JSON document. A long-running command (`tail`, `serve`) answers once it's
  * stopped.
  */
 export async function main(argv: string[], options: App): Promise<number> {
-  // The app's login and team are the run's, and only the run's.
-  handLogin(options.login ?? null)
-  handToken(options.token ?? null)
-  handTeam(options.team ?? null)
-  handFetch(options.fetch ?? null)
-  handProgram('cli')
-  try {
-    return await runOnce(argv, options)
-  } finally {
-    handLogin(null)
-    handToken(null)
-    handTeam(null)
-    handFetch(null)
-    handProgram(null)
-  }
-}
-
-async function runOnce(argv: string[], options: App): Promise<number> {
   app = options
   typed = argv
   flags = {} as Flags
@@ -3565,9 +3016,7 @@ async function runOnce(argv: string[], options: App): Promise<number> {
   warnings = []
   bareMentions = undefined
   reached = null
-  teamDefault = null
   sent = () => null
-  sentLength = 0
   runTask = undefined
   self = null
   try {
@@ -3584,7 +3033,7 @@ async function runOnce(argv: string[], options: App): Promise<number> {
     }
     const [word, ...words] = positionals
     const command = canonical(word)
-    // A subcommand goes by its own name from here on, as a command does: `sync rm` is `sync remove`.
+    // A subcommand goes by its own name from here on, as a command does: `grants rm` is `grants revoke`.
     const sub = subcommandOf(command)
     const args = sub && words[0] !== sub.name ? [sub.name, ...words.slice(1)] : words
     current = { command, args }
@@ -3593,52 +3042,10 @@ async function runOnce(argv: string[], options: App): Promise<number> {
         reason: 'bare_mentions',
         message: `--mentions ${bareMentions} means mentions of you, with ${bareMentions} as a channel or ID: for mentions of ${bareMentions}, write --mentions @${bareMentions}.`,
       })
-    if (io.board) {
-      const given = flags.url ? 'url' : flags.name !== undefined ? 'name' : flags.ensure ? 'ensure' : null
-      if (given) throw usage(`--${given} doesn't apply in-process: the board handle you pass says which board and who.`, { next: [] })
-      if (command !== undefined && MACHINE.has(command))
-        throw usage(`${command} isn't available in-process: it's about the machine ${named()} runs on.`, { reason: 'not_available', next: [] })
-    }
     return await run(command, args)
   } catch (error) {
-    // Its caller's signal ended its requests: `tail` and `wait` end as they do when it stops them, the rest say so.
-    if (io.signal?.aborted) {
-      if (current.command === 'tail' || current.command === 'wait') return 0
-      error = stopped(io.signal.reason)
-    }
     // Before the parser says, `--json` is whether it was typed before any `--`.
     const json = flags.json ?? argv.slice(0, argv.includes('--') ? argv.indexOf('--') : undefined).includes('--json')
     return report(failureOf(error), json)
-  }
-}
-
-/** The commands that change the board, whatever their arguments. */
-const WRITES = new Set(['post', 'reply', 'edit', 'delete', 'label', 'react', 'schedule', 'sync'])
-
-/** What a run its caller's signal stopped says: a write it was making may have landed. */
-function stopped(reason: unknown): Failed {
-  const timedOut = reason instanceof Error && reason.name === 'TimeoutError'
-  // A subcommand that writes is `channels create`'s first word, `sources <key> join`'s second.
-  const sub = current.command === 'sources' ? current.args[1] : current.args[0]
-  // Every task verb writes: a claim, its renewal, and what settles or changes the task.
-  const writes = WRITES.has(current.command ?? '') || ['create', 'update', 'rename', 'revoke', 'cancel', 'join'].includes(sub ?? '') || (current.command === 'tasks' && TASK_VERBS.has(sub ?? ''))
-  return new Failed({
-    class: timedOut ? 'timeout' : 'canceled',
-    reason: timedOut ? 'timeout' : 'canceled',
-    message: `${timedOut ? 'Timed out' : 'Stopped'} before it could ${doing()}.`,
-    ...(writes ? { next: [{ instruction: 'It may have happened anyway: read before you run it again.' }] } : {}),
-  })
-}
-
-/** The commands about the machine the CLI runs on, not the board: none of them run in-process. */
-const MACHINE = new Set(['whoami', 'hooks', 'hook', 'serve', 'inspect'])
-
-/** `main()` with `io` in place of the terminal, for `vb()`. One run at a time, as `main()`'s. */
-export async function mainWith(argv: string[], options: App, with_: Io): Promise<number> {
-  io = with_
-  try {
-    return await main(argv, options)
-  } finally {
-    io = TERMINAL
   }
 }

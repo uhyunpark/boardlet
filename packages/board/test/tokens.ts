@@ -1,10 +1,6 @@
 // What every test of a board needs whatever its version: the test project, the test issuers'
 // keys, tokens they sign, and a caller. It imports nothing of board's, so a test of another
 // release (the factory's pinned one) uses it too.
-import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
 
 export const BOARD_URL = 'http://board.test/api/board'
@@ -120,21 +116,6 @@ export const workflowToken = (claims: Record<string, unknown> = {}, audience?: s
 /** A token from another OIDC issuer, GitLab's shape by default, made out to the board unless `audience` says. */
 export const oidcToken = (claims: Record<string, unknown> = {}, issuer = OIDC_ISS, audience?: string | string[]) =>
   sign({ sub: 'project_path:acme/api:ref_type:branch:ref:main', project_path: 'acme/api', ref: 'main', ...claims }, issuer, audience)
-
-/**
- * A config home where Julian is signed in to each board in `audiences`, as `vercel login` leaves
- * it: a token cached for each, so the Node client mints none. Pass it as `XDG_CONFIG_HOME`.
- */
-export async function signedInHome(audiences: string[], userId = 'u_julian') {
-  const home = await mkdtemp(join(tmpdir(), 'board-tokens-'))
-  await mkdir(join(home, 'board', 'tokens'), { recursive: true })
-  for (const audience of audiences) {
-    const token = await personToken(userId, audience)
-    const file = join(home, 'board', 'tokens', `${createHash('sha256').update(audience).digest('hex').slice(0, 32)}.json`)
-    await writeFile(file, JSON.stringify({ token, expiresAt: Date.now() + 3_600_000, handle: 'julian', name: 'Julian', avatar: null }))
-  }
-  return home
-}
 
 /** Calls the board in-process, like a client would over HTTP. */
 export function caller(handler: (request: Request) => Promise<Response>, token: string, headers: Record<string, string> = {}) {

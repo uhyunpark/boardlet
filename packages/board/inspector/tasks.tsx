@@ -130,7 +130,7 @@ export function Tasks(props: { state: State; now: number; lead: ReactNode; where
         channels={Object.keys(state.channels).sort()}
         {...(filter.channel && !filter.channel.endsWith('/') ? { channel: filter.channel } : {})}
         tasks={{ state, always: true }}
-        onSend={({ text, noSync, channel, labels, files, task }) => void board.send({ channel, re: null, text, noSync, labels, files, ...(task ? { task } : {}) })}
+        onSend={({ text, channel, labels, files, task }) => void board.send({ channel, re: null, text, labels, files, ...(task ? { task } : {}) })}
       />
     </>
   )

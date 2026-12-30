@@ -5,8 +5,8 @@ import { board, type Board } from '../server/index.default.ts'
 // What the page `vb inspect` and `cf-board/inspect` serve gives its `<App>`. Everything in
 // `inspector/` is an app's own code on `cf-board`; this is the part an app of yours writes for
 // itself: where its handle comes from. Here the board is behind a proxy this page's server runs, which
-// keeps the credentials, so the handle reaches it with `http()`: internal, and the one thing here an
-// app of yours can't import. Yours is `board({ team, fetch })`.
+// keeps the credentials, so the handle reaches it with `http()`, as yours does, from
+// `cf-board/backend-http`.
 
 const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? ''
 

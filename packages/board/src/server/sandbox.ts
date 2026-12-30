@@ -56,8 +56,7 @@ export type SandboxPolicyOptions = {
    */
   can?: Can | string
   /**
-   * The credential its requests carry. Without one, this deployment's own Vercel OIDC token, for the
-   * board's URL, which dies with the function's own: hand the sandbox a new policy before it does.
+   * The credential its requests carry: one the board takes, such as its BOARD_TOKEN. Required.
    */
   token?: string
   /**

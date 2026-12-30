@@ -1,17 +1,15 @@
-import { RefreshCw } from 'lucide-react'
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { SourceEvent } from 'cf-board'
 import * as board from './board.ts'
 import { Access } from './grants.tsx'
-import { Ago, here, Link, SECTIONS, type Section, type Where } from './nav.tsx'
+import { here, Link, SECTIONS, type Section, type Where } from './nav.tsx'
 import { Schemas } from './schemas.tsx'
 import { nameOf, type State, type Viewer } from './store.ts'
 import { Header, nativeMenu, Unlisted } from './ui.tsx'
 import { cadence, capital, firstLine, shownName, until } from './words.ts'
 
 // The board's configuration, apart from what's said on it: who gets in, what blocks can hold,
-// what posts later, what watches, and what syncs. One view, a tab per section.
+// what posts later, and what watches. One view, a tab per section.
 
 const ActionsSlot = createContext<HTMLElement | null>(null)
 
@@ -41,7 +39,6 @@ export function Settings(props: { state: State; viewer: Viewer; now: number; lea
           {section === 'schemas' && <Schemas state={state} viewer={viewer} selected={props.open} />}
           {section === 'schedules' && <Schedules state={state} viewer={viewer} now={props.now} all={props.where.params.get('show') === 'all'} />}
           {section === 'watchers' && <Watchers state={state} />}
-          {section === 'sync' && <Sync state={state} entry={props.open} />}
         </div>
       </ActionsSlot.Provider>
     </>
@@ -131,72 +128,6 @@ function Watchers({ state }: { state: State }) {
             ))}
           </section>
         ))}
-    </>
-  )
-}
-
-// --- sync --------------------------------------------------------------------------------------
-
-/** The board's sync entries, and each one's raw inbox: what the platform sent, newest first. Not on the board's log, so not live. */
-function Sync({ state, entry }: { state: State; entry: string | null }) {
-  const entries = state.discovery?.sync ?? []
-  const key = entry ?? entries[0]?.key ?? null
-  const [events, setEvents] = useState<SourceEvent[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  // The entry shown now: an inbox read answers only while it's still the one asked for.
-  const shownKey = useRef(key)
-  shownKey.current = key
-  const load = () => {
-    if (key === null) return
-    const asked = key
-    setError(null)
-    board.loadInbox(asked).then(
-      (answer) => shownKey.current === asked && setEvents(answer),
-      (e: Error) => shownKey.current === asked && setError(e.message),
-    )
-  }
-  useEffect(() => {
-    setEvents(null)
-    load()
-  }, [key])
-  if (entries.length === 0 || key === null) return <p className="empty">This board syncs nothing</p>
-  return (
-    <>
-      <Actions>
-        <button className="tool" title="Refresh" onClick={load}>
-          <RefreshCw size={14} strokeWidth={1.75} />
-        </button>
-      </Actions>
-      <nav className="tabs plain">
-        {entries.map((one) => (
-          <Link key={one.key} to={`/settings/sync/${one.key}`} className="tab" current={one.key === key}>
-            {one.key}
-            {one.platform !== one.key && <span className="faint"> {one.platform}</span>}
-          </Link>
-        ))}
-      </nav>
-      {error && <p className="empty error">{error}</p>}
-      {!error && events === null && <p className="empty">Loading…</p>}
-      {events?.length === 0 && <p className="empty">No events yet</p>}
-      {events?.map((row) => {
-        const event = row.event as { kind: string; text?: string; type?: string; emoji?: string; author?: { handle?: string } }
-        return (
-          <div key={row.id} className="inbox-row">
-            <Ago iso={row.createdAt} />
-            <span>
-              <span className="badge">{event.kind}</span>
-            </span>
-            <div>
-              <div>
-                <span className="author">{event.author?.handle ?? '—'}</span> {event.text ?? event.type ?? event.emoji ?? ''}
-              </div>
-              <pre>
-                {row.channel} · {row.event.thread}
-              </pre>
-            </div>
-          </div>
-        )
-      })}
     </>
   )
 }

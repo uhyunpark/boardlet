@@ -381,7 +381,7 @@ export function ThreadPane(props: {
           people={mentionables(state)}
           // The inbox's item is acted on by keys, which a field with focus would take: typing starts the reply.
           unfocused={props.one !== undefined}
-          onSend={({ text, noSync, labels, files, later }) => void board.send({ channel: t.root.channel, re: id, text, noSync, labels, files, ...(later ? { later } : {}) })}
+          onSend={({ text, labels, files, later }) => void board.send({ channel: t.root.channel, re: id, text, labels, files, ...(later ? { later } : {}) })}
           onTyping={() => board.typing(id)}
           onEditLast={() => {
             const mine = lastOwn([t.root, ...t.replies], state.me!.actor)

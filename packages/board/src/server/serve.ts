@@ -74,8 +74,7 @@ import { ATTACHMENT_BYTES_MAX, isAuthorLabel, MESSAGE_TEXT_MAX, RESERVED_LABEL_P
 import { findBlocks } from '../contract/blocks.ts'
 import type { SchemaDefinition } from '../contract/data-schemas.ts'
 import { checkValue } from '../contract/data-values.ts'
-import type { SyncEvent } from '../sync/engine.ts'
-import { SYNC, type Caller, type InboxDelivery, type ProtocolMethods, type SelfCaller, type VerifiedCaller } from './backend.ts'
+import type { Caller, SelfCaller, VerifiedCaller } from './backend.ts'
 import { hostTrusted, type Board, type BoardContext } from './board.ts'
 import { derivedId, sha256 } from '../client/ids.ts'
 import { claimsOf, KNOWN_AGENTS, viaOf } from './actors.ts'
@@ -87,7 +86,7 @@ import { extractMentions, settleMentions, type Mentioned, type MentionedActor } 
 import { DroppedError, runMiddleware, type Write, type WriteSource } from './middleware.ts'
 import { createRouter, METHODS, openapi, queryObject, readCapped, readJson } from './routing.ts'
 import { FULL_ACCESS, parseCan, type Access } from './access.ts'
-import { SYNC_ACTOR, type WriteOrigin } from './origin.ts'
+import { SYNC_ACTOR } from './origin.ts'
 import type { WatcherContext } from './watcher.ts'
 import { VERSION } from '../version.ts'
 import { byteRange, sliceBytes } from './byte-range.ts'
@@ -332,16 +331,6 @@ async function inputOf(name: Method, request: Request, url: URL, params: Record<
 }
 
 /**
- * A sync callback's caller: the platform user its event came from, on sync entry `key`, and how to
- * answer them in the event's platform thread. Its client's writes are imports as that user, and the
- * rest it does as sync.
- */
-export type PlatformCaller = {
-  platform: { author: ExternalAuthor; key: string; respond: (text: string) => Promise<void> }
-  origin: WriteOrigin & { via: Extract<WriteSource, { kind: 'sync' }> }
-}
-
-/**
  * A platform user an import by `importer` is by, as the board records them: themselves for the
  * board's own sync on a board that keeps its log here, which checked them, and a profile of
  * anyone else's principal, whose word they are, under its name.
@@ -370,36 +359,25 @@ const MIDDLEWARE: SelfCaller = { self: 'middleware', origin: { via: { kind: 'mid
 /** board()'s own code, for what it looks up itself. */
 const OWN: SelfCaller = { self: null, origin: { via: { kind: 'client', name: null } } }
 
-/** board()'s server half, for its handle: what serving, watching, and syncing need, loaded on first use. */
+/** board()'s server half, for its handle: what serving and watching need, loaded on first use. */
 export type Serve = {
   /** Serves a request, or one of this deployment's own calls as `injected`. */
-  dispatch(request: Request, injected: Caller | PlatformCaller | null): Promise<Response>
+  dispatch(request: Request, injected: Caller | null): Promise<Response>
   /** An in-process client's call, as `caller`: its posts get IDs derived from `trigger`, counting `writes`. */
-  inject(request: Request, caller: Caller | PlatformCaller, trigger: string | null, writes: { made: number }): Promise<Response>
+  inject(request: Request, caller: Caller, trigger: string | null, writes: { made: number }): Promise<Response>
   run(id: string, event: WatcherContext['event'], meta: { trigger: string; attempt: number }): Promise<void>
-  receive(key: string, item: InboxDelivery, meta: { id: string; attempt: number; signal: AbortSignal }): Promise<void>
-  pull(): Promise<number>
-  /** What `readSource` reads with: sync entry `key`'s app, a 404 `not_synced_here` for one this board doesn't run. */
-  readSource(key: string, target: string, limit: number, after: string | null): Promise<Protocol['readSource']['output']>
-  /** What `joinSource` joins with: sync entry `key`'s app, a 404 `not_synced_here` for one this board doesn't run. */
-  joinSource(key: string, target: string): Promise<Protocol['joinSource']['output']>
-  /** What `typing` shows typing with: the platforms this board syncs. */
-  typing(messages: readonly MessageView[], status: string | undefined): Promise<string[]>
 }
 
 /**
  * The board, serving the protocol over HTTP on its backend: it routes and validates each request,
  * verifies its caller, applies `access`, runs the middleware, and calls the backend's method of the
- * same name with the caller it verified. Sync runs here too, for requests and for its own code.
+ * same name with the caller it verified.
  */
 export async function createServe(context: BoardContext): Promise<Serve> {
-  const { options, backend, runtime, policy } = context
-  const entries = options.sync ?? {}
-  // The sync engine, and the adapters it drives, only for a board that syncs.
-  const engine = Object.keys(entries).length > 0 ? (await runtime.sync()).createSyncEngine(entries) : null
+  const { options, backend, policy } = context
   const streamMaxMs = options.streamMaxMs ?? 280_000
   const route = createRouter(backend.routes, options.basePath)
-  const { state, ownUrl, clientAs, handleOf } = context
+  const { state, ownUrl, handleOf } = context
   const watch = options.watch ?? {}
   const middleware = options.middleware ?? []
 
@@ -426,7 +404,7 @@ export async function createServe(context: BoardContext): Promise<Serve> {
     if (options.url) return options.url.replace(/\/+$/, '')
     if (hostTrusted(options)) return at
     if (typeof process !== 'undefined' && process.env.NODE_ENV === 'production')
-      throw new HttpError(500, 'no_board_url', "this board has no URL to check a token's audience against, and outside Vercel a request's Host is its sender's to choose", {
+      throw new HttpError(500, 'no_board_url', "this board has no URL to check a token's audience against, and a request's Host is its sender's to choose", {
         hint: "Pass board({ url: 'https://<host>/api/board' }), the URL people reach it at.",
       })
     if (!warned) console.warn(`[board] no url: verifying tokens for ${at}, the host requests name. Pass board({ url }) before this serves in production.`)
@@ -434,12 +412,8 @@ export async function createServe(context: BoardContext): Promise<Serve> {
     return at
   }
 
-  /**
-   * What a board that serves no requests answers them: one that uses another board's. One on
-   * Vercel's still takes wake-ups and webhooks; one at `BOARD_URL` has neither.
-   */
-  const servesOnly = () =>
-    new HttpError(404, 'not_found', `${ownUrl() ?? 'this board'} answers ${backend.routes.length > 0 || engine ? 'only wake-ups and webhooks' : 'nothing itself'}`)
+  /** What a board that serves no requests answers them: one that uses another board's. */
+  const servesOnly = () => new HttpError(404, 'not_found', `${ownUrl() ?? 'this board'} answers ${backend.routes.length > 0 ? 'only wake-ups' : 'nothing itself'}`)
 
   /**
    * What a verified caller may do, as board()'s `access` said when it verified them: board() checks
@@ -743,21 +717,6 @@ export async function createServe(context: BoardContext): Promise<Serve> {
   }
 
   /**
-   * A schedule, on a backend whose sends post elsewhere: its message through the middleware once,
-   * as the caller's post of it, since its text and labels never change and no send comes back here.
-   */
-  function screenSchedule(caller: Caller, input: Protocol['schedule']['input'], signal: AbortSignal): Promise<Protocol['schedule']['output']> {
-    const { channel, re, text, labels, noSync, attachments } = input
-    const message = { ...(channel !== undefined ? { channel } : {}), ...(re !== undefined ? { re } : {}), text, ...(labels ? { labels } : {}), ...(noSync !== undefined ? { noSync } : {}), ...(attachments ? { attachments } : {}) }
-    return screenPost(caller, message as Protocol['post']['input'], signal, async (screened) => {
-      if (screened.text !== text) await checkBlocks(screened.text)
-      return settling(caller, screened.text, async () => re, signal, (settled) =>
-        backend.schedule(caller, { ...input, text: settled, ...(screened.labels ? { labels: screened.labels } : {}) }, signal),
-      )
-    })
-  }
-
-  /**
    * The caller's own message, still there, where it may post: what an edit of it changes. One it
    * can't read may still be its own, as board()'s own code finds it, only if it was written there
    * without reading too: one its principal wrote where it reads (a repo's workflows share one) is
@@ -801,9 +760,8 @@ export async function createServe(context: BoardContext): Promise<Serve> {
     const key = body.source?.key ?? body.from
     if (body.source) {
       const known =
-        'identity' in caller
-          ? (await backend.watchers(caller, {}, signal)).watchers.some((registration) => registration.owner === caller.identity.principal.id && registration.sync.some((entry) => entry.key === key))
-          : entries[body.source.key] !== undefined
+        'identity' in caller &&
+        (await backend.watchers(caller, {}, signal)).watchers.some((registration) => registration.owner === caller.identity.principal.id && registration.sync.some((entry) => entry.key === key))
       if (!known) return null
     }
     const origin = (body.op === 'post' ? body.origin : null) ?? found?.origin ?? null
@@ -923,92 +881,6 @@ export async function createServe(context: BoardContext): Promise<Serve> {
     })
   }
 
-  /**
-   * An import's answer, as a sync callback's client gets it: the message it wrote or changed, or the
-   * middleware's responses in the event's platform thread and a `DroppedError` when it dropped it.
-   */
-  async function landed(caller: PlatformCaller, answer: Protocol['syncImport']['output']): Promise<string | null> {
-    if (!answer.dropped) return answer.message
-    for (const text of answer.dropped) await caller.platform.respond(text)
-    throw new DroppedError(answer.dropped)
-  }
-
-  /**
-   * What a sync callback's client does, on any backend. Its own writes are imports, as the platform
-   * user the event came from, which the middleware sees as any import; everything else, its reads
-   * included, it does as sync. A change it names by ID is an import that names it so.
-   */
-  async function asPlatform(name: Method, caller: PlatformCaller, input: unknown, signal: AbortSignal): Promise<unknown> {
-    const sync = engine!
-    const me = sync.caller
-    const { author, key } = caller.platform
-    const { via } = caller.origin
-    const source = { key, channel: via.channel, thread: via.thread }
-    const change = async (body: Protocol['syncImport']['input']) => {
-      const message = await landed(caller, await syncImport(me, body, signal))
-      if (message === null) throw notFound(`message not found: #${(body as { message?: string }).message}`, 'message_not_found')
-      return { ok: true as const }
-    }
-    switch (name) {
-      case 'post':
-        return importPost(caller, input as Protocol['post']['input'], signal)
-      case 'edit': {
-        const { id, text, revision } = input as Protocol['edit']['input']
-        return change({ op: 'edit', author, from: null, message: id, text, source, ...(revision !== undefined ? { revision } : {}) })
-      }
-      case 'delete': {
-        const { id, revision } = input as Protocol['delete']['input']
-        return change({ op: 'delete', author, from: null, message: id, ...(revision !== undefined ? { revision } : {}) })
-      }
-      case 'react': {
-        const { id, emoji, remove } = input as Protocol['react']['input']
-        return change({ op: 'react', author, from: null, message: id, emoji, ...(remove !== undefined ? { remove } : {}) })
-      }
-      case 'label': {
-        const { id, set, unset, if: expected } = input as Protocol['label']['input']
-        return change({ op: 'labels', author, from: null, message: id, ...(set ? { set } : {}), ...(unset ? { unset } : {}), ...(expected ? { if: expected } : {}) })
-      }
-      default:
-        return invoke(name, me, input, signal)
-    }
-  }
-
-  /** A sync callback's post, as an import by its platform user: once per client ID, which the backend sees to. */
-  async function importPost(caller: PlatformCaller, input: Protocol['post']['input'], signal: AbortSignal): Promise<Protocol['post']['output']> {
-    const sync = engine!
-    const me = sync.caller
-    const { author, key } = caller.platform
-    const { via } = caller.origin
-    const read = async (id: string) => {
-      const message = await lookup(me, id, signal)
-      if (!message) throw notFound(`message not found: #${id}`, 'message_not_found')
-      return message
-    }
-    // A retry of one that landed: it stands.
-    if (input.id !== undefined) {
-      const found = (await backend.syncFind(me, { post: input.id }, signal)).message
-      if (found !== null) return { message: await read(found) }
-    }
-    const message = await landed(
-      caller,
-      await syncImport(me, {
-        op: 'post',
-        author,
-        from: null,
-        origin: null,
-        source: { key, channel: via.channel, thread: via.thread },
-        ...(input.channel !== undefined ? { channel: input.channel } : { re: input.re! }),
-        text: input.text,
-        ...(input.labels ? { labels: input.labels } : {}),
-        ...(input.noSync ? { noSync: true } : {}),
-        ...(input.attachments?.length ? { attachments: input.attachments } : {}),
-        ...(input.id !== undefined ? { id: input.id } : {}),
-        ...(input.after !== undefined ? { after: input.after } : {}),
-      }, signal),
-    )
-    return { message: await read(message!) }
-  }
-
   /** The protocol method `name`, as board() serves it: what it posts, edits, and imports goes through the middleware. */
   async function invoke(name: Method, caller: Caller, input: unknown, signal: AbortSignal): Promise<unknown> {
     switch (name) {
@@ -1095,18 +967,7 @@ export async function createServe(context: BoardContext): Promise<Serve> {
         ownLabels(body.labels)
         // Checked when it's made, where its author sees it; a send that comes back through here is checked as any post.
         await checkWrite(caller, body.text, body.channel !== undefined ? { channel: body.channel } : { message: body.re! }, signal)
-        return backend.sendsSchedulesHere === false
-          ? screenSchedule(caller, body, signal)
-          : settling(caller, body.text, async () => body.re, signal, (text) => backend.schedule(caller, { ...body, text }, signal))
-      }
-      case 'inbox': {
-        const query = input as Protocol['inbox']['input']
-        // A channel by name, for an entry this board has: its platform ID, for a caller that may sync.
-        if (engine && entries[query.key] && query.channel !== undefined) {
-          const access = accessOf(caller)
-          if (access === null || access.anywhere('sync')) return backend.inbox(caller, { ...query, channel: await engine.inboxChannel(query.key, query.channel) }, signal)
-        }
-        return backend.inbox(caller, query, signal)
+        return settling(caller, body.text, async () => body.re, signal, (text) => backend.schedule(caller, { ...body, text }, signal))
       }
       default: {
         if (INBOX_METHODS.has(name)) ownInbox(caller)
@@ -1116,16 +977,6 @@ export async function createServe(context: BoardContext): Promise<Serve> {
       }
     }
   }
-
-  // Sync reads and writes through the backend's methods, its imports through the middleware first.
-  const synced = Object.fromEntries(
-    METHODS.map((name) => [name, name === 'syncImport' ? syncImport : (caller: Caller, input: never, signal: AbortSignal) => (backend[name] as (...args: unknown[]) => unknown).call(backend, caller, input, signal)]),
-  ) as unknown as ProtocolMethods
-  engine?.bind({
-    backend: synced,
-    client: (platform, trigger) => clientAs({ platform: { author: platform.author, key: platform.key, respond: platform.respond }, origin: { via: platform.via } }, trigger),
-    syncedHere: async (key) => (backend.syncedHere ? backend.syncedHere(key) : true),
-  })
 
   /**
    * Server-sent events, from the backend's long-poll: each event's `id` is its cursor, so
@@ -1192,17 +1043,17 @@ export async function createServe(context: BoardContext): Promise<Serve> {
   /**
    * Discovery, as a request reaches the board: who the board is to it (the URL a token must be minted
    * for, and the project people mint them with), which is board()'s to say, and the sync entries
-   * accounts link on. Those are the backend's, where it keeps the board; a board on `http()` lists its own.
+   * registered with the backend, where it keeps the board.
    */
   async function discovery(request: Request, url: string, signal: AbortSignal): Promise<Protocol['discovery']['output']> {
     const { projectId, teamId } = await policy.discoveryIdentity(request.headers)
     const sync = backend.keeps
       ? (await backend.discovery(OWN, {}, signal)).sync
-      : Object.entries(entries).map(([key, entry]) => ({ key, platform: entry.platform }))
+      : []
     return { version: VERSION, url, audience: url, team_id: teamId, project_id: projectId, sync }
   }
 
-  async function dispatch(request: Request, injected: Caller | PlatformCaller | null): Promise<Response> {
+  async function dispatch(request: Request, injected: Caller | null): Promise<Response> {
     try {
       const url = new URL(request.url)
       const match = route(request.method, url.pathname)
@@ -1215,11 +1066,6 @@ export async function createServe(context: BoardContext): Promise<Serve> {
 
       // board()'s own routes take no caller.
       if (target.kind === 'board') {
-        if (target.name === 'webhook') {
-          // A platform can't send a credential the board verifies: its adapter verifies the request.
-          if (!engine || !entries[match.params.key ?? '']) throw notFound(`no sync entry named ${match.params.key}`)
-          return await engine.handleWebhook(match.params.key!, request)
-        }
         if (target.name === 'avatar') {
           const name = match.param ?? ''
           if (!(KNOWN_AGENTS as readonly string[]).includes(name)) throw notFound(`no avatar: ${name}`)
@@ -1230,21 +1076,19 @@ export async function createServe(context: BoardContext): Promise<Serve> {
         return json(openapi())
       }
       // A backend's own routes check what they need: a wake-up carries no credential the board verifies.
-      if (target.kind === 'backend') return await target.route.handle(request, { caller: injected && 'platform' in injected ? engine!.caller : injected, param: match.param })
+      if (target.kind === 'backend') return await target.route.handle(request, { caller: injected, param: match.param })
 
       // Everything else is for a caller: this deployment's own code, or a request, which a board that
       // uses another board's doesn't serve. Nothing runs for one before that.
       if (!injected && !policy.open) throw servesOnly()
       if (!injected && target.kind === 'protocol' && target.name === 'discovery') return json(await discovery(request, audienceOf(at), request.signal))
       if (target.kind === 'protocol' && typeof (backend[target.name] as unknown) !== 'function') throw notFound(`no route: ${request.method} ${url.pathname}`)
-      // A sync callback's client does everything but its own writes as sync.
-      const own = injected && 'platform' in injected ? engine!.caller : injected
-      const asked = own ? null : requestOf(request, at)
-      const caller: Caller = own ?? (await callerOf(asked!))
+      const asked = injected ? null : requestOf(request, at)
+      const caller: Caller = injected ?? (await callerOf(asked!))
       const input = await inputOf(target.name, request, url, match.params)
       if ((target.name === 'events' || target.name === 'inboxEvents') && (request.headers.get('accept') ?? '').includes('text/event-stream'))
         return await sse(target.name, caller, input as Protocol['events' | 'inboxEvents']['input'], request, asked ? () => callerOf(asked) : null)
-      const output = injected && 'platform' in injected ? await asPlatform(target.name, injected, input, request.signal) : await invoke(target.name, caller, input, request.signal)
+      const output = await invoke(target.name, caller, input, request.signal)
       if (target.name === 'attachment') return attachmentResponse(output as Protocol['attachment']['output'], (input as Protocol['attachment']['input']).range)
       // A channel that was there already is answered, not created.
       const made = CREATED.has(target.name) || (target.name === 'createChannel' && (output as Protocol['createChannel']['output']).created)
@@ -1269,25 +1113,10 @@ export async function createServe(context: BoardContext): Promise<Serve> {
       }
       return dispatch(request, caller)
     },
-    async run(id, event, { trigger, attempt }) {
-      if (id === SYNC && engine) return engine.deliver(event as SyncEvent, { attempt })
+    async run(id, event, { trigger }) {
       const watcher = watch[id]
       if (!watcher) throw new Error(`this board has no watcher ${id}`)
       await watcher.run({ event, board: handleOf({ self: id, origin: { via: { kind: 'watcher', id } } }, trigger) })
     },
-    async receive(key, item, { id, attempt }) {
-      if (!engine) throw new Error(`this board has no sync, so nothing reads ${key}'s inbox`)
-      await engine.receive(key, item, { id, attempt })
-    },
-    pull: () => (engine ? engine.pull() : Promise.resolve(0)),
-    async readSource(key, target, limit, after) {
-      if (!engine || !entries[key]) throw notFound(`this board doesn't run sync entry ${key}: read it where its sync runs`, 'not_synced_here')
-      return engine.readSource(key, target, limit, after)
-    },
-    async joinSource(key, target) {
-      if (!engine || !entries[key]) throw notFound(`this board doesn't run sync entry ${key}: join it where its sync runs`, 'not_synced_here')
-      return engine.joinSource(key, target)
-    },
-    typing: async (messages, status) => (engine ? engine.typing(messages, status) : []),
   }
 }

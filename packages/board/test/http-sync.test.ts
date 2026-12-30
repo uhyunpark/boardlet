@@ -1,15 +1,7 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { Can } from '../src/access/index.ts'
-import { slack, SlackProvider } from '../src/sync/slack.ts'
-import { channels } from '../src/sync/fn.ts'
-import { fakePlatform } from './sync-fixtures.ts'
-import { VERCEL_BUILDING } from './vercel-fixtures.ts'
 import { BOARD_URL, caller, deploymentToken, personToken, testBoard } from './harness.ts'
-import { REGISTRY_SESSION } from '../src/contract/contract.ts'
-import { board } from '../src/server/index.ts'
-import { http } from '../src/backend-http/index.ts'
-import { vb } from '../src/cli/embedded.ts'
 import { continues, sourcePlatform } from '../inspector/store.ts'
 import type { MessageView } from '../src/api/routes.ts'
 
@@ -128,18 +120,6 @@ describe('the sync permission', () => {
     expect([taken.status, taken.body.error?.message]).toEqual([400, "id: sync:… IDs are what sync imports, under the principal that imports them"])
     expect((await support('POST', '/sync/imports', { op: 'post', author, from: 'slack', channel: 'firehose', text: 'from Slack', id: 'slack-100' })).status).toBe(200)
     expect((await read(julian, 'firehose')).map((m) => [m.text, m.by.actor])).toEqual([['from Slack', `${SUPPORT}+slack:user:U_ADA`]])
-  })
-
-  it("delivers what a sync elsewhere imports to this board's own platforms, under a key this board doesn't have", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
-    await grant(team, 'prj_support', 'all')
-    const support = caller(team.fetch, await supportToken())
-    expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'helpdesk', platform: 'slack' }] })).status).toBe(200)
-    const imported = await support('POST', '/sync/imports', { op: 'post', author: { ...author, id: 'helpdesk:user:U_ADA' }, from: 'helpdesk', channel: 'firehose', text: 'export is broken' })
-    expect(imported.status).toBe(200)
-    // The team's Slack gets it, named through the project whose word it is, and for the platform it came from.
-    await vi.waitFor(() => expect(s.channelPosts.map((post) => post.text)).toEqual([JSON.stringify({ markdown: '**Ada via support (slack)**: export is broken' })]))
   })
 
   it('registers sync entries only for a token that may sync, and lists those of the ones that still may', async () => {
@@ -293,35 +273,6 @@ describe('whose records are whose', () => {
   const entry = { key: 'slack', platform: 'slack' }
   const inC = (channel: string, thread: string, message: string) => ({ channel: `slack:${channel}`, thread: `slack:${channel}:${thread}`, subthread: null, message, context: null })
 
-  it("keeps this board's own sync's keys its own: a sync elsewhere can't register one, or record under one it registered before", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
-    await grant(team, 'prj_support', 'all')
-    const support = caller(team.fetch, await supportToken())
-    const julian = await julianOn(team.fetch)
-    expect(await support('POST', '/watchers', { watch: {}, sync: [entry] })).toEqual({
-      status: 409,
-      body: { error: { code: 'sync_key_taken', message: "this board's own sync has sync entry slack: give yours another key" } },
-    })
-    // One it registered before the board's own sync had the key.
-    const registry = team.servers[3]!.session(REGISTRY_SESSION) as unknown as { append(event: { type: string; payload: unknown }): Promise<unknown> }
-    await registry.append({
-      type: 'watchers.registered',
-      payload: { owner: SUPPORT, principal: { id: SUPPORT, kind: 'deployment', handle: 'support' }, url: null, watch: {}, sync: [entry], hash: 'before' },
-    })
-    const root = (await julian('POST', '/messages', { channel: 'firehose', text: 'deploy failed' })).body.message
-    await vi.waitFor(async () => expect((await julian('GET', `/messages/${root.id}`)).body.message.undelivered).toEqual({}))
-    await vi.waitFor(() => expect(s.channelPosts).toHaveLength(1))
-    // A receipt saying the post is another Slack message the app posted, which an edit of it would then change, and an import claiming one.
-    const forged = await support('POST', '/sync/receipts', { kind: 'message', message: root.id, target: 'slack:C1', external: { thread: 'slack:C1:555', message: '555' } })
-    expect([forged.status, forged.body.error?.message]).toEqual([403, "this token doesn't sync slack here: its board registers its sync entries"])
-    const claimed = await support('POST', '/sync/imports', { op: 'post', author, from: 'slack', channel: 'firehose', text: 'mine', origin: inC('C1', '777', '777') })
-    expect(claimed.status).toBe(403)
-    // So an edit changes only the copy its own sync made.
-    await julian('POST', `/messages/${root.id}/edit`, { text: 'deploy fixed' })
-    await vi.waitFor(() => expect(s.edits.map((edit) => edit.messageId)).toEqual([s.channelPosts[0]!.id]))
-  })
-
   it('shows a sync elsewhere only the copies it made, and lets only it say what their files are', async () => {
     const team = testBoard()
     await grant(team, 'prj_support', 'all')
@@ -363,38 +314,19 @@ describe('whose records are whose', () => {
   })
 })
 
-/** `vb` as Julian, in process, on the board `team` serves. */
-const vbOn = async (team: ReturnType<typeof testBoard>) => {
-  const token = await personToken('julian', BOARD_URL)
-  const fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-    const request = new Request(input, init)
-    request.headers.set('authorization', `Bearer ${token}`)
-    return team.fetch(request)
-  }) as typeof globalThis.fetch
-  const handle = board({ backend: http(BOARD_URL, { fetch }) }).as(null)
-  return (args: string[]) => vb(handle, args)
-}
-
 describe('who an import is by', () => {
   const malte = { id: 'slack-eu:user:U_MALTE', handle: 'malte', name: 'Malte', avatar: null, isBot: false }
 
-  it("is a sync elsewhere's platform user as a profile of its principal, shown through its project, and the board's own sync's as the platform user", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
+  it('is its platform user as a profile of its principal, shown through its project', async () => {
+    const team = testBoard()
     // g2 lets every project on the team sync, its previews included.
     const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'preview'))
     expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'slack-eu', platform: 'slack' }] })).status).toBe(200)
     expect((await support('POST', '/sync/imports', { op: 'post', author: malte, from: 'slack-eu', channel: 'firehose', text: 'ship it, I checked' })).status).toBe(200)
-    await team.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', body: JSON.stringify({ type: 'message', threadId: 'slack:C1:100', id: '100', text: 'the export page is blank', user: 'U_ADA', name: 'Ada' }) }))
-    const julian = await julianOn(team.fetch)
-    await vi.waitFor(async () => expect(await read(julian, 'firehose')).toHaveLength(2))
-    const messages = (await julian('GET', '/messages?channel=firehose')).body.messages as MessageView[]
+    const messages = (await (await julianOn(team.fetch))('GET', '/messages?channel=firehose')).body.messages as MessageView[]
     expect(messages.map((m) => [m.text, m.by.actor, m.by.principal, m.by.profile, m.author?.via])).toEqual([
       ['ship it, I checked', 'vercel:project:prj_support:preview+slack-eu:user:U_MALTE', 'vercel:project:prj_support:preview', 'slack-eu:user:U_MALTE', { name: 'support', environment: 'preview' }],
-      ['the export page is blank', 'slack:user:U_ADA', 'slack:user:U_ADA', null, undefined],
     ])
-    const read_ = await (await vbOn(team))(['read', 'firehose'])
-    expect(read_.stdout).toMatch(/^firehose · 2 threads · cursor \d+\n\n#\d+  Malte via support \(preview\) · \d+s\n {6}ship it, I checked\n {6}no replies\n\n#\d+  Ada · \d+s\n {6}the export page is blank\n {6}no replies\n\nnew since then: vb read firehose --after \d+\n$/)
   })
 
   it("keeps two syncs' imports of one platform user apart: two actors, which the inspector never groups", async () => {
@@ -412,31 +344,16 @@ describe('who an import is by', () => {
     expect([one!.by.actor, three!.by.actor]).toEqual(['vercel:project:prj_support:preview+slack-eu:user:U_MALTE', 'vercel:project:prj_web:production+slack-eu:user:U_MALTE'])
     // One sync's Malte twice runs on as one; the other's Malte, right after, starts anew.
     expect([continues(one, two!), continues(two, three!)]).toEqual([true, false])
-    const actors = (await (await vbOn(team))(['actors'])).stdout.split('\n').filter((line) => line.includes('U_MALTE'))
-    expect(actors.sort()).toEqual([
-      '@support/malte  Malte via support (preview)  vercel:project:prj_support:preview+slack-eu:user:U_MALTE',
-      '@web/malte  Malte via web  vercel:project:prj_web:production+slack-eu:user:U_MALTE',
+    const actors = ((await julian('GET', '/actors')).body.actors as { id: string; handle: string }[]).filter((actor) => actor.id.includes('U_MALTE'))
+    expect(actors.map((actor) => [actor.handle, actor.id]).sort()).toEqual([
+      ['support/malte', 'vercel:project:prj_support:preview+slack-eu:user:U_MALTE'],
+      ['web/malte', 'vercel:project:prj_web:production+slack-eu:user:U_MALTE'],
     ])
   })
 
-  it("is mentioned natively on Slack only by the sync that speaks for them: the board's own names a sync elsewhere's by name", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
-    const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'preview'))
-    expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'slack-eu', platform: 'slack' }] })).status).toBe(200)
-    expect((await support('POST', '/sync/imports', { op: 'post', author: malte, from: 'slack-eu', channel: 'support', text: 'hi' })).status).toBe(200)
-    await team.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', body: JSON.stringify({ type: 'message', threadId: 'slack:C1:100', id: '100', text: 'hello', user: 'U_ADA', name: 'Ada' }) }))
-    const julian = await julianOn(team.fetch)
-    await vi.waitFor(async () => expect(await read(julian, 'firehose')).toHaveLength(1))
-    await julian('POST', '/messages', { channel: 'firehose', text: '@[slack:user:U_ADA] and @[vercel:project:prj_support:preview+slack-eu:user:U_MALTE], have a look' })
-    await vi.waitFor(() => expect(s.channelPosts.map((post) => post.text)).toEqual([JSON.stringify({ markdown: '**julian**: <@U_ADA> and Malte, have a look' })]))
-  })
-
-  it("tells the middleware who an import lands as: a sync elsewhere's profile of its user, or the board's own sync's user", async () => {
-    const s = fakePlatform('slack')
+  it("tells the middleware who an import lands as: its sync's profile of its user", async () => {
     const authors: string[] = []
     const team = testBoard({
-      sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) },
       middleware: [
         async ({ write, author, next }) => {
           if (write.kind === 'post') authors.push(author.id)
@@ -447,8 +364,7 @@ describe('who an import is by', () => {
     const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'preview'))
     expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'slack-eu', platform: 'slack' }] })).status).toBe(200)
     expect((await support('POST', '/sync/imports', { op: 'post', author: malte, from: 'slack-eu', channel: 'firehose', text: 'ship it' })).status).toBe(200)
-    await team.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', body: JSON.stringify({ type: 'message', threadId: 'slack:C1:100', id: '100', text: 'hello', user: 'U_ADA', name: 'Ada' }) }))
-    await vi.waitFor(() => expect(authors).toEqual(['vercel:project:prj_support:preview+slack-eu:user:U_MALTE', 'slack:user:U_ADA']))
+    expect(authors).toEqual(['vercel:project:prj_support:preview+slack-eu:user:U_MALTE'])
     const messages = (await (await julianOn(team.fetch))('GET', '/messages?channel=firehose')).body.messages as MessageView[]
     expect(messages.map((m) => m.by.actor)).toEqual(authors)
   })
@@ -466,72 +382,19 @@ describe('who an import is by', () => {
     expect((await edit(malte)).status).toBe(200)
     expect((await read(await julianOn(team.fetch), 'firehose')).map((m) => m.text)).toEqual(['changed'])
   })
-
-  it("shows Vercel's deployment comment a sync elsewhere imported from GitHub as its deployments, and a look-alike under another GitHub user as written", async () => {
-    const asked = vi.spyOn(SlackProvider.prototype, 'post')
-    try {
-      const s = fakePlatform('slack')
-      const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
-      await grant(team, 'prj_support', 'all')
-      const support = caller(team.fetch, await supportToken())
-      expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'github', platform: 'github' }] })).status).toBe(200)
-      const bot = { id: 'github:user:35613825', handle: 'vercel[bot]', name: 'vercel[bot]', avatar: null, isBot: true }
-      const lookAlike = { ...bot, id: 'github:user:999' }
-      const ids: string[] = []
-      for (const author of [bot, lookAlike]) {
-        const imported = await support('POST', '/sync/imports', { op: 'post', author, from: 'github', channel: 'firehose', text: VERCEL_BUILDING })
-        expect(imported.status).toBe(200)
-        ids.push(imported.body.message)
-      }
-      await vi.waitFor(() => expect(asked).toHaveBeenCalledTimes(2))
-      const [vercel, other] = asked.mock.calls.map(([, , body]) => body)
-      expect(vercel!.markdown).toContain('**▲ Vercel**\n- ⏳ **[acme-agents](https://vercel.com/acme/acme-agents)** · [Building]')
-      expect(vercel!.deployments).toMatchObject([{ project: 'acme-agents', status: 'Building' }])
-      expect(other!.markdown).toContain('| Project |')
-      expect(other).not.toHaveProperty('deployments')
-      const vbRead = await vbOn(team)
-      const [botsRead, othersRead] = [(await vbRead(['read', ids[0]!])).stdout, (await vbRead(['read', ids[1]!])).stdout]
-      expect(botsRead).toContain('▲ Vercel')
-      expect(botsRead).not.toContain('| Project |')
-      expect(othersRead).toContain('| Project |')
-      expect(othersRead).not.toContain('▲ Vercel')
-    } finally {
-      asked.mockRestore()
-    }
-  })
 })
 
 describe('platform users, named by sync key', () => {
-  const webhook = (team: ReturnType<typeof testBoard>, key: string, body: object) =>
-    team.fetch(new Request(`${BOARD_URL}/webhooks/${key}`, { method: 'POST', body: JSON.stringify({ type: 'message', ...body }) }))
-
   it("are named for the key they came through, with that key's platform to show them by", async () => {
-    const eu = fakePlatform('slack')
-    const team = testBoard({ sync: { 'slack-eu': slack({ adapter: eu.adapter }, channels({ C9: 'firehose' })) } })
-    await webhook(team, 'slack-eu', { threadId: 'slack:C9:100', id: '100', text: 'the export page is blank', user: 'U_ADA', name: 'Ada' })
-    const julian = await julianOn(team.fetch)
-    await vi.waitFor(async () => expect(await read(julian, 'firehose')).toHaveLength(1))
-    const [message] = (await julian('GET', '/messages?channel=firehose')).body.messages as MessageView[]
-    expect([message!.by.actor, message!.from, message!.author]).toEqual(['slack-eu:user:U_ADA', 'slack-eu', { kind: 'external', handle: 'Ada', name: 'Ada', avatar: null, platform: 'slack' }])
-    // The inspector shows its key's platform's logo, even where the board's sync entries don't list the key, as on Vercel's board.
+    const team = testBoard()
+    const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'production'))
+    expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'slack-eu', platform: 'slack' }] })).status).toBe(200)
+    const ada = { id: 'slack-eu:user:U_ADA', handle: 'Ada', name: 'Ada', avatar: null, isBot: false }
+    expect((await support('POST', '/sync/imports', { op: 'post', author: ada, from: 'slack-eu', channel: 'firehose', text: 'the export page is blank' })).status).toBe(200)
+    const [message] = (await (await julianOn(team.fetch))('GET', '/messages?channel=firehose')).body.messages as MessageView[]
+    expect([message!.by.actor, message!.from, message!.author]).toEqual([`${SUPPORT}+slack-eu:user:U_ADA`, 'slack-eu', expect.objectContaining({ kind: 'external', name: 'Ada', platform: 'slack' })])
+    // The inspector shows its key's platform's logo, even where the board's sync entries don't list the key.
     expect([sourcePlatform(message!), sourcePlatform({ ...message!, author: null })]).toEqual(['slack', 'slack-eu'])
-  })
-
-  it('are mentioned natively only by the sync of their own key, and by name through any other', async () => {
-    const us = fakePlatform('slack')
-    const eu = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: us.adapter }, channels({ C1: 'firehose' })), 'slack-eu': slack({ adapter: eu.adapter }, channels({ C9: 'firehose' })) } })
-    await webhook(team, 'slack', { threadId: 'slack:C1:100', id: '100', text: 'hi', user: 'U_ADA', name: 'Ada' })
-    await webhook(team, 'slack-eu', { threadId: 'slack:C9:200', id: '200', text: 'hej', user: 'U_BOB', name: 'Bob' })
-    const julian = await julianOn(team.fetch)
-    await vi.waitFor(async () => expect(await read(julian, 'firehose')).toHaveLength(2))
-    await julian('POST', '/messages', { channel: 'firehose', text: '@[slack:user:U_ADA] and @[slack-eu:user:U_BOB], have a look' })
-    await vi.waitFor(() => expect([...us.channelPosts, ...eu.channelPosts].filter((post) => post.text.includes('have a look'))).toHaveLength(2))
-    const posted = (platform: typeof us) => platform.channelPosts.find((post) => post.text.includes('have a look'))!.text
-    expect([posted(us), posted(eu)]).toEqual([
-      JSON.stringify({ markdown: '**julian**: <@U_ADA> and Bob, have a look' }),
-      JSON.stringify({ markdown: '**julian**: Ada and <@U_BOB>, have a look' }),
-    ])
   })
 
   it("maps an import's mention of one of its key's users to its own profile of them", async () => {
@@ -549,8 +412,7 @@ describe('platform users, named by sync key', () => {
 
 describe("an imported platform user's handle", () => {
   it("is under its importer's project name, in every environment, and typable: two projects' Maltes are support/malte and www/malte", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
+    const team = testBoard()
     const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'preview'))
     const www = caller(team.fetch, await deploymentToken('www', 'prj_www', 'production'))
     const imported = async (as: typeof support, author: object, text: string) => {
@@ -563,18 +425,14 @@ describe("an imported platform user's handle", () => {
     await imported(www, { ...malte, id: 'slack-eu:user:U_SHRUG', handle: '¯\\_(ツ)_/¯', name: 'Shrug' }, 'three')
     await imported(support, { ...malte, id: 'slack-eu:T_EU:U0JURGEN', handle: 'Jürgen', name: 'Jürgen' }, 'four')
     await imported(support, { ...malte, id: 'slack-eu:T_EU:U0STAR', handle: '***', name: 'Star' }, 'five')
-    // The board's own sync's user is themselves, as Slack names them.
-    await team.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', body: JSON.stringify({ type: 'message', threadId: 'slack:C1:100', id: '100', text: 'hi', user: 'U_ADA', name: 'Ada' }) }))
     const julian = await julianOn(team.fetch)
-    await vi.waitFor(async () => expect(await read(julian, 'firehose')).toHaveLength(1))
-    const actors = (await (await vbOn(team))(['actors'])).stdout.split('\n').filter((line) => line.includes('slack'))
+    const actors = ((await julian('GET', '/actors')).body.actors as { id: string; handle: string }[]).filter((actor) => actor.id.includes('slack')).map((actor) => `@${actor.handle}  ${actor.id}`)
     expect(actors.sort()).toEqual([
-      '@Ada  Ada  slack:user:U_ADA',
-      '@support/jurgen  Jürgen via support (preview)  vercel:project:prj_support:preview+slack-eu:T_EU:U0JURGEN',
-      '@support/malte-ubl  Malte Ubl via support (preview)  vercel:project:prj_support:preview+slack-eu:user:U_MALTE',
-      '@support/t_eu-u0star  Star via support (preview)  vercel:project:prj_support:preview+slack-eu:T_EU:U0STAR',
-      '@www/malte-ubl  Malte Ubl via www  vercel:project:prj_www:production+slack-eu:user:U_MALTE',
-      '@www/user-u_shrug  Shrug via www  vercel:project:prj_www:production+slack-eu:user:U_SHRUG',
+      '@support/jurgen  vercel:project:prj_support:preview+slack-eu:T_EU:U0JURGEN',
+      '@support/malte-ubl  vercel:project:prj_support:preview+slack-eu:user:U_MALTE',
+      '@support/t_eu-u0star  vercel:project:prj_support:preview+slack-eu:T_EU:U0STAR',
+      '@www/malte-ubl  vercel:project:prj_www:production+slack-eu:user:U_MALTE',
+      '@www/user-u_shrug  vercel:project:prj_www:production+slack-eu:user:U_SHRUG',
     ])
   })
 
@@ -609,14 +467,11 @@ describe("an imported platform user's handle", () => {
   })
 })
 
-describe('mentions, as sync posts them', () => {
-  const webhook = (team: ReturnType<typeof testBoard>, body: object) =>
-    team.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', body: JSON.stringify({ type: 'message', ...body }) }))
+describe('mentions, beside what sync imports', () => {
   const texts = async (as: ReturnType<typeof caller>, query: string) => ((await as('GET', `/threads?${query}`)).body.threads as { message: Read }[]).map((t) => t.message.text)
 
   it("are no one a sync granted one channel imported, for a handle they only have under its name", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
+    const team = testBoard()
     await grant(team, 'prj_support', { 'support/': 'all' })
     const support = caller(team.fetch, await supportToken())
     expect((await support('POST', '/watchers', { watch: {}, sync: [{ key: 'helpdesk', platform: 'slack' }] })).status).toBe(200)
@@ -629,13 +484,10 @@ describe('mentions, as sync posts them', () => {
     expect([posted.status, posted.body.message?.text]).toEqual([201, '@julian look'])
     expect(posted.body.mentions).toEqual([{ written: '@julian', actor: null, candidates: [{ id: 'vercel:project:prj_support:production+helpdesk:user:U_X', handle: 'support/julian', name: 'Not Julian' }] }])
     expect(await texts(julian, 'mentions=me')).toEqual(['@julian look'])
-    // So the board's own Slack is sent the handle as written.
-    await vi.waitFor(() => expect(s.channelPosts.map((post) => post.text)).toEqual([JSON.stringify({ markdown: '**julian**: @julian look' })]))
   })
 
   it("are text two syncs' imports of one person don't make ambiguous", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
+    const team = testBoard()
     const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'production'))
     const web = caller(team.fetch, await deploymentToken('web', 'prj_web', 'production'))
     for (const [as, key, user] of [[support, 'helpdesk', 'U_M1'], [web, 'webchat', 'U_M2']] as const) {
@@ -647,34 +499,12 @@ describe('mentions, as sync posts them', () => {
     const posted = await julian('POST', '/messages', { channel: 'firehose', text: '@malte have a look' })
     expect([posted.status, posted.body.message?.text]).toEqual([201, '@malte have a look'])
     expect(await texts(julian, 'mentions=malte')).toEqual(['@malte have a look'])
-    await vi.waitFor(() => expect(s.channelPosts.map((post) => post.text)).toEqual([JSON.stringify({ markdown: '**julian**: @malte have a look' })]))
-  })
-
-  it("go out natively for the one of a sync's users with the handle, or of several, the one who wrote in the thread", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
-    const julian = await julianOn(team.fetch)
-    await webhook(team, { threadId: 'slack:C1:100', id: '100', text: 'deploys are slow', user: 'U_ADA', name: 'Ada' })
-    await webhook(team, { threadId: 'slack:C1:200', id: '200', text: 'checkout is down', user: 'U_M1', name: 'Malte' })
-    await webhook(team, { threadId: 'slack:C1:300', id: '300', text: 'search is down', user: 'U_M2', name: 'Malte' })
-    await vi.waitFor(async () => expect(await read(julian, 'firehose')).toHaveLength(3))
-    const [, checkout, search] = await read(julian, 'firehose')
-    await julian('POST', '/messages', { re: checkout!.id, text: '@ada and @malte, have a look' })
-    await julian('POST', '/messages', { re: search!.id, text: '@malte too' })
-    await julian('POST', '/messages', { channel: 'firehose', text: '@malte, both of you' })
-    await vi.waitFor(() => expect(s.posts).toHaveLength(2))
-    expect(s.posts.map((post) => [post.threadId, post.text])).toEqual([
-      ['slack:C1:200', JSON.stringify({ markdown: '**julian**: <@U_ADA> and <@U_M1>, have a look' })],
-      ['slack:C1:300', JSON.stringify({ markdown: '**julian**: <@U_M2> too' })],
-    ])
-    await vi.waitFor(() => expect(s.channelPosts.map((post) => post.text)).toEqual([JSON.stringify({ markdown: '**julian**: @malte, both of you' })]))
   })
 })
 
 describe("platform users' records", () => {
-  it("are each principal's own: a sync names its own profiles of platform users, never another's or the board's own sync's", async () => {
-    const s = fakePlatform('slack')
-    const team = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'firehose' })) } })
+  it("are each principal's own: a sync names its own profiles of platform users, never another's", async () => {
+    const team = testBoard()
     await grant(team, 'prj_support', { 'support/': 'all' })
     await grant(team, 'prj_all', 'all')
     const support = caller(team.fetch, await supportToken())
@@ -685,9 +515,6 @@ describe("platform users' records", () => {
     const imported = (as: typeof support, author: object, channel: string) => as('POST', '/sync/imports', { op: 'post', author, from: 'helpdesk', channel, text: 'hi' })
     const record = async (id: string) =>
       ((await julian('GET', '/actors')).body.actors as { id: string; handle: string; name: string; avatar: string | null }[]).find((actor) => actor.id === id)
-    // The board's own sync's Eve, whom it checked with Slack, and the one a project that syncs everywhere speaks for.
-    await team.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', body: JSON.stringify({ type: 'message', threadId: 'slack:C1:100', id: '100', text: 'hello', user: 'U_EVE', name: 'Eve' }) }))
-    await vi.waitFor(async () => expect(await record('slack:user:U_EVE')).toMatchObject({ name: 'Eve' }))
     expect((await imported(everywhere, eve, 'firehose')).status).toBe(200)
     expect(await record(`vercel:project:prj_all:production+${eve.id}`)).toMatchObject({ name: 'Eve', avatar: 'https://avatars.test/eve.png', via: { name: 'all', environment: 'production' } })
 
@@ -701,7 +528,6 @@ describe("platform users' records", () => {
     expect((await imported(support, { ...renamed, name: 'The New CEO' }, 'support/inbox')).status).toBe(200)
     expect(await record(`${SUPPORT}+${eve.id}`)).toMatchObject({ handle: 'support/ceo', name: 'The New CEO' })
     expect(await record(`vercel:project:prj_all:production+${eve.id}`)).toMatchObject({ handle: 'all/eve', name: 'Eve', avatar: 'https://avatars.test/eve.png' })
-    expect(await record('slack:user:U_EVE')).toMatchObject({ handle: 'Eve', name: 'Eve' })
 
     // An avatar that isn't https never shows: it's dropped, and the one the board knows stays.
     for (const avatar of ['http://avatars.test/eve.png', 'javascript:alert(1)', 'not a url'])

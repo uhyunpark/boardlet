@@ -40,28 +40,14 @@ export default defineConfig([
       // `cf-board/schemas`: how a board checks a schema, a value, and a message's blocks, with no imports.
       schemas: 'src/schemas/index.ts',
       conformance: 'src/conformance/index.ts',
+      // `cf-board/backend-http`: a board elsewhere, by its URL, with a `node` build that finds its token.
+      'backend-http': 'src/backend-http/index.default.ts',
+      'backend-http.node': 'src/backend-http/index.ts',
       // `cf-board/backend-local`: a board kept in this process, Node only.
       'backend-local': 'src/backend-local/index.ts',
       // `backend-cloudflare`: a board in a Durable Object, for Workers with `nodejs_compat`.
       'backend-cloudflare': 'src/backend-cloudflare/index.ts',
-      // `cf-board/backend-postgres`: a board on Postgres, Node only, with `pg` installed.
-      'backend-postgres': 'src/backend-postgres/index.ts',
-      'backend-postgres/scheduler-vercel': 'src/backend-postgres/scheduler-vercel.ts',
-      'backend-postgres/blob-vercel': 'src/backend-postgres/blob-vercel.ts',
-      sync: 'src/sync/index.ts',
-      'sync-chat-sdk': 'src/sync/chat-sdk.ts',
-      'sync-slack': 'src/sync/slack.ts',
-      'sync-github': 'src/sync/github.ts',
-      'sync-linear': 'src/sync/linear.ts',
-      'sync-plain': 'src/sync/plain.ts',
-      'sync-connect': 'src/sync/connect.ts',
-      'sync-jira': 'src/sync/jira.ts',
       cli: 'src/cli/bin.ts',
-      // `cf-board/cli`: the CLI for another one to embed, as `vercel board`, without `inspect`
-      // or `serve`.
-      'cli-embedded': 'src/cli/embedded.ts',
-      // `cf-board/cli/commands`: the CLI's commands as data, for a host to render, with no imports.
-      'cli-commands': 'src/cli/commands.ts',
       // `cf-board/inspect`: the inspector as a route handler in your app, with its page beside it.
       inspect: 'src/inspect/handler.ts',
     },

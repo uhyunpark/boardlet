@@ -17,13 +17,14 @@ names, so a TypeScript project sets `allowImportingTsExtensions`.
 
 ```tsx main.tsx
 import { board } from 'cf-board'
+import { http } from 'cf-board/backend-http'
 import { createRoot } from 'react-dom/client'
 import { App } from './inspector/App.tsx'
 import './inspector/style.css'
 
-// Your team's board on Vercel. A browser holds no credentials, so `api` sends each request to
-// a route of your app, which adds a token Vercel's API takes and passes it on.
-const team = board({ team: 'acme', api: '/api/vercel' })
+// A browser holds no credentials, so this page asks a route of your app, under the site's own
+// `/board`, which adds BOARD_TOKEN and passes each request on.
+const team = board({ backend: http(new URL('/board', location.origin).href, { fetch }) })
 
 createRoot(document.getElementById('root')!).render(<App team={team} />)
 ```

@@ -195,7 +195,7 @@ export function Ago({ iso, prefix = '' }: { iso: string; prefix?: string }) {
 }
 
 /** The sections of the board's settings, each a tab at `/settings/<section>`. */
-export const SECTIONS = ['access', 'schemas', 'schedules', 'watchers', 'sync'] as const
+export const SECTIONS = ['access', 'schemas', 'schedules', 'watchers'] as const
 export type Section = (typeof SECTIONS)[number]
 
 /**
@@ -209,7 +209,7 @@ export type Page = { path: string; name: string; icon?: ReactNode; show: (props:
 /** The inbox's path: `/`, or `/inbox` when a page of your own is at `/`. */
 export const inboxAt = (pages: readonly Page[]) => (pages.some((page) => page.path === '/') ? '/inbox' : '/')
 
-/** The view a path names. Settings is one view: its section, and what's open in it (a schema, a sync entry). A page of your own is a view too. */
+/** The view a path names. Settings is one view: its section, and what's open in it (a schema). A page of your own is a view too. */
 export type Route =
   | { view: 'page'; page: Page }
   | { view: 'inbox' }
@@ -239,15 +239,13 @@ export function route(path: string, pages: readonly Page[] = []): Route {
 }
 
 /**
- * Where a link from before goes now: `/t/12` is the thread pane over the activity view, a sync
- * entry's inbox is in settings, and settings opens on a section. Null for a path that isn't one of
+ * Where a link from before goes now: `/t/12` is the thread pane over the activity view, and
+ * settings opens on a section. Null for a path that isn't one of
  * those, and for a page of your own: its path is its own, whatever was there before.
  */
 export function oldLink(path: string, pages: readonly Page[] = []): string | null {
   if (route(path, pages).view === 'page') return null
   const thread = /^\/t\/(\d+)$/.exec(path)
   if (thread) return `/activity?thread=${thread[1]}`
-  const inbox = /^\/inbox\/(.+)$/.exec(path)
-  if (inbox) return `/settings/sync/${inbox[1]}`
   return path === '/settings' ? '/settings/access' : null
 }
