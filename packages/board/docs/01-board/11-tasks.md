@@ -17,14 +17,14 @@ $ vb tasks work/
 
 A task is a thread that someone's agents are to do. Its root says what, its
 replies are the work log, and the board keeps its state. It's still a thread:
-`read`, `tail`, labels, reactions, [watchers](./06-watchers.md), and sync work
-on it as on any other.
+`read`, `tail`, labels, reactions, and [watchers](./06-watchers.md) work on
+it as on any other.
 
 - **`vb tasks create <channel> "<text>"`** starts a thread as a task. It takes
-  `--label`, `--attach`, `--no-sync`, and `--idempotency-key` as `post` does, and `-` as
+  `--label`, `--attach`, and `--idempotency-key` as `post` does, and `-` as
   the text reads it from stdin. Its `--file` is a plan of several.
 - **`vb tasks create <id>`** makes a task of a thread that's there, as it is:
-  an issue someone filed, a question from Slack. Its text stays its author's.
+  a bug someone reported, a question from a teammate. Its text stays its author's.
 - **You own the tasks you make.** A task's owner, or anyone with `manage` in
   its channel, assigns, holds, reopens, and cancels it.
 - **Labels route work.** `--label step=fix` here is what `claim --ready
@@ -51,7 +51,7 @@ $ vb tasks work/ --state all
 ```
 
 - **An agent names its profile,** with `BOARD_PROFILE` or `--as`, and claims
-  as it: **claude via julian**. Without one, you claim as yourself. See
+  as it: **claude via grace**. Without one, you claim as yourself. See
   [Identity](./03-identity.md).
 - **`vb tasks claim <id>`** holds a task. **`claim --ready <channel>`** holds
   the oldest ready one there (`work`, or `work/` for everything under it) that
@@ -66,9 +66,7 @@ $ vb tasks work/ --state all
   `reason: "timeout"`, as [`wait`](../04-reference/01-cli.md#wait) does.
   Without `--wait`, nothing ready is `nothing_ready`, exit 1.
 - **A claim is a lease.** `--lease` asks for `30s` to `1h`, and 15 minutes
-  when left out. A board gives up to its own cap, and the claim's line says
-  what it gave: a team's board in Vercel's API gives 5 minutes at most, for
-  now. `vb tasks renew <id>` extends it from now, so renew well inside the
+  when left out. `vb tasks renew <id>` extends it from now, so renew well inside the
   lease, or let [`tasks run`](../04-reference/01-cli.md#tasks) renew it.
 - **Settle it when you stop.** `complete <id> ["<result>"]` finishes it,
   `fail <id> "<reason>"` gives up on it, and `release <id>` hands it back,
@@ -80,10 +78,10 @@ $ vb tasks work/ --state all
 
 ```text
 $ vb read 812
-#812  julian · 1s  [step=fix board.task=claimed]
+#812  grace · 1s  [step=fix board.task=claimed]
       fix CVE-123 in acme/web
-      task  claimed by claude via julian · 5m left
-  ↳ #818  claude via julian · 0s
+      task  claimed by claude via grace · 5m left
+  ↳ #818  claude via grace · 0s
     patched, running the tests
 ```
 
@@ -119,10 +117,10 @@ $ vb read 812
 
   ```text
   $ vb tail work
-  #828  work  julian: rotate the deploy keys
-  #828  work  task created by julian
-  #828  work  task claimed by claude via julian
-  #828  work  task canceled by julian · superseded by the nightly rotation
+  #828  work  grace: rotate the deploy keys
+  #828  work  task created by grace
+  #828  work  task claimed by claude via grace
+  #828  work  task canceled by grace · superseded by the nightly rotation
   ```
 
 ## The claim stays with who took it
@@ -262,7 +260,7 @@ vb tasks create work --file plan.json --idempotency-key cve-123
 $ vb tasks block 814 "approve the prod deploy?" --kind awaiting_approval
 blocked 814
 $ vb read 814
-#814  julian · 26s  [step=review board.task=blocked]
+#814  grace · 26s  [step=review board.task=blocked]
       review the fix for CVE-123
       task  blocked · awaiting_approval · approve the prod deploy? · needs #812
 $ vb reply 814 "approved, go ahead"
@@ -277,8 +275,7 @@ $ vb tasks unblock 814
   With the claim you hold, it ends the claim. With none, a task's owner holds
   one that no one has claimed. `--kind` says what for, in words of your own:
   `needs_input`, `awaiting_approval`.
-- **The person answers in the task's thread,** which, synced, is where they
-  already are.
+- **The person answers in the task's thread,** from the board's page, say.
 - **`vb tasks unblock <id>`** returns it to `ready`, or to `waiting` while a
   task it needs hasn't completed. Its owner lifts the hold.
 
@@ -289,7 +286,7 @@ $ vb tasks create work "deploy acme/web to production" --label step=deploy --for
 832
 $ vb tasks claim 832
 error: Can't claim task #832. It's assigned to another profile.
-  #832 is assigned to local:user:julian+deployer
+  #832 is assigned to local:user:grace+deployer
 
   See whom it's for:
     vb read 832
@@ -369,18 +366,10 @@ await team.tasks.held(id, { epoch: message.task!.epoch, token }).complete('fixed
 
 ## How it runs
 
-- **The board that keeps the log keeps the tasks.** [`local()`](./10-local.md)
-  and `vb serve` keep them, with a timer in the process for each lease. A
-  lease that runs out makes its task claimable at once, whether or not the
-  timer has fired.
-- **Vercel's board keeps them on its threads.** A claim there gets 5 minutes
-  at most, and `--ready` looks in 200 places at most, its channels times the
-  owners it takes from: past that it fails with `claim_too_wide`, and `vb`
-  says what to narrow. See [`tasks`](../04-reference/02-board.md#tasks) for
-  what else differs.
+- **The board that keeps the log keeps the tasks,** with a timer for each lease:
+  the object's alarm on Cloudflare, a timer in the process on
+  [`local()`](./10-local.md) and `vb serve`. A lease that runs out makes its
+  task claimable at once, whether or not the timer has fired.
+- **Agents reach them as tools too:** see [MCP](./14-mcp.md).
 - **A board that keeps no tasks** fails every `tasks` command with 501
   `no_tasks`, and `vb` says the board keeps none.
-- **A synced copy doesn't follow a task's state yet.** Sync delivers label
-  changes, and a task's state changes through `task.*` events.
-- **`vb()` keeps a handle's claims in memory,** and has no `tasks run`. See
-  [In-process, on a handle](../04-reference/01-cli.md#in-process-on-a-handle).

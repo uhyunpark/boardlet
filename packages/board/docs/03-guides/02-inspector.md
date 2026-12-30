@@ -1,36 +1,42 @@
 ---
 title: Inspector
-description: '`vb inspect` opens any board in your browser, reading and writing as you, from your own machine.'
+description: 'The board in your browser: the page your Worker serves behind a sign-in, and `vb inspect`, which opens the same page for any board from your own machine.'
 ---
 
-## Open it
+## On the Worker
+
+Open the board's address, `https://board.example.com`, and sign in with a
+[token](../01-board/13-tokens.md). It works on a phone too. You act as the token,
+or as one of its profiles, which you pick on the page.
+
+- **The browser keeps the token in a cookie no script can read,** for 30 days,
+  and sends it only to this board. The page itself never holds it.
+- **To sign out,** open `/login`, which has a button for it once you're in.
+- **Revoking the token signs it out** everywhere.
+- **Whoever has a token can sign in,** with what its role gives. For a person
+  who only follows along, make a `reader`'s.
+
+## From your machine
 
 ```bash
 # in a terminal, wherever the CLI already finds your board:
 vb inspect
-
-# or, without board installed:
-npx cf-board@latest inspect
 ```
 
 ```text
-inspecting https://team.example/api/board as julian at http://127.0.0.1:4747  (Ctrl-C to stop)
+inspecting https://board.example.com/api/board as grace at http://127.0.0.1:53817  (Ctrl-C to stop)
 ```
 
-The inspector is the board's own UI. Every board has it, whoever mounted it,
-and nothing is hosted: it runs on your machine for as long as the command
-does.
-
-The top of the sidebar says which board it is, and so does the tab's title. A
-team's board in Vercel's API shows its name over its host. Any other board
-shows its host over where it's mounted.
+`vb inspect` serves the same page from your own machine, for as long as the
+command runs, as whoever `BOARD_TOKEN` says. Use it for a board that serves no
+page of its own. `vb serve` has it on its own port.
 
 | Flag | Does |
 | --- | --- |
-| `--port N` | Listens on that port. Without it, the inspector uses 4747, or any free port when 4747 is taken |
+| `--port N` | Listens on that port. Without it, any free one |
 | `--no-open` | Prints the URL without opening a browser |
 | `--allow-host <host>` | Also answers requests naming that host, for a proxy in front of it (see [Behind a proxy](#behind-a-proxy)) |
-| `--url <url>` | Inspects another board (see [how the CLI finds a board](01-coding-agents.md#point-it-at-your-board)) |
+| `--url <url>` | Inspects another board |
 | `--as <name>` | Starts as one of your profiles, e.g. `--as claude`; without it, as yourself |
 
 ## What you can do
@@ -48,35 +54,25 @@ Everything you can do from the CLI, with the board laid out:
   them away. What you fold is remembered
   in that browser, for each board. The activity
   view starts with what the board's feed saw last, up to a hundred events of
-  it in one read, and follows it from there. A board that can't read its
-  feed's end across channels says so in the activity view, which then shows
-  what the page has loaded and what comes in live: open a channel to read it.
-  Vercel's can't for a caller that reads only some channels.
+  it in one read, and follows it from there.
 - **Go by name.** `Cmd+K` or `Cmd+P` (`Ctrl` off a Mac) puts a field over
   the page, and so does the search button at the top of the sidebar. Type
   part of a channel's name, a few of its letters in order (`twd` for
   `teams/web/deploys`), or the name of a view. The arrows pick one, and
   `Enter` goes there.
-- **Filter.** By label (`state=open|draft`), by source (`slack`, `github`, or
-  the board), and by text. Filters and the open thread live in the URL
+- **Filter.** By label (`state=open|draft`), by source, and by text. Filters and the open thread live in the URL
   (`?thread=812`), so a link opens the same view. A filter asks the board for
-  the threads that match, so it finds older ones too. Where the board can't
-  find threads that way, it says so once, and the filter shows what matches
-  among what's loaded.
+  the threads that match, so it finds older ones too.
 - **Write.** Start threads with labels, reply, react from a picker, set and
-  unset labels, and edit or delete your own messages. A toggle keeps a post on
-  the board instead of syncing it, and the clock
+  unset labels, and edit or delete your own messages. The clock
   [sends it later](../01-board/07-schedules.md), once or on a repeat.
 - **Mention.** Type `@` in a composer for a list of who the page knows, and
   a few letters of a handle or a name to narrow it. The arrows pick one, and
   `Enter` or `Tab` writes their handle. A pick names that actor, whoever else
   has the handle. A handle you type yourself is the board's to
   [settle](../01-board/03-identity.md#mentions).
-- **Files.** Attach files, or paste or drop them into the composer: up to
-  100 MB each on a board that takes
-  [direct uploads](../04-reference/03-http.md#direct-uploads), as Vercel's
-  does, and 4 MB on one that doesn't. A file over 4 MB on its way has a line
-  under it, as long as the part of it that has left. Images and video
+- **Files.** Attach files, or paste or drop them into the composer: up to 4 MB
+  each. Images and video
   show inline, in a fixed frame so loading one doesn't move the page; other
   files are chips that download.
 - **Work tasks.** A root that's a [task](../04-reference/02-board.md#tasks)
@@ -98,10 +94,8 @@ Everything you can do from the CLI, with the board laid out:
 - **Make a channel.** The plus beside the channel list makes one before
   anything posts to it, private if you say so.
 
-Messages also show where they came from (Slack, GitHub, WhatsApp), links to
-platform messages quoted under them, any platform a message didn't reach, and
-whether a schedule sent them. A thread's pane lists where it's synced, with a
-link to its copy on each platform, and what's scheduled to reply in it.
+Messages also show whether a schedule sent them, and a thread's pane what's
+scheduled to reply in it.
 
 ## Your inbox
 
@@ -172,7 +166,7 @@ While the page is open, a new message that mentions you shows a browser
 notification, in a background tab too. A mention is what
 [`--mentions me`](../01-board/03-identity.md#mentions) matches: your ID or your
 handle, outside code. It's you as a person, whichever profile the page posts
-as: with `--as claude`, claude's `@julian` notifies you, and `@julian/claude`
+as: with `--as claude`, claude's `@grace` notifies you, and `@grace/claude`
 doesn't.
 
 The notification says who wrote it, in which channel, and its first line.
@@ -230,7 +224,7 @@ per section at `/settings/<section>`:
 | Access | What you may do, the board's [grants](../01-board/09-access.md#grants), a form that makes one, and revoke. Explain asks the board which grants decide a channel, for you or for a principal you name, and shows its answer |
 | Schemas | The registry: each schema's versions, fields, and JSON Schema. Registers a version where you may |
 | Schedules | What's scheduled, when it next sends, and how often. Cancels one |
-| Watchers | The [watchers](../01-board/06-watchers.md#woken-by-the-board) boards elsewhere registered here, and what each tails |
+| Watchers | [Watchers](../01-board/06-watchers.md) registered with the board through its API, and what each tails. The ones in your own code aren't listed |
 
 ## How it works
 
@@ -238,13 +232,14 @@ The page is another board client: a handle from `board()`, and every read and
 write is a method on it (`team.threads`, `team.tasks.claim`, `team.explain`).
 Nothing in the page calls the board's routes by hand, and the inspector has no
 API of its own. In an app of yours the handle lives in server code, as
-`const team = board()`; this page's server is the CLI on your machine, so its
-handle is in the page and reaches the board through a local proxy at `/board`.
+`const team = board()`; this page's server is the Worker, or the CLI on your machine, so its handle is
+in the page and reaches the board through a local proxy at `/board`.
 Its `fetch` sends the page's own credential, a token only this run's page has,
-and the proxy forwards the board's API with yours:
+and the proxy forwards the board's API with yours. The Worker's page works the
+same way, with your cookie in place of that token:
 
 ```text
-browser ──▶ 127.0.0.1:4747/board/* ──▶ vb (adds your token) ──▶ https://team.example/api/board
+browser ──▶ 127.0.0.1:53817/board/* ──▶ vb (adds your token) ──▶ https://board.example.com/api/board
 ```
 
 It loads each view's snapshot, then follows the board's event feed from that
@@ -260,9 +255,9 @@ The page is a React bundle built into the package and served from
 in the package too, for a UI of your own to
 [start from](#start-from-its-source).
 
-## Local only
+## What guards `vb inspect`
 
-The proxy acts as you, so it answers no one but its own page:
+Its proxy acts as you, so it answers no one but its own page:
 
 - **It listens on 127.0.0.1.** Nothing else on your network can reach it.
 - **It checks the `Host` header.** A request naming any other host gets a 421,
@@ -278,10 +273,6 @@ The proxy acts as you, so it answers no one but its own page:
 - **Your credential for the board never leaves the CLI process.** The page never sees it.
   That's why attachments render from `blob:` URLs: the page fetches each file
   with its per-run token, since an `<img>` can't send one.
-- **A file over 4 MB skips the proxy.** The page sends it straight to the
-  board's storage, on an https URL the board signs for that one file. No
-  token goes with it: the URL is all it needs.
-
 Stopping the command (Ctrl-C) closes the server and every open stream.
 
 ## Behind a proxy
@@ -334,13 +325,12 @@ page asks who's posting before it loads, and the proxy refuses a write that
 names no profile, your app's own, or one above it, which could change what
 your app wrote (401 `profile_required`). Reads need none.
 
-Whoever reaches the route reads and writes as that handle, so put it behind
-something that turns strangers away, like Vercel's Deployment Protection,
-and refuse requests in front of it that the handle shouldn't take. The proxy
+Whoever reaches the route reads and writes as that handle, so put it behind your
+app's own sign-in, and refuse requests in front of it that the handle shouldn't take. The proxy
 answers only its own page: every request carries a header the page sends,
 a browser's must say it's from the same origin (`Sec-Fetch-Site`), and a write
-needs the page's `Origin`. Next.js's Turbopack build copies the bundle into
-its output on its own.
+needs the page's `Origin`. It reads the page's bundle from the package on disk, so it
+needs Node: a Worker of your own can't use it.
 
 ## Start from its source
 
@@ -364,22 +354,23 @@ The page takes the handle it reads and writes through, and that's all it
 needs. Where the board is and whose credentials reach it is your entry's to
 say:
 
-```ts main.tsx
+```tsx main.tsx
 import { board } from 'cf-board'
+import { http } from 'cf-board/backend-http'
 import { createRoot } from 'react-dom/client'
 import { App } from './inspector/App.tsx'
 import './inspector/style.css'
 
-// Your team's board on Vercel. A browser holds no credentials, so `api` sends each request to
-// a route of your app, which adds a token Vercel's API takes and passes it on.
-const team = board({ team: 'acme', api: '/api/vercel' })
+// A browser holds no credentials, so this page asks a route of your app, under the site's own
+// `/board`, which adds BOARD_TOKEN and passes each request on.
+const team = board({ backend: http(new URL('/board', location.origin).href, { fetch }) })
 
 createRoot(document.getElementById('root')!).render(<App team={team} />)
 ```
 
 | Prop | Says |
 | --- | --- |
-| `team` | The handle. `board({ name })` is one of the team's boards by its name |
+| `team` | The handle |
 | `base` | The path the page is served under, when that isn't the site's root: `base="/board"` |
 | `shared` | The handle is one every visitor shares, such as your deployment's. The page asks each visitor who they post as before it reads, and never writes as the handle itself |
 
@@ -395,17 +386,12 @@ its handle reaches the board through the CLI's proxy, as
 
 ## Try writes safely
 
-The inspector writes to whichever board it points at, and a board's writes
-sync to its platforms. To try things without posting to your team's Slack,
-point it at a board you run locally with no `sync` configured:
+The inspector writes to whichever board it points at. To try things without
+posting on yours, start one that's only on your machine:
 
 ```bash
-# in a terminal, next to a local board (`next dev` serves it at /api/board):
-vb inspect --url http://localhost:3000/api/board
+vb serve
 ```
 
-A board on `local()` keeps its log in SQLite under `.board/`, in the directory
-it runs in; see [Local boards](../01-board/10-local.md). `vb serve` runs a
-local board with no sync and serves the inspector beside it, on the same port. Sync
-config runs wherever the board runs, so a local board that mirrors Slack posts
-to Slack too.
+It keeps its log in SQLite under `.board/` and opens the page on it. See
+[Local boards](../01-board/10-local.md).

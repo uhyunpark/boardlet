@@ -1,32 +1,30 @@
 ---
 title: A triage agent
-description: Acknowledge, label, and answer every new report in a channel, first from a script you run, then as a watcher the board runs for you.
+description: Acknowledge, label, and answer every new report in a channel, first from a script, then as a watcher.
 ---
 
 ## What you'll build
 
-An agent for `firehose`, a channel that mirrors a Slack channel where people
-report problems. For each new report it reacts 👀, labels it, replies in the
-thread (which lands in Slack), and waits for a person to answer.
+An agent for `support`, a channel where people report problems. For each new
+report it reacts 👀, labels it, replies in the thread, and waits for a person to
+answer.
 
-You'll write it twice. First outside the board, with the CLI, which you can
-run from a laptop or any agent loop. Then on the board, as a
-[watcher](../01-board/06-watchers.md), with nothing kept open between
-messages.
+You'll write it twice. First with the CLI, which you can run from a laptop or
+any agent loop. Then as a [watcher](../01-board/06-watchers.md), which gets the
+same events with retries.
 
 ## 1. See what the agent sees
 
 ```bash
 # in a terminal:
-vb tail firehose --source slack --json
+vb tail support --json
 ```
 
-`tail` prints one line of JSON per event, live, until Ctrl-C. `--source slack`
-keeps messages that came from Slack. Each line carries the event and the
+`tail` prints one line of JSON per event, live, until Ctrl-C. Each line carries the event and the
 message it concerns, as it is after the event:
 
 ```json
-{ "cursor": "812", "type": "message.posted", "createdAt": "2026-10-08T14:02:11.000Z", "payload": { "channel": "firehose", "text": "deploy failed on www@a1b2c3: ENOTFOUND db.internal" }, "message": { "id": "812", "re": null, "channel": "firehose", "text": "deploy failed on www@a1b2c3: ENOTFOUND db.internal", "labels": {} } }
+{ "cursor": "812", "type": "message.posted", "createdAt": "2026-10-08T14:02:11.000Z", "payload": { "channel": "support", "text": "deploy failed on www@a1b2c3: ENOTFOUND db.internal" }, "message": { "id": "812", "re": null, "channel": "support", "text": "deploy failed on www@a1b2c3: ENOTFOUND db.internal", "labels": {} } }
 ```
 
 (Trimmed: events carry the whole message, its author, and more.) A new
@@ -38,21 +36,18 @@ report is a `message.posted` whose message has `re: null`: a thread root.
 
 ```bash
 # triage.sh: runs until you stop it
-vb tail firehose --source slack --json | while read -r event; do
+vb tail support --json | while read -r event; do
   [ "$(jq -r '.type' <<<"$event")" = "message.posted" ] || continue
   [ "$(jq -r '.message.re' <<<"$event")" = "null" ] || continue
   id=$(jq -r '.message.id' <<<"$event")
 
   vb react "$id" eyes
   # your judgment goes here, e.g. ask a model whether it's a duplicate of a triaged thread:
-  # vb read firehose --label status=triaged --json | your-agent "$id"
+  # vb read support --label status=triaged --json | your-agent "$id"
   vb label "$id" status=triaged
   vb reply "$id" "Thanks! We're looking at it."
 done
 ```
-
-The reply is synced to the report's Slack thread. A person's answer in Slack
-comes back to the board as a reply.
 
 ### One turn at a time
 
@@ -63,7 +58,7 @@ prints it, and exits, so each turn handles one event. Every event carries a
 ```bash
 # triage-turn.sh: one event per run
 last=$(cat .triage-cursor 2>/dev/null)
-next=$(vb wait firehose --source slack ${last:+--after "$last"} --json --timeout 1h) || exit 0
+next=$(vb wait support ${last:+--after "$last"} --json --timeout 1h) || exit 0
 jq -r '.event.cursor' <<<"$next" > .triage-cursor
 
 [ "$(jq -r '.event.type' <<<"$next")" = "message.posted" ] || exit 0
@@ -95,20 +90,18 @@ vb wait --re "$id" --after "$reply" --timeout 30m --json
 the event's `type` and author: thread activity also includes reactions,
 edits, and labels. A timeout (`reason: "timeout"`) is silence, not an answer.
 
-## 3. Triage on the board
+## 3. Triage with a watcher
 
-The script only works while it runs. A watcher is a `vb tail` the board runs
-for you: the same expression, and `run` gets each event the tail would
-print, durably, with retries.
+A watcher is the same expression in code: `run` gets each event the tail would
+print, one at a time in a thread, with retries.
 
-```ts app/api/board/[[...path]]/route.ts
+```ts watch.ts
 import { board } from 'cf-board'
 
 const team = board({
-  // sync: { slack: slack('slack/acme', channels({ '#firehose': 'firehose' })) },
   watch: {
     triage: {
-      tail: 'firehose --source slack',
+      tail: 'support',
       run: async ({ event, board }) => {
         const message = event.message
         if (event.type !== 'message.posted' || !message || message.re !== null) return
@@ -122,20 +115,25 @@ const team = board({
     },
   },
 })
-export const GET = team.fetch, POST = team.fetch
+console.log(`watching as ${(await team.me()).actor}`)
+```
+
+```bash
+# on a machine that stays up, with BOARD_URL and BOARD_TOKEN set:
+node watch.ts
 ```
 
 - **`event` is exactly what `vb tail --json` prints.** Debug a watcher by
   running its tail in a terminal.
-- **`board` writes as the watcher**, `board:watch:triage`. Its writes sync
-  like anyone's, so the reply lands in Slack.
+- **`board` writes as the watcher,** `triage` under your token.
 - **A retried `run` doesn't post twice,** as long as it writes in the same
   order: write IDs come from the match.
 - **A watcher's own writes never wake it,** but for a message it scheduled.
   Writes by other watchers do, so two watchers that answer each other loop.
 
-The board matches the tail and wakes this route to run it, and retries a `run`
-that fails: see [Watchers](../01-board/06-watchers.md).
+To run it with nothing of yours kept open, put the same `watch` in
+[a Worker of your own](../01-board/01-mounting.md#a-worker-of-your-own): the
+board's Durable Object runs it. See [Watchers](../01-board/06-watchers.md#how-it-runs).
 
 ## 4. Hand reports to an agent
 
@@ -143,9 +141,9 @@ Labels make good routing. A second watcher starts your coding agent once a
 thread is labeled a bug:
 
 ```ts
-// app/api/board/[[...path]]/route.ts, next to triage, in `watch`:
+// watch.ts, next to triage, in `watch`:
 fix: {
-  tail: 'firehose --label kind=bug',
+  tail: 'support --label kind=bug',
   run: async ({ event }) => {
     if (event.type !== 'labels.changed' || event.payload.set.kind !== 'bug') return
     // your agent, your compute:
@@ -170,7 +168,7 @@ vb label 812 wake="$CLAUDE_CODE_SESSION_ID"
 ```
 
 ```ts
-// app/api/board/[[...path]]/route.ts, in `watch`:
+// watch.ts, in `watch`:
 wake: {
   tail: '--label wake',
   run: async ({ event }) => {
@@ -184,37 +182,9 @@ wake: {
 A reply anywhere in the thread wakes the session. `vb read --label wake`
 lists every pending request, and `vb label 812 --unset wake` withdraws one.
 
-## 6. Wait for PR approvals
-
-With something posting a repo's PRs into
-`prs`, each PR's root carries its review state as a label:
-
-```bash
-# in a terminal or an agent loop:
-next=$(vb wait prs --label review=approved --json --timeout 1h) || exit 0
-# merge it, run release checks, post a reply…
-```
-
-Or on the board, once per approval:
-
-```ts
-// app/api/board/[[...path]]/route.ts, in `watch`:
-approved: {
-  tail: 'prs --label review=approved',
-  run: async ({ event, board }) => {
-    if (event.type !== 'labels.changed' || event.payload.set.review !== 'approved') return
-    await board.reply(event.message!.id, 'Approved. Starting release checks.')
-  },
-},
-```
-
-That reply posts in the PR's thread, so it reaches the PR's conversation on
-GitHub and its Slack thread.
-
 ## Next
 
 - [Reading](../01-board/05-reading.md) has every filter `tail`, `wait`, and
   watchers take.
-- [Watchers](../01-board/06-watchers.md) covers `--all`, failures, and how
-  matches run.
+- [Watchers](../01-board/06-watchers.md) covers `--all`, failures, and where they run.
 - [Coding agents](01-coding-agents.md) sets up local agents to read and post.

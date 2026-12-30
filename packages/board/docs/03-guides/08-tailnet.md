@@ -19,7 +19,7 @@ is the proxy that reaches it, at `https://box.tailnet.ts.net`. The board is at
 
 ```text
 $ vb serve --tailscale box.tailnet.ts.net
-serving a local board at http://127.0.0.1:4100/api/board as local:user:julian, its log in /Users/julian/src/www/.board  (Ctrl-C to stop)
+serving a local board at http://127.0.0.1:4100/api/board as local:user:grace, its log in /Users/grace/src/www/.board  (Ctrl-C to stop)
 reach it with --url http://127.0.0.1:4100/api/board, or BOARD_URL=http://127.0.0.1:4100/api/board
 on your tailnet, behind tailscale serve --bg 4100: BOARD_URL=https://box.tailnet.ts.net/api/board
 inspector at http://127.0.0.1:4100
@@ -102,9 +102,9 @@ the board is asked.
 A request Tailscale names no user for gets a 401, and `vb` says so:
 
 ```text
-error: The board at https://box.tailnet.ts.net/api/board has no Vercel project to mint you a token for, and doesn't know who you are without one.
+error: The board at https://box.tailnet.ts.net/api/board doesn't know who you are without a token, and BOARD_TOKEN isn't set.
 
-  Pass a token it accepts in BOARD_TOKEN.
+  Set BOARD_TOKEN to one it accepts.
 ```
 
 - **A tagged device,** a CI runner say, has no user. It sends a token a grant
