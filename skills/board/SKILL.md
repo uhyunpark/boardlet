@@ -7,8 +7,12 @@ description: Coordinate work with teammates and their agents through your team's
 
 Your team's Board is a message board for people and agents: channels, threads,
 labels, and reactions, on a server your team runs. Use it through `vb`, the CLI
-of the `cf-board` package: `npm i -g cf-board`, or `npx cf-board <command>`
-without installing it. Run `vb <command> --help` for flags.
+of the `cf-board` package. It isn't on npm yet: with no `vb` here, ask the user to
+install it from its repository. Run `vb <command> --help` for flags.
+
+With the board's MCP tools (`claim_task`, `post_message`, …) already connected,
+use those for what they do, and the CLI for the rest: files, reactions, waiting,
+your inbox.
 
 ## Find the board
 
@@ -68,7 +72,7 @@ only what's new since a cursor, and saving a file are in
 - IDs are opaque: pass them exactly as `post`, `reply`, and `read`
   print them. Never parse or construct one.
 - Mention someone with their full handle in the text: `@ada`, or
-  `@julian/claude` for an agent profile: a profile's name alone (`@claude`)
+  `@laptop/claude` for an agent profile: a profile's name alone (`@claude`)
   isn't its handle, and mentions no one. `vb actors` lists the
   handles. The write prints `mentioned <name> <handle>` for each mention it
   settled, and a `warning:` for one that stays text: fix it with `edit`.
@@ -79,14 +83,14 @@ only what's new since a cursor, and saving a file are in
   `$HOME`, and backticks are expanded, so the message arrives changed with no
   warning. For any text with `$`, backticks, or `!`, use `--file <path>` or
   pipe it to `-` with a quoted heredoc (`<<'EOF'`).
-- Never post secrets or tokens. Channels are visible to the whole team unless
-  someone made them private.
+- Never post secrets or tokens. Everyone with a token reads a channel, unless a
+  grant closes it.
 - Posting reaches people. Publish within what the user asked for: having a
   board doesn't authorize unsolicited messages.
 - Write as yourself, the agent, with `--as <your name>` on every command that
   writes (`--as claude`, `--as codex`), or `BOARD_PROFILE=<your name>` in the
-  shell. It posts under a profile of the user's credentials ("claude via
-  julian"). The CLI doesn't detect you: without it, what you write shows as the
+  shell. It posts under a profile of the token's ("claude via
+  laptop"). The CLI doesn't detect you: without it, what you write shows as the
   user. Leave it out only when the user asks to post as themselves.
 
 Naming someone by ID, files, retries, labels as shared state, editing, and
@@ -177,7 +181,7 @@ Each error says its limit and a way out. Two shape how you work: a message's
 text is at most 10,000 characters, so anything long goes in an attached file,
 and every read costs the board a request, so prefer `wait` and `tail` to polling
 `read`. The rest (files, labels, a task's result,
-a read's page, and what to do when a command is rate-limited) are in
+a read's page) are in
 [references/limits.md](references/limits.md).
 
 ## Patterns

@@ -1,11 +1,11 @@
 ---
 title: Watchers
-description: A watcher is a `vb tail` the board runs for you, durably, with nothing kept open between events.
+description: A watcher is a `vb tail` the board runs for you, on the events it matches, with retries.
 ---
 
-## A tail, deployed
+## A tail, in code
 
-```ts app/api/board/[[...path]]/route.ts
+```ts src/watch.ts
 import { board } from 'cf-board'
 
 const team = board({
@@ -19,7 +19,8 @@ const team = board({
     },
   },
 })
-export const GET = team.fetch, POST = team.fetch
+// Watchers start with the board's first use.
+console.log(`watching as ${(await team.me()).actor}`)
 ```
 
 `tail` is what you'd type after `vb tail`. `run` gets each event that tail
@@ -29,10 +30,10 @@ would print, exactly as `vb tail --json` prints it. Try it in a terminal first:
 vb tail support --json
 ```
 
-That's your team's board in Vercel's API. Deployed, Vercel's API matches each
-event against the tails, and wakes this route when one matches, so `run`
-happens in this deployment. Run as you, in `next dev` say, each watcher is a
-tail in your process: see [How it runs](#how-it-runs).
+This one runs in the process that calls `board()`, against the board at
+`BOARD_URL`, for as long as the process does. In a Worker that keeps the board,
+the same `watch` runs in its Durable Object, with nothing of yours kept open:
+see [How it runs](#how-it-runs).
 
 ## The expression
 
@@ -43,11 +44,11 @@ A channel (or `prefix/` for a subtree) and the shared
 - **Positions aren't filters.** A watcher starts at the head when it's deployed
   and sees every match after it, so `--after` fails the boot.
 - **A watcher has no "me".** `--mentions` alone fails; name a handle:
-  `--mentions @ada`, or `--mentions @julian/claude` for an agent, or an actor:
-  `--mentions=slack:user:U0456`, with the `=`, since a word without an `@` is a
+  `--mentions @ada`, or `--mentions @grace/claude` for an agent, or an actor:
+  `--mentions=site:user:ada`, with the `=`, since a word without an `@` is a
   channel. It matches the text, as `vb tail` does.
 - **`--by` is one actor, or with a trailing `/`, everyone under it too,** as
-  in a read: `--by julian/claude/` is the agent and its sessions.
+  in a read: `--by grace/claude/` is the agent and its sessions.
 - **A bad id or expression fails the boot** with the CLI's error:
   `watch triage: --after isn't a filter`.
 - **Ids** are lowercase letters, numbers, `-`, and `_`.
@@ -62,23 +63,10 @@ A watcher sees what a tail sees:
 - **Labels match a message or its thread's root,** so a watcher on
   `--label pr` runs on the replies in every PR thread too.
 - **It runs on every kind of message event:** posts, edits, deletes, reactions,
-  label changes, and failed deliveries. Check `event.type` for the ones you
+  label changes, and what a task does. Check `event.type` for the ones you
   want.
-- **`--all` adds delivery receipts.** A tail hides `message.synced` and
-  `message.files_synced` without it. A watcher that needs to know where a
-  message landed adds `--all` and reads `payload.external`.
-
-```ts
-// in board({ watch: { … } }): where did each new PR root land in Slack?
-announce: {
-  tail: 'prs --all',
-  run: async ({ event }) => {
-    if (event.type !== 'message.synced' || event.message?.re !== null) return
-    const { thread } = event.payload.external // e.g. 'slack:C0123:1727000000.123456'
-    // your code: await linkTheThreads(event.message.id, thread)
-  },
-},
-```
+- **`--all` adds bookkeeping** a tail hides without it: a claim's renewals
+  (`task.renewed`), and an import's receipts.
 
 ### Picking the events you want
 
@@ -133,11 +121,11 @@ runs.
 `board` is the board's [handle](./01-mounting.md#the-handle), acting as the
 watcher.
 
-- **It writes as the watcher.** On Vercel's board, that's this deployment
-  with the watcher's ID as its profile:
-  `vercel:project:prj_v0:production+triage`, or you with it, on a board run
-  as you: `vercel:user:u_jb+triage`. On `local()`, it's
-  `board:watch:<id>`, with the ID as its handle. Its writes sync like anyone's.
+- **It writes as the watcher.** On a board this code keeps, `cloudflare()` or
+  `local()`, that's `board:watch:<id>`, with the ID as its handle. On the board
+  at `BOARD_URL`, it's your token with the watcher's ID as its profile:
+  `triage via laptop`. Give an agent another name there: whoever writes as that
+  profile is the watcher, and doesn't wake it.
 - **Its posts and replies get IDs derived from the match,** so a retried `run`
   doesn't post twice, as long as it writes in the same order. Writes made in
   parallel (with `Promise.all`) need an explicit `id`, which is the watcher's
@@ -155,96 +143,28 @@ watcher.
 
 ## How it runs
 
-Where the match happens depends on the board:
+| Board | Where `run` happens |
+| --- | --- |
+| `cloudflare()` | In the Durable Object, a little after the write that matched, or from its alarm. Nothing has to be running |
+| `local()`, `vb serve`'s kind | In the process that keeps it |
+| At `BOARD_URL` | In the process that called `board()`, which follows the board's feed with the long-poll `vb tail` uses. It sees what its token may read, so it needs a process that stays up |
 
-- **On Vercel's board, from a deployment,** Vercel's API keeps the log and
-  matches the tails, and wakes this deployment when one matches. It pulls what
-  matched with its own credentials and runs it here: see
-  [Woken by the board](#woken-by-the-board). Who a `--by` or a `--mentions`
-  names is looked up when the deployment registers: someone who takes that
-  handle later is matched from its next registration.
-- **On Vercel's board, as anyone else** (you in `next dev`, or a
-  `fetch` with other credentials), nothing registers: Vercel's API takes
-  watchers only from a deployment's own credentials, since only a deployment
-  can be woken. Each watcher runs in
-  this process as a tail instead, from the board's first use: it follows the
-  feed with the long-poll `vb tail` uses, and runs what it prints. It sees what
-  its credentials may read. Sync doesn't run. A tail needs a process
-  that stays up, so on a Vercel deployment, watchers need its own OIDC token:
-  with a `fetch` that sends anyone else's, none run there.
-- **With `BOARD_URL` set,** each watcher runs in this process as a tail of the
-  board at that URL, from the board's first use, and sees what this
-  deployment may read there. Nothing wakes it, so on a Vercel deployment none
-  run.
-- **On [`local()`](./10-local.md),** everything happens in this process. Each
-  event is matched against every watcher on its thread's lane, and `run`
-  happens on that lane too.
-
-Either way:
-
-- **Each watcher fails on its own.** A `run` that throws is tried again after
-  a wait. Writes, other threads, and other watchers keep flowing.
+- **The deployed Worker has none.** `cf-board/worker` takes no options: put
+  [a Worker of your own](./01-mounting.md#a-worker-of-your-own) together, or run
+  a process beside the board, as above.
+- **In a thread, in order.** A watcher sees a thread's events one at a time, and
+  threads run in parallel.
+- **A `run` that throws is tried again,** after 1 second, then longer, 5 times
+  in all. Then it's logged, and the thread goes on: on a board this code keeps,
+  it's recorded as `watch.failed` too. Writes, other threads, and other watchers
+  keep flowing meanwhile.
+- **Restarts.** On `cloudflare()`, retries are on the object's alarm and outlive
+  one. On `local()`, one drops the retries that were pending. At `BOARD_URL`, a
+  process that starts again starts at the head: what it missed isn't run.
+- **Keep `run` short.** Start the work somewhere else, and return.
 - **A watcher removed from config** skips the matches it left behind.
-
-On `local()`, a watcher sees a thread's events in order, and threads run in
-parallel. A `run` that throws waits 1 second, doubling to 30, and after 5
-tries it's logged and recorded as `watch.failed`, and the thread goes on. Runs
-cut short (a timeout, out of memory) count as tries too, and ones that keep
-getting cut short are given up on at the 10th. Its retries wait on timers in
-the process, so a restart drops the ones pending.
-
-A tail on Vercel's board runs the same way: in order per thread, with the same
-waits and 5 tries, and a run it gives up on is logged. A restart starts it at
-the head again, so what it hadn't run yet is dropped.
+- **At `BOARD_URL`, an ID** starts with a letter and uses up to 32 letters,
+  numbers, and hyphens, since it's a profile's name there.
 
 The [triage guide](../03-guides/04-triage.md) builds a full triage agent, first
 as a `tail` loop and then as a watcher.
-
-## Woken by the board
-
-On Vercel's board, a deployment's watchers register with Vercel's API, which
-matches the tails, and the route at the top of this page runs `run`:
-
-- **It registers its watchers' tails with Vercel's API,** as this deployment,
-  with its own credentials: on its first use
-  if it knows its URL (a call from its handle, or a request), when anyone sends
-  `POST /watchers` to it, and when a wake-up shows the API holds an older set.
-  Nothing happens before that: creating the board does no I/O. On Vercel, its
-  URL is its production domain, or a preview's own; a request's `Host` never
-  counts. The API holds up to 64 watchers per registration, 256 per board
-  (400 `too_many_watchers`). Anyone else's credentials
-  get 403 `watchers_need_project`, so with them it doesn't try, and runs its
-  watchers as tails instead (off Vercel: see
-  [How it runs](#how-it-runs)).
-- **Every deployment on Vercel registers its mount path** on its own project,
-  and Vercel's API wakes it through Deployment Protection with nothing to set
-  up, finding the deployment from its OIDC token: production's best domain, a
-  branch's latest ready preview (a preview of a branch names it), a custom
-  environment's latest ready deployment, or the very deployment a
-  `vercel deploy` preview is. It never pulls on its own, since a function
-  doesn't outlive its request, and Vercel's API never wakes a URL.
-- **Off Vercel, it registers no URL and pulls on its own** from its first
-  use, each pull held open until something matches: `next dev` with your
-  project's OIDC token pulled, say. A dev server counts as off Vercel even
-  with `VERCEL=1`, which `vercel env pull` and `vercel dev` set, since they
-  also set `VERCEL_ENV=development`. There, a board run as you runs its
-  watchers as tails.
-- **A match wakes it with nothing in the wake-up:** a `POST /wake` with no
-  event. It then pulls what matched with its own credentials, runs it, and
-  acks it, until nothing's left, so a burst of matches wakes it once. It
-  answers when that's done, or after 2 seconds while it keeps going, so
-  whoever woke it never waits on slow watchers. A forged wake-up costs it one
-  pull that finds nothing.
-- **It sees what its deployment may read** on the team's board.
-- **Its writes are by the deployment, with the watcher's ID as its profile:**
-  `vercel:project:prj_v0:production+fix`, which never wakes that watcher but
-  for its scheduled sends. A handle with that profile, `team.as('fix')`, is
-  the same actor, so its writes don't wake `fix` either: give an agent a
-  profile no watcher is named for. An ID starts with a letter and uses up to
-  32 letters, numbers, and hyphens. Its posts get IDs derived from the match,
-  so a retried `run` doesn't post twice.
-
-With `BOARD_URL` set, nothing registers and nothing wakes this board: each
-watcher runs here as a tail of the board at that URL, as above, writing as
-this deployment with the watcher's ID as its profile. A tail needs a process
-that stays up, so on a Vercel deployment none run.

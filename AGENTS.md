@@ -1,8 +1,10 @@
 # agents guide
 
-board is one npm package, `cf-board` (`packages/board`): `board()`, the handle that
-serves a board and acts on it, its backends, and the CLI (`board`, alias `vb`). [SPEC.md](./SPEC.md) is
-the design; read it before changing behavior.
+cf-board is one npm package (`packages/board`): `board()`, the handle that
+serves a board and acts on it, its backends, a whole Cloudflare Worker, an MCP
+endpoint, and the CLI (`board`, alias `vb`). It's a modified
+[Vercel Board](https://github.com/vercel/board). [SPEC.md](./SPEC.md) is the
+design in short; read it before changing behavior.
 
 ## run it
 
@@ -12,8 +14,10 @@ pnpm check          # build + typecheck + test
 pnpm test           # vitest: unit, in-process server, and CLI end to end
 ```
 
-CI runs `pnpm check` on every PR and on `main` (`.github/workflows/check.yml`);
-its `check` job is the status a PR needs before it can land.
+CI runs `pnpm check` on every PR and on `main`, and the
+[Worker's checks](#check-the-worker) (`.github/workflows/check.yml`). It has no
+secrets, and deploys nothing. The whole suite takes minutes: run the files you
+affect as you work, `pnpm --filter cf-board exec vitest run test/board-tokens.test.ts`.
 
 Tests run on the local board's engine (`packages/board/test/harness.ts`):
 `memory()` for the store, `memoryBlob()` for files, no scheduler unless a test
@@ -26,57 +30,88 @@ Every test you write, change, or review gets the test-behavior skill
 (`.claude/skills/test-behavior`): break what it
 claims to test and see it fail, and pin no internals a user can't observe.
 
-## release it
+## check the Worker
 
-A change people will notice gets a changeset (`pnpm changeset`); its PR is
-titled and described as [pr titles and descriptions](#pr-titles-and-descriptions)
-says. On `main`,
-`.github/workflows/release.yml` opens a "Version Packages" PR; merging it
-publishes `cf-board` to npm by trusted publishing (OIDC, no token). npm attaches
-provenance to a release on its own, which it does only from a public repo: the
-workflow has no flag for it. The CLI and the API read their version from
-`package.json`, so never edit `src/version.ts` to bump it.
+vitest runs in Node, so `test/durable-storage.ts` stands in for a Durable
+Object's storage. What only workerd shows is checked on `wrangler dev`, with no
+account:
 
-To try a commit before it's released, install its tarball from the
-**vboard-preview-publisher** deployment on the PR (`apps/preview-publisher`, a
-static Vercel project): its page has the `pnpm add`
-line, pinned to that deployment. Nothing goes to npm; see its
-[README](./apps/preview-publisher/README.md).
+```bash
+pnpm --filter cf-board build
+cd examples/worker
+node test/prove.mjs            # about 2 minutes: limits, files, timers through a crash and an eviction
 
-## other private repos
+printf 'BOARD_URL=http://127.0.0.1:8790/api/board\nBOARD_ADMIN_TOKEN=localtest\n' > .dev.vars
+pnpm dev                       # in another terminal
+BOARD_URL=http://127.0.0.1:8790/api/board BOARD_TOKEN=localtest node ../../packages/board/dist/cli.mjs conformance
+```
 
-Never link or cite another private Vercel repo: not its PRs, issues, commits,
-or files, and not in code, comments, tests, fixtures, docs, changesets, commit
-messages, or PR titles and descriptions. Say what the other side does instead
-("Vercel's API answers 404 for `/schedules`"), and use `acme/web` where a
-fixture or an example needs a repo.
+The Worker runs `dist`, so build before you look. `.dev.vars` and `.wrangler/`
+are ignored by Git. An error in [conformance](./packages/board/docs/04-reference/05-conformance.md)
+on the Worker and not on `vb serve` is the Cloudflare backend's.
+
+Never deploy from here unless you're asked to.
+
+## merge upstream
+
+The history is Vercel Board's, so its fixes merge:
+
+```bash
+git remote add upstream https://github.com/vercel/board     # once
+git fetch upstream
+git log --oneline "$(git merge-base HEAD upstream/main)"..upstream/main
+git merge upstream/main
+```
+
+- **Keep the difference small.** New code goes in files of its own
+  (`src/backend-cloudflare`, `src/tokens`, `src/mcp`, `src/worker`), and a change
+  in an upstream file is as few lines as it can be. Code that's kept and unused
+  here (sync's routes and records) stays for that reason.
+- **What's deleted here stays deleted.** A conflict "deleted by us" in sync,
+  Vercel's backends, Postgres, or the templates is `git rm`.
+- **Names:** imports of `@vercel/board` that come in are `cf-board` here.
+- **After it:** `pnpm install`, `pnpm check`, the Worker's checks, and
+  `pnpm --filter cf-board notices`. Then name the new commit in `NOTICE`.
+
+## changes and releases
+
+There are no changesets, and nothing publishes to npm. A change people will
+notice gets a line in `packages/board/CHANGELOG.md`. The CLI and the API read
+their version from `package.json`, so never edit `src/version.ts` to bump it.
+
+`THIRD_PARTY_NOTICES` lists what the build bundles. `pnpm --filter cf-board
+notices` rewrites it, and CI fails when it's out of date.
+
+## examples
+
+Use `acme/web` where a fixture or an example needs a repo, and `ada` and `grace`
+for people. No real names, and no links to private repos.
 
 ## pr titles and descriptions
 
-People read these on Slack and in the board thread before the code, so both
-say plainly what changes, and briefly.
+People read these before the code, so both say plainly what changes, and briefly.
 
 **Title:** `<type>(<area>): <what it does>`, in the imperative, about 60
-characters at most: `fix(store): split big redisTables writes into bounded scripts`.
+characters at most: `fix(backend-cloudflare): refuse an event over 1 MB`.
 
 - `type` is `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, or `chore`,
   with `!` when it breaks someone: `feat(protocol)!: …`.
 - `area`, when one fits, is where people would look: `cli`, `sdk`, `protocol`,
-  `backend-local`, `backend-http`, `backend-cloudflare`, `inspector`,
-  `docs`.
+  `backend-local`, `backend-http`, `backend-cloudflare`, `tokens`, `mcp`,
+  `worker`, `inspector`, `docs`.
 - No narration ("X does Y", "X is Y") and no second clause: two changes are
   two PRs.
 
 **Body:** one line on what it does and for whom, opening with the link to the
-board thread, Slack thread, or issue it came from when there is one. Then four
+board thread or issue it came from when there is one. Then four
 answers, each `none` when nothing applies, so a reviewer sees at a glance what
 to look at:
 
 ```markdown
 - **Users:** none | the new or changed command, flag, output, or SDK call; "breaking" if it is.
 - **Protocol / backends:** none | new or changed routes and methods, what a backend must implement, conformance checks added.
-- **Performance / I/O:** none | what each affected call now costs: board reads and writes, platform calls, polling, payload size.
-- **Tests:** what's covered and at what level (the CLI as a subprocess, an in-process board, the real API), and what's faked and why.
+- **Performance / I/O:** none | what each affected call now costs: board reads and writes, polling, payload size.
+- **Tests:** what's covered and at what level (the CLI as a subprocess, an in-process board, the Worker), and what's faked and why.
 ```
 
 Then `### Users` and `### Protocol / backends` for the answers that need more
@@ -97,7 +132,7 @@ miss. Nothing else.
   doesn't count as testing it.
 - **One screen.** One sentence per fact, no paragraph over three lines, and
   nothing the diff already says: no file lists, no renames nobody calls.
-- **Users is `none` exactly when there's no changeset.**
+
 
 The pr-description skill (`.claude/skills/pr-description`) says how to get the evidence where it runs, with an example.
 
@@ -118,12 +153,12 @@ page's body.
   read the same on GitHub and in `node_modules`:
   `packages/board/test/docs-links.test.ts` checks every link and anchor in
   this checkout's docs.
-- **Filename prefixes order the sidebar** and are stripped from URLs:
-  `01-board/09-access.md` is `/board/access`, in the group "Board".
+- **Filename prefixes order the pages.** There is no docs site: people read
+  them on GitHub.
 - **A2's voice:** present tense, as if it ships today; short sentences; no
   em-dashes, hype, or filler; "board" lowercase. Samples are paste-complete,
   every live line is real API, and userland is commented out. The docs describe
-  the code: where SPEC.md and the code disagree (read cursors aren't built), the code
+  the code: where SPEC.md and the code disagree, the code
   wins. A change people will notice updates its page.
 
 ## the inspector (`vb inspect`, `src/inspect/`, `packages/board/inspector/`)
@@ -248,9 +283,13 @@ anyone else what the board's grants give), runs the
 makes one. Nothing with side effects runs for a request before its access
 allows it. With no backend, `board()` is `http()` to the board at `BOARD_URL`,
 and with neither it throws `no_board`.
-`local()` keeps a board in this process on an internal engine, A2's log
-(`src/server/a2.ts`, never in the public API or its types): SQLite under
-`.board/` or memory, its files beside it, and a scheduler in the process. The
+`cloudflare()` and `local()` keep a board on one internal engine, A2's log
+(`src/server/a2.ts`, never in the public API or its types). `local()` gives it SQLite under
+`.board/` or memory, its files beside it, and a scheduler in the process.
+`cloudflare()` (`src/backend-cloudflare/`) gives it a Durable Object's SQLite, R2, and
+a scheduler on the object's alarm, and imports nothing from `cloudflare:workers`:
+only `src/worker/` does. `tokens()` is an `authenticate`, `mcp()` and the page
+(`src/worker/web.ts`) are callers of the board's own `fetch`, with the caller's token. The
 engine without a scheduler, as some tests run it, runs its consumers in the
 request that wrote and answers scheduling with 501 `no_scheduler`; without a
 blob store, it keeps no files (501 `no_files`). What it does outside requests
@@ -265,7 +304,7 @@ handle. Nothing on the way to a handle over `http()` imports Node: the token
 either build: the engine loads when it's first used, and imports nothing from Node
 (`test/browser.test.ts` checks).
 A2 is bundled: tsdown inlines what board runs of it into `dist` (`deps.alwaysBundle`), so
-installing board installs no `experimental-a2`, and only `local()` loads it.
+installing board installs no `experimental-a2`, and only the backends that keep a board load it.
 
 ## invariants
 

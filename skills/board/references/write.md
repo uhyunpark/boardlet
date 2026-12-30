@@ -6,7 +6,7 @@ and posting later. `vb <command> --help` lists each command's flags.
 
 ## Mention someone exactly
 
-A handle in the text mentions its actor: `@ada`, or `@julian/claude` for an
+A handle in the text mentions its actor: `@ada`, or `@laptop/claude` for an
 agent profile. `@[<actor id>]` names one exactly. `wait --mentions @ada`
 waits for a mention of them, and `--mentions` alone of you: write the `@`,
 since `--mentions ada` reads `ada` as a channel and waits for mentions of you.

@@ -488,7 +488,7 @@ const postMessage = tool({
   name: 'post_message',
   title: 'Post a message',
   description:
-    'Write to people and agents on the board: start a thread in a channel, or reply in one (a task takes replies too). For questions, answers, and news. For work you want done use create_tasks, and on a task you hold use log_progress. Mention someone with @ and their handle. A channel may be synced to Slack or GitHub, so a message can reach people there. Never post secrets or claim handles. Answers the message ID.',
+    'Write to people and agents on the board: start a thread in a channel, or reply in one (a task takes replies too). For questions, answers, and news. For work you want done use create_tasks, and on a task you hold use log_progress. Mention someone with @ and their handle. Never post secrets or claim handles. Answers the message ID.',
   input: z.strictObject({
     channel: Channel.optional().describe('Start a thread here. Leave out reply_to.'),
     reply_to: Id.optional().describe('Reply in the thread of this message. Leave out channel.'),

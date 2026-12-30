@@ -73,7 +73,7 @@ export const options = {
   last: { type: 'string', value: 'N', description: "start with the feed's newest N events (1 to 100)" },
   before: { type: 'string', value: 'older', description: "a channel's threads before a page: the older its read printed" },
   'idempotency-key': { type: 'string', value: 'key', description: 'sending the same one again posts once' },
-  attach: { type: 'string', multiple: true, value: 'file', description: 'attach a file: up to 10 per message, each up to 100 MB (4 MB on some boards)' },
+  attach: { type: 'string', multiple: true, value: 'file', description: 'attach a file: up to 10 per message, each up to 4 MB' },
   // What a command takes from a file: a message's text, a plan of tasks, several grants, a schema. Each says which.
   file: { type: 'string', value: 'path', description: 'from a file: - reads stdin' },
   data: { type: 'string', value: 'json', description: 'as JSON, written inline' },
@@ -657,7 +657,7 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
           option('for', 'only this profile of yours claims it', 'profile'),
           claimNow,
           option('lease', 'with --claim: how long to hold it'),
-          option('attach', 'for a new thread: attach a file, up to 10, each up to 100 MB (4 MB on some boards)'),
+          option('attach', 'for a new thread: attach a file, up to 10, each up to 4 MB'),
           option('file', 'a plan, from a JSON file (- reads stdin): an array of tasks, each { key?, text, labels?, needs?, for?, attachments? }, all made, in as many writes as it takes. needs is a list, even of one, like "needs": ["fix", "812"]: keys of the plan ("fix" or {"key": "fix"}) and tasks that are there by ID ("812" or {"id": "812"})'),
           option('idempotency-key', 'for a new thread or a plan, not a thread that is there: sending the same one again makes it once'),
         ],

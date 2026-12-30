@@ -6,7 +6,7 @@ const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 // `inspect`'s page: one prebuilt file, React included, so installing the
 // package installs no UI dependencies.
-const page = {
+export const page = {
   config: false,
   cwd: here('.'),
   entry: { app: 'src/inspect/main.tsx' },

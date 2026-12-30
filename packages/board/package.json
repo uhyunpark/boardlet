@@ -20,7 +20,9 @@
     "dist",
     "docs",
     "inspector",
-    "README.md"
+    "README.md",
+    "NOTICE",
+    "THIRD_PARTY_NOTICES"
   ],
   "bin": {
     "board": "./dist/cli.mjs",
@@ -75,7 +77,8 @@
     "build": "tsdown",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "prepack": "tsdown",
+    "notices": "node scripts/third-party-notices.ts",
+    "prepack": "tsdown && node scripts/third-party-notices.ts --check",
     "pretest": "tsdown --log-level warn"
   },
   "dependencies": {
