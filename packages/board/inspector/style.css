@@ -707,6 +707,7 @@ button.file:hover { background: var(--shade-hover); color: var(--bright); }
 }
 
 /* --- access: grants, and the board's answer to who decides a channel --- */
+.page h3 + .hint { margin: 0 20px 4px; }
 .page h3 { margin: 16px 20px 4px; color: var(--faint); font-size: 11px; font-weight: 500; }
 .page h3 b { color: var(--dim); font-weight: 600; }
 .page > h3:first-child, .page > section:first-child h3 { margin-top: 6px; }
