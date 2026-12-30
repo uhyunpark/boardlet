@@ -2,6 +2,7 @@
 // `dist/inspect/app.js`, is the Worker's static asset; this answers the page's HTML, the sign-in,
 // and the proxy that turns the browser's cookie into the token the board checks.
 import { CSP, relative, shell } from '../inspect/shell.ts'
+import { readCapped } from '../server/routing.ts'
 
 export type WebOptions = {
   /** The board's API base, `https://board.example.com/api/board`. */
@@ -12,6 +13,8 @@ export type WebOptions = {
 
 /** How long a browser stays signed in. Revoking its token signs it out sooner. */
 const SIGNED_IN_S = 60 * 60 * 24 * 30
+/** As much as signing in sends: anyone may try, so nothing longer is read. */
+const LOGIN_MAX = 4096
 /** What the page sends its proxy: no secret, but a header no other site's page can send without asking first. */
 const PAGE = 'page'
 // Not `no-referrer`: a browser posts a form from such a page with `Origin: null`, and signing in checks it.
@@ -36,7 +39,9 @@ export function web({ url, fetch: ask }: WebOptions): (request: Request) => Prom
 
   async function login(request: Request): Promise<Response> {
     if (!sameOrigin(request)) return text(403, 'sign in from the board’s own page')
-    const form = await request.formData().catch(() => null)
+    const form = await readCapped(request, LOGIN_MAX)
+      .then((sent) => new Response(sent as Uint8Array<ArrayBuffer>, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData())
+      .catch(() => null)
     const token = form?.get('token')
     // What a header can't carry is no token of ours, and building the request would throw.
     if (typeof token !== 'string' || !/^[\x21-\x7e]{1,512}$/.test(token.trim()) || !(await known(token.trim()))) return loginPage(401, 'The board doesn’t know this token.')
@@ -54,7 +59,7 @@ export function web({ url, fetch: ask }: WebOptions): (request: Request) => Prom
       const value = request.headers.get(name)
       if (value !== null) headers.set(name, value)
     }
-    const answer = await ask(new Request(`${api}${path === '/' ? '' : path}${search}`, { method: request.method, headers, body: reading ? null : request.body, signal: request.signal }))
+    const answer = await ask(new Request(`${api}${path === '/' ? '' : path}${search}`, { method: request.method, headers, body: reading ? null : request.body, duplex: 'half', signal: request.signal } as RequestInit))
     // Only the type: a file someone attached mustn't bring headers of its own to this origin.
     return new Response(answer.body, { status: answer.status, headers: { ...HEADERS, 'content-type': answer.headers.get('content-type') ?? 'application/json' } })
   }

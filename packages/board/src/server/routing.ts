@@ -111,8 +111,11 @@ export function queryObject(url: URL): Record<string, string | string[]> {
   return out
 }
 
+/** The largest JSON body: a hundred tasks of a message's 10,000 characters, each escaped, and room beside them. */
+const JSON_BYTES_MAX = 8 * 1024 * 1024
+
 export async function readJson(request: Request): Promise<unknown> {
-  const text = await request.text()
+  const text = new TextDecoder().decode(await readCapped(request, JSON_BYTES_MAX, () => new HttpError(413, 'too_large', `a request's JSON is at most ${JSON_BYTES_MAX / 1024 / 1024} MB`)))
   if (text.trim() === '') return undefined
   try {
     return JSON.parse(text)
@@ -124,13 +127,13 @@ export async function readJson(request: Request): Promise<unknown> {
 const tooLarge = () => new HttpError(413, 'too_large', `attachments are at most ${ATTACHMENT_BYTES_MAX / 1024 / 1024} MB`)
 
 /** The body, refused as soon as it's past `max`: with or without a `content-length`, it never reads more. */
-export async function readCapped(request: Request, max: number): Promise<Uint8Array> {
-  if (Number(request.headers.get('content-length') ?? 0) > max) throw tooLarge()
+export async function readCapped(request: Request, max: number, refusal = tooLarge): Promise<Uint8Array> {
+  if (Number(request.headers.get('content-length') ?? 0) > max) throw refusal()
   const chunks: Uint8Array[] = []
   let size = 0
   for await (const chunk of request.body ?? []) {
     size += chunk.byteLength
-    if (size > max) throw tooLarge()
+    if (size > max) throw refusal()
     chunks.push(chunk)
   }
   const body = new Uint8Array(size)

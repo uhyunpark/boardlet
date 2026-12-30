@@ -36,6 +36,9 @@ const CACHE = { ttlMs: 300_000, cacheScope: 'private' }
 /** As much as a request may be: a hundred tasks at a message's 10,000 characters, escaped, and room beside them. */
 const BODY_MAX = 4 * 1024 * 1024
 
+/** What a caller may send before the board knows its token. */
+const UNKNOWN_BODY_MAX = 64 * 1024
+
 const PARSE_ERROR = -32700
 const INVALID_REQUEST = -32600
 const METHOD_NOT_FOUND = -32601
@@ -198,6 +201,9 @@ export function mcp(options: McpOptions): (request: Request) => Promise<Response
       if (request.method !== 'POST') return failed(null, new Refusal(405, 405, 'this endpoint takes POST'), { allow: 'POST' })
       if (!authorization || !/^bearer +\S/i.test(authorization)) return unauthorized(null, 'send the board a token: Authorization: Bearer <token>', false)
 
+      // A long body is held in memory whole, so only for someone the board knows.
+      const length = request.headers.get('content-length')
+      if (length === null || Number(length) > UNKNOWN_BODY_MAX) await handle(request, authorization).me()
       const message = await messageOf(request)
       const { method } = message
       if (typeof method === 'string' && message.id === undefined) return new Response(null, { status: 202 })

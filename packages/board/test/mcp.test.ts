@@ -250,7 +250,8 @@ describe('who a call acts as', () => {
     const narrowed = await post(rpc('tools/call', { name: 'post_message', arguments: { channel: 'dev', text: 'no' } }), { 'x-board-can': '*=read' })
     expect(((await narrowed.json()) as any).result.isError).toBe(true)
     const spying = mcp({ url: URL_BASE, fetch: (request) => (seen.push(request.headers), team.fetch(request)) })
-    await spying(new Request(ENDPOINT, { method: 'POST', headers: { authorization: 'Bearer token-ada', cookie: 'session=1', 'content-type': 'application/json' }, body: JSON.stringify(rpc('ping')) }))
+    const body = JSON.stringify(rpc('ping'))
+    await spying(new Request(ENDPOINT, { method: 'POST', headers: { authorization: 'Bearer token-ada', cookie: 'session=1', 'content-type': 'application/json', 'content-length': String(body.length) }, body }))
     expect(seen.map((headers) => headers.get('cookie'))).toEqual([null])
   })
 
