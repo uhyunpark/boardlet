@@ -105,13 +105,6 @@ pnpm dev
 under `.wrangler/`. `.dev.vars` takes the place of `vars` there, and Git ignores
 it.
 
-## What it costs
-
-Cloudflare's free plan includes
-[SQLite Durable Objects](https://developers.cloudflare.com/durable-objects/platform/pricing/)
-and [R2](https://developers.cloudflare.com/r2/pricing/), up to daily and monthly
-limits. What a busy board uses isn't measured.
-
 ## Limits
 
 | What | Limit |

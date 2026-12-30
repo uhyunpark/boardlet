@@ -15,11 +15,11 @@ import { grantedTo, said } from './words.ts'
 
 /** Who a grant, or a question, can be about, and what the page asks to name one. */
 const KINDS = {
-  user: { label: 'User', fields: [{ name: 'id', placeholder: 'Email, or a user ID' }] },
+  user: { label: 'User', fields: [{ name: 'id', placeholder: "User ID: an owner token's name" }] },
   project: {
     label: 'Project',
     fields: [
-      { name: 'id', placeholder: 'Project name or ID' },
+      { name: 'id', placeholder: 'Project ID, e.g. prj_laptop' },
       { name: 'environment', placeholder: 'Environment (production)' },
     ],
   },
@@ -31,7 +31,6 @@ const KINDS = {
       { name: 'branch', placeholder: 'Branch (any)' },
     ],
   },
-  app: { label: 'App', fields: [{ name: 'id', placeholder: 'App slug or client ID' }] },
 } as const
 type Kind = keyof typeof KINDS
 const isKind = (value: string | null): value is Kind => value !== null && value in KINDS
@@ -60,6 +59,7 @@ export function Access(props: { state: State; viewer: Viewer; where: Where }) {
       <h3>Explain</h3>
       <Explain state={state} where={props.where} />
       <h3>Grants</h3>
+      <p className="hint">What a token's role gives it isn't listed here.</p>
       <Unlisted listed={grants} />
       {grants.is === 'here' && grants.items.length === 0 && <p className="empty">No grants</p>}
       {grants.is === 'here' && grants.items.map((grant) => <GrantRow key={grant.id} grant={grant} state={state} revoke={viewer.manages} />)}
@@ -114,7 +114,6 @@ function whomOf(kind: Kind | 'you', fields: Record<string, string>): ExplainPrin
   if (kind === 'user') return { user: id }
   if (kind === 'project') return { project: id, ...(fields.environment ? { environment: fields.environment } : {}) }
   if (kind === 'github') return { github: id, ...(fields.workflow ? { workflow: fields.workflow } : {}), ...(fields.branch ? { branch: fields.branch } : {}) }
-  if (kind === 'app') return { app: id }
   return {}
 }
 
@@ -143,8 +142,8 @@ function Who<K extends string>(props: { kinds: readonly K[]; labels: Record<K, s
   )
 }
 
-const EXPLAIN_KINDS = ['you', 'user', 'project', 'github', 'app'] as const
-const EXPLAIN_LABELS = { you: 'You', user: 'User', project: 'Project', github: 'GitHub', app: 'App' }
+const EXPLAIN_KINDS = ['you', 'user', 'project', 'github'] as const
+const EXPLAIN_LABELS = { you: 'You', user: 'User', project: 'Project', github: 'GitHub' }
 const FIELDS = ['id', 'environment', 'workflow', 'branch']
 
 /** Asks the board which grants decide a channel, for you or a principal you name. The question lives in the URL. */
@@ -224,6 +223,7 @@ function Explained({ explanation, subject, state }: { explanation: Explanation; 
           </>
         )}
       </dl>
+      {pattern !== null && grants.length === 0 && <p className="hint">A token's role gives it, or a grant you can't list.</p>}
       {grants.map((grant) => (
         <GrantRow key={grant.id} grant={grant} state={state} revoke={false} />
       ))}
@@ -231,8 +231,8 @@ function Explained({ explanation, subject, state }: { explanation: Explanation; 
   )
 }
 
-const GRANT_KINDS = ['user', 'project', 'github', 'app', 'all-users', 'all-projects', 'all-apps', 'everyone'] as const
-const GRANT_LABELS = { user: 'User', project: 'Project', github: 'GitHub', app: 'App', 'all-users': 'Every user', 'all-projects': 'Every project', 'all-apps': 'Every app', everyone: 'Everyone' }
+const GRANT_KINDS = ['user', 'project', 'github', 'all-users', 'everyone'] as const
+const GRANT_LABELS = { user: 'User', project: 'Project', github: 'GitHub', 'all-users': 'Every user', everyone: 'Everyone' }
 
 /** The principal the fields name, as a grant takes one. */
 function principalOf(kind: (typeof GRANT_KINDS)[number], fields: Record<string, string>): PrincipalInput {
@@ -242,7 +242,6 @@ function principalOf(kind: (typeof GRANT_KINDS)[number], fields: Record<string, 
   if (kind === 'user') return id.includes('@') ? { kind, email: id } : { kind, userId: id }
   if (kind === 'project') return { kind, project: id, ...environments }
   if (kind === 'github') return { kind, repository: id, ...(fields.workflow?.trim() ? { workflow: fields.workflow.trim() } : {}), ...(fields.branch?.trim() ? { branch: fields.branch.trim() } : {}) }
-  if (kind === 'app') return { kind, app: id }
   return { kind }
 }
 
@@ -293,7 +292,9 @@ function NewGrant() {
         {problem ? (
           <p className="hint error-text">{problem}</p>
         ) : (
-          <p className="hint">A line per pattern: all, none, or any of {PERMISSIONS.join(', ')}.</p>
+          <p className="hint">
+            {kind === 'github' && "Works only on a board that takes GitHub's tokens, which one on Cloudflare doesn't. "}A line per pattern: all, none, or any of {PERMISSIONS.join(', ')}.
+          </p>
         )}
         <button type="submit" className="send small" disabled={busy || !named || !lines.trim()}>
           Grant

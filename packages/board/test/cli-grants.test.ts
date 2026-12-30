@@ -73,7 +73,9 @@ describe('cli grants', () => {
     // --branch is --git-branch now, as the Vercel CLI names a Git branch.
     expect(await vb(['grants', 'create', '--github', 'acme/web', '--branch', 'main', '--can', 'ci/=post'])).toMatchObject({ code: 2, stderr: expect.stringMatching(/^error: Unknown option --branch for vb grants\./) })
     const help = (await vb(['grants', 'create', '--help'])).stdout
-    expect(help).toMatch(/\n  -p, --project <name\|id>\.\.\. +a project's deployments\n/)
+    expect(help).toMatch(/\n  -p, --project <id>\.\.\. +an agent's or reader's token/)
+    // Those name no one on a board here, so help doesn't offer them.
+    expect(help).not.toMatch(/--all-projects|--app\b|--all-apps/)
     expect(help).toMatch(/\n  -e, --environment <environment>\.\.\. +where its --project runs/)
     expect(help).toMatch(/\n  --git-branch <branch>\.\.\. +its --github's branch\n/)
   }, 30_000)
@@ -313,7 +315,7 @@ describe('cli grants', () => {
     })
     // A caller that can't list grants sees that one decides, not which.
     await create('--github', 'acme/web', '--can', '*=read')
-    expect((await vb(['grants', 'explain', 'dev'], { BOARD_TOKEN: await workflowToken({}, url) })).stdout).toBe("* wins. Closest grant for you: one you can't list: read.\n")
+    expect((await vb(['grants', 'explain', 'dev'], { BOARD_TOKEN: await workflowToken({}, url) })).stdout).toBe("* wins. Closest grant for you: one you can't list, or a token's role: read.\n")
 
     const refused = async (...args: string[]) => {
       const { code, stderr } = await vb(['grants', 'explain', ...args])

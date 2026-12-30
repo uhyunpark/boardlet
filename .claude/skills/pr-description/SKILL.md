@@ -46,7 +46,7 @@ $ vb token create laptop
 created laptop  agent
 
     # its BOARD_TOKEN, shown only now
-    export BOARD_TOKEN=cfb_…
+    export BOARD_TOKEN=blt_…
 ```
 
 ```ts

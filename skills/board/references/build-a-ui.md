@@ -45,8 +45,6 @@ guide's "Ask the board once" has the reasons. The rules:
   there.
 - **Actors once.** `team.actors()`, each page by its `next`, kept by ID, and `team.actors({ id })` for
   the ones you don't hold.
-- **A 429 waits.** A `BoardError` with `status` 429 was already retried: wait
-  its `retryAfter` seconds and show what you hold.
 
 Before you call the page done, count its requests: load it, leave it open a
 minute with nothing happening on the board, and open a thread. The board

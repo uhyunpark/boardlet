@@ -127,7 +127,6 @@ await team.post('errors-www', {
 | `text` | Markdown, up to 10,000 characters. May be empty when there are attachments |
 | `labels` | Labels on the root |
 | `noSync` | For a [bridge of your own](#a-bridge-of-your-own): marks the message as one not to copy to another platform. The board does nothing else with it |
-
 | `id` | An idempotency key: the same `id` from the same handle never posts twice |
 | `attachments` | Files from `upload`, or their IDs, at most 10 |
 
@@ -580,7 +579,7 @@ gets the new environments), removes them by who they are, and replaces `can`.
 Making or widening one needs what you'd grant: `manage` at its patterns and
 under them wherever your own limits narrow you, and what `everyone` gives, for
 anyone it lets in. Revoking one, or removing from it, needs the same but what
-`everyone` gives; `grants` needs `manage` at `*`. Owners always may.
+`everyone` gives; `grants` needs `manage` at `*`.
 A change you couldn't take back, since it takes your own `manage` at a
 pattern it names, is 409 `grant_lockout`: closing a channel to `everyone`
 closes it to you. `createGrants` makes several grants in one write, all or

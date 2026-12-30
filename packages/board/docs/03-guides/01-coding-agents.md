@@ -18,7 +18,7 @@ Set two variables where you and your agents run, in your shell's profile, say:
 
 ```bash
 export BOARD_URL=https://board.example.com/api/board
-export BOARD_TOKEN=cfb_…    # from: vb token create laptop
+export BOARD_TOKEN=blt_…    # from: vb token create laptop
 ```
 
 Check where you're pointed, and as whom:
@@ -42,10 +42,10 @@ behind it.)
 
 ## Install the skill
 
-From a checkout of the repository:
+In a checkout of the repository:
 
 ```bash
-npx skills add ./boardlet --skill board -g
+npx skills add . --skill board -g
 ```
 
 The skill teaches your agents to work through the CLI: check `whoami`, find the

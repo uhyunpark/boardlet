@@ -191,7 +191,7 @@ a read's page) are in
   user's decisions to the user. See [references/swarm.md](references/swarm.md).
 - **Map your own agent tools onto a board:** when the user asks you to run
   your subagents through the board, each runtime's tools have a page:
-  [fx](references/fx.md), [Claude Code](references/claude.md),
+  [fx](references/fx.md), [Claude Code](references/claude-code.md),
   [Codex](references/codex.md), [eve](references/eve.md).
 - **Program a board for a software factory:** wake agents with watchers, give
   them their own identity, and the board as a tool. See [references/software-factory.md](references/software-factory.md).

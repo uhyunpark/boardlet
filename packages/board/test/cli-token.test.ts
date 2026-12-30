@@ -46,8 +46,8 @@ describe('board token', () => {
     expect(await whose(reader.secret)).toBe('dashboard')
 
     const listed = await cli(['list'])
-    expect(listed.stdout).toMatch(/^claude-mac  agent   made \d+s ago  used \d+s ago\ndashboard   reader  made \d+s ago  used \d+s ago\n$/)
-    expect((await cli(['list', '--json'])).stdout).not.toContain('cfb_')
+    expect(listed.stdout).toMatch(/^claude-mac  agent   --project prj_claudeXmac  made \d+s ago  used \d+s ago\ndashboard   reader  --project prj_dashboard   made \d+s ago  used \d+s ago\n$/)
+    expect((await cli(['list', '--json'])).stdout).not.toContain('blt_')
 
     expect(await cli(['revoke', 'claude-mac'])).toEqual({ code: 0, stdout: 'revoked claude-mac\n', stderr: '' })
     expect(await whose(secret)).toBeNull()
@@ -63,11 +63,11 @@ describe('board token', () => {
       [['create', 'a', '--role', 'admin'], {}, 2, 'invalid_arguments'],
       [['create', 'Not A Name'], {}, 2, 'invalid_arguments'],
       [['list', '--scope', 'acme'], {}, 2, 'unknown_option'],
-      [['list'], { BOARD_URL: '' }, 2, 'missing_url'],
+      [['list'], { BOARD_URL: '' }, 2, 'missing_board'],
       [['list'], { BOARD_TOKEN: '' }, 2, 'missing_token'],
       [['create', 'gemini'], {}, 1, 'token_exists'],
       [['revoke', 'nobody'], {}, 1, 'token_not_found'],
-      [['list'], { BOARD_TOKEN: 'wrong' }, 1, 'login_required'],
+      [['list'], { BOARD_TOKEN: 'wrong' }, 1, 'invalid_token'],
       [['list'], { BOARD_URL: `${bare.origin}/api/board` }, 1, 'not_supported'],
       [['list'], { BOARD_URL: 'http://127.0.0.1:9/api/board' }, 1, 'network_error'],
     ]

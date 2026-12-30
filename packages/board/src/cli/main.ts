@@ -683,7 +683,7 @@ let self: string[] | null = null
 /** The flags that name a caller in a grant: a person, a project's deployment where it runs, an app, or a repository's runs. */
 function selfFlags({ principal, handle }: Pick<Me, 'principal' | 'handle'>): string[] | null {
   const [source, kind, ...rest] = principal.split(':')
-  if ((source === 'vercel' || source === 'local') && kind === 'user' && rest.length > 0) return ['--user', rest.join(':')]
+  if ((source === 'vercel' || source === 'local' || source === 'site') && kind === 'user' && rest.length > 0) return ['--user', rest.join(':')]
   if (source === 'vercel' && kind === 'project' && rest.length === 2) return ['--project', rest[0]!, '--environment', rest[1]!]
   if (source === 'vercel' && kind === 'app' && rest.length > 0) return ['--app', rest.join(':')]
   if (source === 'github' && kind === 'repo' && /^[^/\s]+\/[^/\s]+$/.test(handle)) return ['--github', handle]

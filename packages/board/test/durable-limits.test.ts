@@ -39,6 +39,17 @@ describe("a statement over a Durable Object's limits", () => {
     expect(db.prepare("select count(*) as n from kinds where typeof(a) in ('integer', 'real')").get()).toEqual({ n: 50 })
   })
 
+  it('keeps rows inserted together that are over one value between them', () => {
+    const { storage, db } = durableStorage()
+    db.exec('create table texts (id, text)')
+    const texts = Array.from({ length: 100 }, (_, i) => `${i}${'한'.repeat(10_000)}${i === 7 ? '\u0000end' : ''}`)
+    const sql = `insert into texts values ${texts.map(() => '(?, ?)').join(', ')}`
+    const values = texts.flatMap((text, i) => [i, text])
+    for (const value of withinLimits(sql, values).values) expect(new TextEncoder().encode(value as string).byteLength).toBeLessThan(2_000_000)
+    durableDatabase(storage).prepare(sql).run(...values)
+    expect(db.prepare('select cast(text as blob) as text from texts order by id').all().map((row: any) => new TextDecoder().decode(row.text))).toEqual(texts)
+  })
+
   it('refuses a value Cloudflare would, as the request that sent it asking too much', () => {
     expect(() => withinLimits('insert into a2_events (payload) values (?)', ['x'.repeat(1_100_000)])).toThrow(expect.objectContaining({ code: 'INVALID_PAYLOAD' }))
     // By its bytes: as many characters, of three each.

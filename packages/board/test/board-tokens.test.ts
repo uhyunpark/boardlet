@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cloudflare, tokens, type TokensOptions } from '../src/backend-cloudflare/index.ts'
+import { http } from '../src/backend-http/index.ts'
 import { board } from '../src/server/index.ts'
+import { bearer } from './harness.ts'
 import { durableStorage } from './durable-storage.ts'
 import { memoryBlob } from '../src/server/blob.ts'
 
@@ -37,6 +39,17 @@ afterEach(() => {
 })
 
 describe("a board's tokens", () => {
+  it('lets a person and the admin make a channel closed to everyone else', async () => {
+    const { fetch, make } = worker()
+    const as = (token: string) => board({ backend: http(`${ORIGIN}/api/board`, { fetch: bearer((input, init) => fetch(new Request(input, init)), async () => token) }) }).as(null)
+    const [ada, mac] = [await make('ada', 'owner'), await make('mac')]
+    for (const [token, path] of [[ada, 'diary'], [ADMIN, 'vault']] as const) {
+      await as(token).createChannel(path, { private: true })
+      expect((await as(token).post(path, 'mine')).channel).toBe(path)
+      await expect(as(mac).post(path, 'let me in')).rejects.toMatchObject({ status: 403 })
+    }
+  })
+
   it('lets an agent read, post, claim, and complete anywhere, as itself, with no grant made for it', async () => {
     const { team, make } = worker()
     const [mac, gemini] = [await make('claude-mac'), await make('gemini')]
@@ -203,7 +216,7 @@ describe("a board's tokens", () => {
 describe('/api/tokens', () => {
   it('answers no one but the admin, and nothing at other paths', async () => {
     const { call, fetch } = worker()
-    for (const token of [null, 'wrong', `${ADMIN}x`, 'cfb_nope']) {
+    for (const token of [null, 'wrong', `${ADMIN}x`, 'blt_nope']) {
       const refused = await call(token, 'GET', '/api/tokens')
       expect(refused.status).toBe(401)
       expect(refused.body.error).toMatchObject({ code: 'unauthorized', message: expect.any(String) })
@@ -222,7 +235,7 @@ describe('/api/tokens', () => {
     const { call, db } = worker()
     const made = await call(ADMIN, 'POST', '/api/tokens', { name: 'claude-mac' })
     const { secret } = made.body
-    expect(secret).toMatch(/^cfb_[\w-]{43}$/)
+    expect(secret).toMatch(/^blt_[\w-]{43}$/)
     expect(made.headers.get('cache-control')).toBe('no-store')
     const listed = await call(ADMIN, 'GET', '/api/tokens')
     expect(listed.body.tokens).toEqual([{ name: 'claude-mac', role: 'agent', principal: expect.any(String), createdAt: expect.any(String), lastUsedAt: null }])

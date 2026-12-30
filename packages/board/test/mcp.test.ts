@@ -112,6 +112,8 @@ describe('handing work over by MCP', () => {
     await ada.call('create_tasks', { channel: 'work', tasks: [{ text: 'ada’s', labels: { step: 'fix' } }] })
     const none = await bo.call('claim_task', { channel: 'work' })
     expect([none.failed, none.data.claimed]).toEqual([false, false])
+    // By id, what narrows the next one would be left unread.
+    expect((await bo.call('claim_task', { id: '1', labels: { step: 'fix' } })).failed).toBe(true)
     const { owner } = (await ada.call('whoami')).data
     expect((await bo.call('claim_task', { channel: 'work/', labels: { step: 'fix' }, from: [owner] })).data.claimed).toBe(true)
   })

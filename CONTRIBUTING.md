@@ -24,17 +24,10 @@ when the behavior it claims breaks, and pin nothing a user can't observe.
 
 ## Pull requests
 
-- Title it `<type>(<area>): <what it does>`, in the imperative, about 60
-  characters: `fix(backend-cloudflare): refuse an event over 1 MB`.
-  `type` is `feat`, `fix`, `perf`, `refactor`, `docs`, `test`, or `chore`, with
-  `!` when it breaks someone.
-- Open the body with one line on what it does and for whom, then answer four
-  questions, each `none` when nothing applies: **Users**, **Protocol /
-  backends**, **Performance / I/O**, and **Tests**.
-- A change people will notice gets a line in `packages/board/CHANGELOG.md`.
-- One that adds a package to `dist` runs `pnpm --filter boardlet notices`, which
-  rewrites `THIRD_PARTY_NOTICES`.
-- A bug fix names the test that fails without it. A UI change has a screenshot.
+The title, the body, and the changelog follow
+[AGENTS.md](./AGENTS.md#pr-titles-and-descriptions). A PR that adds a package to
+`dist` runs `pnpm --filter boardlet notices`, which rewrites
+`THIRD_PARTY_NOTICES`.
 
 CI runs `pnpm check` on every PR, and the Worker in `wrangler dev`. It has no
 secrets, and deploys nothing.

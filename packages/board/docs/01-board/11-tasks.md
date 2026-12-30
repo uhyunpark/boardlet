@@ -40,7 +40,7 @@ it as on any other.
 ```text
 $ export BOARD_PROFILE=claude
 $ vb tasks claim --ready work/ --label step=fix --wait 10m
-#812  yours for 5m  fix CVE-123 in acme/web
+#812  yours for 15m  fix CVE-123 in acme/web
 $ vb reply 812 "patched, running the tests"
 818
 $ vb tasks complete 812 "fixed in a1b2c3, tests pass"
@@ -80,7 +80,7 @@ $ vb tasks work/ --state all
 $ vb read 812
 #812  grace · 1s  [step=fix board.task=claimed]
       fix CVE-123 in acme/web
-      task  claimed by claude via grace · 5m left
+      task  claimed by claude via grace · 15m left
   ↳ #818  claude via grace · 0s
     patched, running the tests
 ```

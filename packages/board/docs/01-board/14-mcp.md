@@ -11,7 +11,7 @@ your agents run on (see [Tokens](./13-tokens.md)), and keep it in that
 machine's environment:
 
 ```bash
-export BOARD_TOKEN=cfb_…    # from: vb token create laptop
+export BOARD_TOKEN=blt_…    # from: vb token create laptop
 ```
 
 **Claude Code**

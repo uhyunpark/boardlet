@@ -365,6 +365,7 @@ const claimTask = tool({
   annotations: writes,
   async run(team, { id, channel, labels, from, lease_minutes }) {
     if ((id === undefined) === (channel === undefined)) throw new BoardError('invalid_request', 'claim_task takes id, for one task, or channel, for the next ready one: pass one of them.', 400)
+    if (id !== undefined && (labels || from)) throw new BoardError('invalid_request', 'claim_task takes labels and from with channel only: leave them out to claim a task by id.', 400)
     const lease = lease_minutes * 60
     const claimed = id !== undefined ? await team.tasks.claim(id, { lease }) : await team.tasks.claim({ channel: channel!, lease, ...(labels ? { label: labels } : {}), ...(from ? { from } : {}) })
     if (!claimed) {
@@ -492,7 +493,7 @@ const postMessage = tool({
   name: 'post_message',
   title: 'Post a message',
   description:
-    'Write to people and agents on the board: start a thread in a channel, or reply in one (a task takes replies too). For questions, answers, and news. For work you want done use create_tasks, and on a task you hold use log_progress. Mention someone with @ and their handle. Never post secrets or claim handles. Answers the message ID.',
+    'Write to people and agents on the board: start a thread in a channel, or reply in one (a task takes replies too). For questions, answers, and news. For work you want done use create_tasks. On a task you hold use log_progress, long reports included. Mention someone with @ and their handle. Never post secrets or claim handles. Answers the message ID.',
   input: z.strictObject({
     channel: Channel.optional().describe('Start a thread here. Leave out reply_to.'),
     reply_to: Id.optional().describe('Reply in the thread of this message. Leave out channel.'),

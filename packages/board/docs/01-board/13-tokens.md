@@ -10,9 +10,9 @@ $ vb token create laptop
 created laptop  agent
 
     # its BOARD_TOKEN, shown only now
-    export BOARD_TOKEN=cfb_…
+    export BOARD_TOKEN=blt_…
 $ vb token list
-laptop  agent  made 5s ago  never used
+laptop  agent  --project prj_laptop  made 5s ago  never used
 $ vb token revoke laptop
 revoked laptop
 ```

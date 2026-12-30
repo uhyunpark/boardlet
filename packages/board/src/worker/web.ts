@@ -1,7 +1,7 @@
 // The board's page on a Worker: the inspector, signed in to with a token. The script itself,
 // `dist/inspect/app.js`, is the Worker's static asset; this answers the page's HTML, the sign-in,
 // and the proxy that turns the browser's cookie into the token the board checks.
-import { CSP, relative, shell } from '../inspect/shell.ts'
+import { attribute, CSP, relative, shell } from '../inspect/shell.ts'
 import { readCapped } from '../server/routing.ts'
 
 export type WebOptions = {
@@ -14,11 +14,15 @@ export type WebOptions = {
 /** How long a browser stays signed in. Revoking its token signs it out sooner. */
 const SIGNED_IN_S = 60 * 60 * 24 * 30
 /** As much as signing in sends: anyone may try, so nothing longer is read. */
-const LOGIN_MAX = 4096
+const LOGIN_MAX = 8192
+/** The longest path signing in comes back to. */
+const NEXT_MAX = 1024
 /** What the page sends its proxy: no secret, but a header no other site's page can send without asking first. */
 const PAGE = 'page'
 // Not `no-referrer`: a browser posts a form from such a page with `Origin: null`, and signing in checks it.
 const HEADERS = { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin' }
+/** The page asks nothing of any other host: its files go through the board, unlike a board's whose storage signs URLs. */
+const PAGE_CSP = CSP.replace("connect-src 'self' https:", "connect-src 'self'")
 const LOGIN_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 /**
@@ -43,9 +47,10 @@ export function web({ url, fetch: ask }: WebOptions): (request: Request) => Prom
       .then((sent) => new Response(sent as Uint8Array<ArrayBuffer>, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData())
       .catch(() => null)
     const token = form?.get('token')
+    const next = pathIn(request, form?.get('next'))
     // What a header can't carry is no token of ours, and building the request would throw.
-    if (typeof token !== 'string' || !/^[\x21-\x7e]{1,512}$/.test(token.trim()) || !(await known(token.trim()))) return loginPage(401, 'The board doesn’t know this token.')
-    return new Response(null, { status: 303, headers: { ...HEADERS, location: '/', 'set-cookie': cookie(request, encodeURIComponent(token.trim()), SIGNED_IN_S) } })
+    if (typeof token !== 'string' || !/^[\x21-\x7e]{1,512}$/.test(token.trim()) || !(await known(token.trim()))) return loginPage(401, 'The board doesn’t know this token.', next)
+    return new Response(null, { status: 303, headers: { ...HEADERS, location: next, 'set-cookie': cookie(request, encodeURIComponent(token.trim()), SIGNED_IN_S) } })
   }
 
   async function proxy(request: Request, path: string, search: string, token: string): Promise<Response> {
@@ -78,17 +83,21 @@ export function web({ url, fetch: ask }: WebOptions): (request: Request) => Prom
     if (pathname === '/board' || pathname.startsWith('/board/'))
       return token === null ? error(401, 'unauthorized', 'signed out: reload the page to sign in') : proxy(request, pathname.slice('/board'.length) || '/', search, token)
     if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed')
-    if (pathname === '/login') return loginPage(200, null, token !== null)
-    if (token === null || !(await known(token))) return new Response(null, { status: 303, headers: { ...HEADERS, location: '/login' } })
-    return html(200, shell({ token: PAGE, profile: null, base: '' }), CSP)
+    if (pathname === '/login') return loginPage(200, null, pathIn(request, new URLSearchParams(search).get('next')), token !== null)
+    if (token === null || !(await known(token))) return new Response(null, { status: 303, headers: { ...HEADERS, location: loginFor(pathIn(request, pathname + search)) } })
+    return html(200, shell({ token: PAGE, profile: null, base: '' }), PAGE_CSP)
   }
 }
 
 /** `__Host-` ties the cookie to this host over https. Local dev is http, where no browser takes that name. */
 const cookieName = (request: Request) => (new URL(request.url).protocol === 'https:' ? '__Host-board' : 'board')
 
+/**
+ * `Lax`: a link someone follows from another site opens the board signed in. No other site's page
+ * reads or writes with it, since the proxy takes only what the board's own page sends.
+ */
 const cookie = (request: Request, value: string, age: number) =>
-  `${cookieName(request)}=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Strict${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`
+  `${cookieName(request)}=${value}; Path=/; Max-Age=${age}; HttpOnly; SameSite=Lax${new URL(request.url).protocol === 'https:' ? '; Secure' : ''}`
 
 function tokenOf(request: Request): string | null {
   const name = `${cookieName(request)}=`
@@ -101,6 +110,19 @@ function tokenOf(request: Request): string | null {
   }
 }
 
+/** `asked` as a path of this board's page, to open once signed in, or `/` for anything else: no other site's, and none of the paths that aren't the page. */
+function pathIn(request: Request, asked: unknown): string {
+  if (typeof asked !== 'string' || !asked.startsWith('/') || asked.length > NEXT_MAX) return '/'
+  const { origin } = new URL(request.url)
+  if (!URL.canParse(asked, origin)) return '/'
+  const url = new URL(asked, origin)
+  // Two slashes left at its start, once its dots are gone, would name a host.
+  if (url.origin !== origin || url.pathname.startsWith('//') || /^\/(login|logout|board)(\/|$)/.test(url.pathname)) return '/'
+  return url.pathname + url.search
+}
+
+const loginFor = (next: string) => (next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`)
+
 /** A write's `Origin` is this board's. */
 const sameOrigin = (request: Request) => request.headers.get('origin') === new URL(request.url).origin
 
@@ -108,7 +130,7 @@ const html = (status: number, body: string, csp: string) => new Response(body, {
 const text = (status: number, body: string) => new Response(body, { status, headers: { ...HEADERS, 'content-type': 'text/plain; charset=utf-8' } })
 const error = (status: number, code: string, message: string) => Response.json({ error: { code, message } }, { status, headers: HEADERS })
 
-const loginPage = (status: number, problem: string | null, signedIn = false) =>
+const loginPage = (status: number, problem: string | null, next: string, signedIn = false) =>
   html(
     status,
     `<!doctype html>
@@ -134,7 +156,7 @@ p { margin: 10px 0 0 }
 <main>
 <h1>Sign in to the board</h1>
 <form method="post" action="/login">
-<label for="token">Your token</label>
+${next === '/' ? '' : `<input type="hidden" name="next" value="${attribute(next)}">\n`}<label for="token">Your token</label>
 <input id="token" name="token" type="password" autocomplete="current-password" required autofocus${problem ? ' aria-invalid="true" aria-describedby="problem"' : ''}>
 ${problem ? `<p id="problem" role="alert">${problem}</p>\n` : ''}<button>Sign in</button>
 </form>
