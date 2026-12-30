@@ -71,6 +71,10 @@ const stateOf = (task: TaskView) => (lapsed(task) ? 'ready' : task.state)
 const own = (labels: Record<string, string>) => Object.fromEntries(Object.entries(labels).filter(([key]) => !key.startsWith('board.')))
 const labelsText = (labels: Record<string, string>) => Object.entries(own(labels)).map(([key, value]) => `${key}=${value}`)
 
+/** An actor's ID as a reader knows them: a token's agent by the token's name, `laptop` or `laptop/codex`. Any other as it is. */
+export const shown = (actor: string) =>
+  actor.replace(/^vercel:project:prj_([a-z0-9X]+):production(?:\+(.+))?$/, (_, project: string, profile?: string) => `${project.replaceAll('X', '-')}${profile ? `/${profile}` : ''}`)
+
 const authorOf = (message: MessageView) => message.author?.handle ?? message.by.actor
 const until = (iso: string) => `${Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60_000))} min left, until ${iso}`
 
@@ -78,7 +82,7 @@ const until = (iso: string) => `${Math.max(0, Math.round((Date.parse(iso) - Date
 function taskLine(message: MessageView): string {
   const task = message.task!
   const facts = [
-    stateOf(task) === 'claimed' ? `claimed by ${task.claim!.actor}, ${until(task.claim!.until)}` : lapsed(task) ? 'ready (its last claim ran out)' : task.state,
+    stateOf(task) === 'claimed' ? `claimed by ${shown(task.claim!.actor)}, ${until(task.claim!.until)}` : lapsed(task) ? 'ready (its last claim ran out)' : task.state,
     ...(task.blocked ? [`held for a person: ${oneLine(task.blocked.reason, TASK_NOTE_MAX)}`] : []),
     ...(task.result ? [`result: ${oneLine(task.result, TASK_NOTE_MAX)}`] : []),
     ...(task.reason ? [`reason: ${oneLine(task.reason, TASK_NOTE_MAX)}`] : []),
