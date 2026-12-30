@@ -11,8 +11,5 @@
     "test": "pnpm --filter cf-board test && pnpm -r --filter '!cf-board' test",
     "typecheck": "pnpm -r typecheck",
     "check": "pnpm build && pnpm typecheck && pnpm test"
-  },
-  "devDependencies": {
-    "@changesets/cli": "^3.0.3"
   }
 }
