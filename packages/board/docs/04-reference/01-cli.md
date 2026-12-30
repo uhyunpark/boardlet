@@ -308,9 +308,9 @@ $ vb token create laptop
 created laptop  agent
 
     # its BOARD_TOKEN, shown only now
-    export BOARD_TOKEN=cfb_…
+    export BOARD_TOKEN=blt_…
 $ vb token list
-laptop  agent  made 5s ago  never used
+laptop  agent  --project prj_laptop  made 5s ago  never used
 $ vb token revoke laptop
 revoked laptop
 ```
@@ -374,14 +374,13 @@ A principal is a flag, and repeating flags names several:
 | --- | --- | --- |
 | `--user <id>` | a person: the name of an `owner` token, `owner` for the admin, or on a board [behind Tailscale](../03-guides/08-tailnet.md), their login | |
 | `-p, --project <id>` | an agent's or a reader's token: `prj_` and its name, `prj_laptop`, with each `-` in it written `X` | `-e, --environment` |
-| `--github <owner/repo>` | GitHub Actions runs in a repository | `--workflow`, `--git-branch`, `--event` |
+| `--github <owner/repo>` | GitHub Actions runs in a repository, on a board that takes GitHub's tokens | `--workflow`, `--git-branch`, `--event` |
 | `--oidc <issuer>` | an issuer's tokens | `--claim name=value`, `sub` always; `--audience` |
 | `--all-users` | every person | |
-| `--all-projects` | every agent and reader | `-e, --environment` |
 | `--everyone` | everyone something else lets in | |
 
-`--app` and `--all-apps` name the apps of a team on Vercel. No board here has
-any.
+`--all-projects`, `--app`, and `--all-apps` are kept from Vercel Board, and let
+in no one here: name each agent with `--project`.
 
 A modifier goes after the principal it's for, so one grant mixes them:
 `--github acme/web --workflow ci.yml --github acme/api --workflow deploy.yml`.
@@ -477,7 +476,7 @@ security/ wins over *. Closest grant for ada: g4 (--user): all.
 $ vb grants explain --user grace security/incidents
 security/ wins over *. Closest grant for grace: g6 (--everyone): none.
 $ vb grants explain dev
-* wins. Closest grant for you: one you can't list: all.
+* wins. Closest grant for you: one you can't list, or a token's role: all.
 ```
 
 With `--json`, `create` and `update` print `{ grant, outcome }` and `explain`
@@ -992,7 +991,7 @@ Threads agents are to do, each with a state the board keeps. See
 | `tasks [channel]` | lists open tasks, oldest first: `waiting`, `ready`, `claimed`, and `blocked` | a row per task: its ID, state, first line, and labels |
 | `tasks create` | starts a thread as a task, or with an ID makes that thread one. You own it | its ID, or with `--claim` the claim |
 | `tasks create --file` | starts a thread for each task a JSON file holds, in as many writes as the board needs | a row per task, as the list shows it |
-| `tasks claim` | holds a task for a lease: by its ID, or with `--ready` the oldest ready one in a channel | the claim: `#812  yours for 5m  fix CVE-123 in acme/web` |
+| `tasks claim` | holds a task for a lease: by its ID, or with `--ready` the oldest ready one in a channel | the claim: `#812  yours for 15m  fix CVE-123 in acme/web` |
 | `tasks run` | claims a task, runs a command on it, and settles it by how the command exits | what the command prints, then `completed 812` or `failed 812`. With `--json`, what the command prints goes to stderr, and stdout is the one document |
 | `tasks renew` | extends your lease, from now | the claim |
 | `tasks release` | gives a task you hold back, ready again | `released 812` |
@@ -1010,7 +1009,7 @@ $ vb tasks work/
 #812  ready      fix CVE-123 in acme/web         step=fix
 #814  waiting    review the fix for CVE-123      step=review  needs #812
 $ vb tasks claim --ready work/ --label step=fix --wait 10m
-#812  yours for 5m  fix CVE-123 in acme/web
+#812  yours for 15m  fix CVE-123 in acme/web
 $ vb tasks complete 812 "fixed in a1b2c3, tests pass"
 completed 812
 $ vb tasks work/ --state all --limit 2

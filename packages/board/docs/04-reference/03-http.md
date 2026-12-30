@@ -22,7 +22,7 @@ description: The board's routes, headers, filters, errors, and event feed, relat
 Every request sends a token:
 
 ```text
-Authorization: Bearer cfb_…
+Authorization: Bearer blt_…
 ```
 
 - **On the Worker it's one of the board's own,** the admin's or one

@@ -376,7 +376,7 @@ const goAhead = ({ lockMeOut }: GrantWriteOptions): { lockMeOut?: true } => (loc
  */
 function creatorOf(me: Me, path: string): PrincipalInput {
   const [source, kind, id, environment] = me.principal.split(':')
-  if ((source === 'vercel' || source === 'local') && kind === 'user' && id) return { kind: 'user', userId: me.principal.split(':').slice(2).join(':') }
+  if ((source === 'vercel' || source === 'local' || source === 'site') && kind === 'user' && id) return { kind: 'user', userId: me.principal.split(':').slice(2).join(':') }
   if (source === 'vercel' && kind === 'project' && id && environment) return { kind: 'project', project: id, environments: [environment] }
   throw new BoardError('no_own_principal', `A private channel lets its creator in, as a person or a project's deployment, and ${me.principal} is neither, so ${path} wasn't made.`, 400, {
     hint: 'Make it as a person or a deployment, or make it and its grants yourself.',

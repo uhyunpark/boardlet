@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { reducer } from 'experimental-a2'
 import { createServer } from 'experimental-a2/server'
 import type { Protocol } from '../api/protocol.ts'
@@ -157,7 +158,7 @@ function principalNamed(query: Protocol['explain']['input'], team: string | null
     return { id: `vercel:user:${query.user}`, kind: 'person', handle: query.user }
   }
   if (query.project !== undefined) {
-    if (!/^prj_[A-Za-z0-9]+$/.test(query.project)) throw badRequest(`this board can't look up the project ${query.project}: it verifies tokens itself, so name it by ID, prj_…`)
+    if (!/^prj_[A-Za-z0-9]+$/.test(query.project)) throw badRequest(`this board can't look up the project ${query.project}: it verifies tokens itself, so name it by ID, prj_…, which vb token list shows`)
     const environment = query.environment ?? 'production'
     const claims = { project_id: query.project, environment, ...(team !== null ? { owner_id: team } : {}) }
     return { id: `vercel:project:${query.project}:${environment}`, kind: 'deployment', handle: query.project, facts: { issuer: 'vercel', iss: '', claims, ...(team !== null ? { team } : {}) } }

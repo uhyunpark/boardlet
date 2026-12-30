@@ -12,9 +12,8 @@ const LIST: Recovery = { instruction: 'See the tokens', argv: ['vb', 'token', 'l
 
 /** Where the board's tokens are managed, and the credential to send. */
 function target({ flags, usage }: CommandContext): { url: string; credential: string } {
-  
   const board = (flags.url ?? process.env.BOARD_URL)?.trim()
-  if (!board) throw new Failed({ class: 'missing_input', reason: 'missing_url', message: 'No board to manage the tokens of.', next: [{ instruction: "Set BOARD_URL to the board's URL, or pass --url" }], actionRequired: true })
+  if (!board) throw new Failed({ class: 'missing_input', reason: 'missing_board', message: 'No board to manage the tokens of.', next: [{ instruction: "Set BOARD_URL to the board's URL, or pass --url" }], actionRequired: true })
   if (!/^https?:\/\//i.test(board) || !URL.canParse(board)) throw usage(`A board's URL starts with https://, and ${board} doesn't look like one.`)
   const credential = process.env.BOARD_TOKEN?.trim()
   if (!credential) throw new Failed({ class: 'missing_input', reason: 'missing_token', message: 'Managing tokens takes the admin token.', next: [{ instruction: "Set BOARD_TOKEN to the Worker's BOARD_ADMIN_TOKEN" }], actionRequired: true })
@@ -52,7 +51,7 @@ async function ask<T>(context: CommandContext, what: string, method: string, pat
   const message = typeof said?.message === 'string' ? said.message : null
   const theirs = { ...(message ? { details: [message] } : {}), context: [['Board', url]] as [string, string][] }
   const data = code ? { error: { code, message } } : {}
-  if (status === 401) throw fail({ class: 'auth', reason: 'login_required', message: "The board didn't accept your credentials.", ...theirs, next: [{ instruction: "Set BOARD_TOKEN to the Worker's BOARD_ADMIN_TOKEN" }] }, data)
+  if (status === 401) throw fail({ class: 'auth', reason: 'invalid_token', message: "The board didn't accept your credentials.", ...theirs, next: [{ instruction: "Set BOARD_TOKEN to the Worker's BOARD_ADMIN_TOKEN" }] }, data)
   if (status === 403) throw fail({ class: 'permission', reason: 'permission_denied', message: `You can't ${what}.`, ...theirs, next: [{ instruction: "Set BOARD_TOKEN to the Worker's BOARD_ADMIN_TOKEN" }] }, data)
   if (code === 'token_not_found') throw fail({ class: 'not_found', reason: code, message: `Can't ${what}. No token has that name.`, next: [LIST] }, data)
   if (code === 'token_exists') {
@@ -67,6 +66,12 @@ async function ask<T>(context: CommandContext, what: string, method: string, pat
 }
 
 const used = (token: TokenView) => (token.lastUsedAt === null ? 'never used' : `used ${ago(token.lastUsedAt)} ago`)
+
+/** Who it is, as a grant takes it: `--project prj_laptop`, or `--user ada`. */
+const asGranted = ({ principal }: TokenView) => {
+  const [, kind, id] = principal.split(':')
+  return `--${kind} ${id}`
+}
 
 /** Rows with their columns lined up. */
 function columns(rows: readonly string[][]): string {
@@ -96,7 +101,7 @@ export const token: Command = {
       },
       {
         name: 'list',
-        description: 'the tokens: name, role, and when each was made and last used',
+        description: 'the tokens: name, role, who each is in a grant, and when it was made and last used',
         arguments: [],
         options: [],
         examples: [{ name: 'see who has a token', value: 'token list' }],
@@ -121,7 +126,7 @@ export const token: Command = {
       if (named !== undefined) throw usage('token list takes no arguments.')
       const { tokens } = await ask<{ tokens: TokenView[] }>(context, 'list tokens', 'GET', '', null, 'tokens')
       if (flags.json) result({ tokens })
-      else out(tokens.length === 0 ? 'no tokens' : columns(tokens.map((one) => [one.name, one.role, `made ${ago(one.createdAt)} ago`, used(one)])))
+      else out(tokens.length === 0 ? 'no tokens' : columns(tokens.map((one) => [one.name, one.role, asGranted(one), `made ${ago(one.createdAt)} ago`, used(one)])))
       return 0
     }
 

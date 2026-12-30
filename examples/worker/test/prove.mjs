@@ -35,19 +35,20 @@ async function start() {
   child.stdout.on('data', read)
   child.stderr.on('data', read)
   const exited = new Promise((resolve) => child.once('exit', resolve))
+  const kill = async () => {
+    try {
+      process.kill(-child.pid, 'SIGKILL')
+    } catch {}
+    await exited
+  }
   for (let i = 0; !lines.some(({ line }) => line.includes('Ready')); i++) {
-    if (i > 300) throw new Error('wrangler dev did not start')
+    if (i > 300) {
+      await kill()
+      throw new Error('wrangler dev did not start')
+    }
     await sleep(200)
   }
-  return {
-    lines,
-    async kill() {
-      try {
-        process.kill(-child.pid, 'SIGKILL')
-      } catch {}
-      await exited
-    },
-  }
+  return { lines, kill }
 }
 
 async function call(method, path, body) {
@@ -92,6 +93,8 @@ try {
   check('takes 120 labels, or says how many it does', labeled.status === 201 || labeled.status === 200 || labeled.status === 400, labeled.status)
   const batch = await call('POST', '/tasks/batch', { channel: 'proof/tasks', id: randomUUID(), tasks: Array.from({ length: 100 }, (_, i) => ({ text: `task ${i}`, labels: { a: '1', b: '2' } })) })
   check('makes 100 tasks at once', batch.status < 300, batch.status)
+  const long = await call('POST', '/tasks/batch', { channel: 'proof/long', id: randomUUID(), tasks: Array.from({ length: 100 }, () => ({ text: '한'.repeat(10_000) })) })
+  check('makes 100 of the longest tasks together, 3 MB', long.status === 201, long.status === 201 ? undefined : JSON.stringify(long.body))
   check('lists them', (await ok('GET', '/tasks?channel=proof/tasks&limit=500')).tasks.length === 100)
   const event = (raw) => ({ events: [{ id: randomUUID(), event: { kind: 'message', channel: 'github:acme/web', thread: 'github:acme/web:1', message: '1', subthread: null, isRoot: true, text: 'hi', context: null, author: { id: 'github:user:1', handle: 'one', name: 'One', avatar: null, isBot: false } }, raw }] })
   const push = async (raw) => call('POST', `/inbox/github`, event(raw))

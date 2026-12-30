@@ -87,7 +87,7 @@ describe('the sync permission', () => {
     const as = (id: string, from: string | null = 'slack') =>
       support('POST', '/sync/imports', { op: 'post', author: { ...author, id }, from, channel: 'firehose', text: `as ${id}` })
     // Someone the board authenticates: a person, a deployment, a workflow, an issuer's subject, a local person, its own code.
-    for (const id of ['vercel:user:u_julian', 'vercel:project:prj_board:production', 'github:repo:123456', 'oidc:gitlab.com:acme', 'local:user:julian', 'board:client:deploys']) {
+    for (const id of ['vercel:user:u_julian', 'site:user:ada', 'vercel:project:prj_board:production', 'github:repo:123456', 'oidc:gitlab.com:acme', 'local:user:julian', 'board:client:deploys']) {
       const denied = await as(id)
       expect([denied.status, denied.body.error.message], id).toEqual([403, `${id} is someone this board signs in, not a platform user: sync can't write as them`])
       // A callback's own writes too.

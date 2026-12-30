@@ -57,10 +57,10 @@ function same(a: string, b: string): boolean {
   return differ === 0
 }
 
-/** `cfb_` and 32 random bytes: the prefix lets a secret scanner tell what it found. */
+/** `blt_` and 32 random bytes: the prefix lets a secret scanner tell what it found. */
 function newSecret(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
-  return `cfb_${btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
+  return `blt_${btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')}`
 }
 
 const view = (row: TokenRow): TokenView => ({

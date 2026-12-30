@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 // How `grants create`, `update`, and `explain` read their flags, and how explain says its answer.
 // A principal flag starts a principal, and the modifiers after it (`--environment`, `--workflow`,
 // `--claim`, `--audience`, …) belong to it, so the flags are read in the order they were typed: a parser that
@@ -241,6 +242,6 @@ export function explanationLine(answer: Explanation, subject: string | null, kin
   const at = flag ? ` (${flag})` : ''
   const which = answer.grants.map((grant) => `${grant.id}${at}`)
   // Grants name whom else they let in, so a caller that can't list them sees only that they're there.
-  const closest = which.length > 0 ? `${which.length === 1 ? 'grant' : 'grants'} for ${whom}: ${which.join(', ')}` : `grant for ${whom}: ${flag ? `a ${flag} grant` : 'one'} you can't list`
+  const closest = which.length > 0 ? `${which.length === 1 ? 'grant' : 'grants'} for ${whom}: ${which.join(', ')}` : `grant for ${whom}: ${flag ? `a ${flag} grant` : 'one'} you can't list, or a token's role`
   return `${wins} Closest ${closest}: ${given}.`
 }

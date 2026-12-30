@@ -43,7 +43,8 @@ function standIn(values: readonly unknown[]): string {
  * A statement with plain `?`s, as one a Durable Object takes, that means the same:
  * - a text search is `instr`, as a `like` pattern is at most 50 bytes there. Its text and column are lowercased already.
  * - over 100 parameters, each list of them (`in (?, ?, …)`) is one of JSON, and when that's still
- *   too many, as for rows inserted together, so is the whole statement's.
+ *   too many, as for rows inserted together, so is the whole statement's: one of them, or as many as
+ *   its values' bytes take.
  */
 export function withinLimits(sql: string, values: readonly unknown[]): { sql: string; values: unknown[] } {
   const max = /^\s*insert into a2_events/i.test(sql) ? EVENT_BYTES_MAX : VALUE_BYTES_MAX
@@ -83,14 +84,26 @@ export function withinLimits(sql: string, values: readonly unknown[]): { sql: st
   if (bound.length <= PARAMETERS_MAX) return { sql: text, values: bound }
 
   const nul = standIn(bound)
+  // Together the values can be over what one parameter takes, each within it: then they go in several.
+  const groups: unknown[][] = [[]]
+  let bytes = 0
+  const place = bound.map((value) => {
+    const size = encoder.encode(packed([value], nul)).byteLength
+    if (bytes + size > VALUE_BYTES_MAX && groups.at(-1)!.length > 0) {
+      groups.push([])
+      bytes = 0
+    }
+    bytes += size
+    return `?${groups.length}->>${groups.at(-1)!.push(value) - 1}`
+  })
   let nth = 0
   text = text.replace(PARTS, (part) =>
     part.startsWith("'")
       ? part
       : part.replace(/\?/g, () => {
-          const value = `(?1->>${nth})`
+          const value = `(${place[nth]})`
           return hasNul([bound[nth++]]) ? `replace(${value}, '${nul}', char(0))` : value
         }),
   )
-  return { sql: text, values: [packed(bound, nul)] }
+  return { sql: text, values: groups.map((group) => packed(group, nul)) }
 }

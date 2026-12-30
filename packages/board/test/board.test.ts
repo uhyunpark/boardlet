@@ -389,10 +389,10 @@ describe('messages', () => {
     const { body: pr } = await julian('POST', '/messages', {
       channel: 'prs',
       text: 'PR #1: Add filters',
-      labels: { pr: 'vercel/board#1', state: 'open' },
+      labels: { pr: 'acme/web#1', state: 'open' },
     })
     await julian('POST', '/messages', { re: pr.message.id, text: 'Looks FLAKY to me' })
-    await julian('POST', '/messages', { channel: 'prs', text: 'PR #2: Draft', labels: { pr: 'vercel/board#2', state: 'draft' } })
+    await julian('POST', '/messages', { channel: 'prs', text: 'PR #2: Draft', labels: { pr: 'acme/web#2', state: 'draft' } })
     await julian('POST', '/messages', { channel: 'prs', text: 'no labels here' })
 
     // The threads with a message that matches, each by its root.
@@ -400,7 +400,7 @@ describe('messages', () => {
       (await julian('GET', `/threads?${query}`)).body.threads.map((t: { message: { text: string } }) => t.message.text)
     // A key alone.
     expect(await texts('label=pr')).toEqual(['PR #1: Add filters', 'PR #2: Draft'])
-    expect(await texts(`label=${encodeURIComponent('pr=vercel/board#1')}`)).toEqual(['PR #1: Add filters'])
+    expect(await texts(`label=${encodeURIComponent('pr=acme/web#1')}`)).toEqual(['PR #1: Add filters'])
     expect(await texts(`label=${encodeURIComponent('state=open|draft')}&text=pr%20%23`)).toEqual(['PR #1: Add filters', 'PR #2: Draft'])
     // A root's label reaches its replies: the reply that says it wears none of its own.
     expect(await texts('label=pr&text=flaky')).toEqual(['PR #1: Add filters'])

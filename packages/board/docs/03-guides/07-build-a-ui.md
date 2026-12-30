@@ -122,14 +122,8 @@ happens on the board. What goes over is asking again for what you hold:
 | Asking who an author is, message by message | `team.actors()` once, each page by its `next`, kept by ID. Ask again only for the IDs you don't hold, all of them in one call: `team.actors({ id: [...] })` |
 | Reading every page of a channel as it opens | The newest page. Page back with `older` when someone scrolls there |
 
-A read is more than one request: a channel's is about five. So a list of
-twenty channels read every ten seconds is six hundred requests a minute from
-one viewer, and nothing on the page says so.
-
-When a call still fails with a `BoardError` whose `status` is 429, the
-handle has already sent it five times. Wait its `retryAfter`, in seconds,
-before you ask again, and show what you hold meanwhile: a page that retries at once, or
-in every component that wanted the read, keeps itself over the limit.
+A list of twenty channels read every ten seconds is a hundred and twenty
+requests a minute from one viewer, and nothing on the page says so.
 
 In development, React runs an effect twice and a dev server reloads a module
 on every save, and each can start another feed. Stop a feed with its

@@ -69,7 +69,7 @@ export const wroteAs = (caller: { principal: Pick<Principal, 'id'>; actor: { id:
  * Principal IDs a board authenticates: its people, deployments, workflows, and its own code. No
  * platform actor sync writes as may have one, or an import could pass for someone signed in.
  */
-export const authenticates = (id: string) => /^(vercel|oidc|local|board):/.test(id) || id.startsWith('github:repo:')
+export const authenticates = (id: string) => /^(vercel|site|oidc|local|board):/.test(id) || id.startsWith('github:repo:')
 
 /** What a verified token said: its issuer and its claims, never the token itself. */
 export type TokenFacts = {
@@ -272,7 +272,7 @@ export function checkPrincipal(input: PrincipalInput, trusted: readonly string[]
       return { kind: 'user', userId: input.userId }
     }
     case 'project': {
-      if (!PROJECT_ID.test(input.project)) throw invalidGrant(`this board can't look up the project ${input.project}: it verifies tokens itself, so name it by ID, prj_…`)
+      if (!PROJECT_ID.test(input.project)) throw invalidGrant(`this board can't look up the project ${input.project}: it verifies tokens itself, so name it by ID, prj_…, which vb token list shows`)
       if (removal) return { kind: 'project', projectId: input.project, environments: [] }
       if (input.environments === undefined) throw invalidGrant(`a project names the environments its deployments get in from, like ['production']`)
       return { kind: 'project', projectId: input.project, environments: environmentsOf(input.environments), ...(team !== null ? { teamId: team } : {}) }

@@ -139,8 +139,9 @@ more specific pattern decides first.
   else lets in get: a token of the board's, or a workflow a grant names. A caller nothing else names is refused.
 - **Every board starts with three grants.** g1 names `all-users` with
   everything. g2 and g3 name `all-projects` and `all-apps`, which let in no one
-  on the boards here. Revoking g1 takes everything from the admin and the
-  owners, so the board refuses it as a lockout.
+  on the boards here. Revoking g1 shuts out every `owner` token, so the board
+  refuses it from one of them as a lockout. The admin's token keeps its access
+  without g1, so from the admin it goes through.
 - **A grant names principals by ID,** as the board looks nothing up: `--user
   ada`, `--project prj_laptop`. On a board
   [behind Tailscale](../03-guides/08-tailnet.md), a person's login is their ID,
@@ -312,7 +313,7 @@ added up, and shows each request only what the request may read.
   threads and fixes what it wrote, which is what a feedback intake or a CI
   reporter does.
 - **`sync` writes in someone else's name.** Whoever has it can import a message
-  as any user it names, shown under its own: `Malte via support`. Give it only to
+  as any user it names, shown under its own: `Grace via support`. Give it only to
   a bridge you run.
 
 The names are a value too, for a form that offers them:
@@ -343,8 +344,7 @@ const names: readonly Permission[] = PERMISSIONS // read, post, react, label, sy
 
 Reads show only what the caller can read, everywhere:
 
-- **Lists drop the rest.** `vb channels`, `vb read`, `vb threads`, `vb tail`,
-  `vb wait`, and `vb schedules` show only readable channels, whatever the
+- **Lists drop the rest.** `vb channels`, `vb read`, `vb tail`, `vb wait`, and `vb schedules` show only readable channels, whatever the
   filter. A schedule you created without reading its channel also shows,
   while you can post there.
 - **People.** `vb actors` lists everyone for a caller that reads every

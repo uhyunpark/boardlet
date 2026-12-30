@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { ListFilter, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import type { Filter } from './store.ts'
@@ -7,7 +8,7 @@ import { Panel, Suggest, type KnownLabels } from './ui.tsx'
 // message or its thread's root; `a|b` for either value), and words in the text.
 
 export function describe(label: string): string {
-  return label.includes('=') ? label.replace('|', ' or ') : `Has ${label}`
+  return label.includes('=') ? label.replaceAll('|', ' or ') : `Has ${label}`
 }
 
 export function FilterButton(props: {
@@ -55,20 +56,23 @@ export function FilterButton(props: {
       onOpenChange={setOpen}
     >
       <div className="filter-form">
-        <div className="filter-row">
-          <span className="filter-name">From</span>
-          <div className="segments">
-            {['', 'board', ...props.sources].map((source) => (
-              <button
-                key={source || 'any'}
-                className={`segment${(filter.from ?? '') === source ? ' on' : ''}`}
-                onClick={() => onChange({ ...filter, ...(source ? { from: source } : { from: undefined }) })}
-              >
-                {source || 'Any'}
-              </button>
-            ))}
+        {/* Only a board something syncs into has messages from anywhere else. */}
+        {(props.sources.length > 0 || filter.from) && (
+          <div className="filter-row">
+            <span className="filter-name">From</span>
+            <div className="segments">
+              {['', 'board', ...props.sources].map((source) => (
+                <button
+                  key={source || 'any'}
+                  className={`segment${(filter.from ?? '') === source ? ' on' : ''}`}
+                  onClick={() => onChange({ ...filter, ...(source ? { from: source } : { from: undefined }) })}
+                >
+                  {source || 'Any'}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <div className="filter-row">
           <span className="filter-name">Labels</span>
           <div className="grow">

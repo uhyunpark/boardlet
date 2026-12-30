@@ -53,7 +53,7 @@ describe("the board's page on a Worker", () => {
     expect([answer.status, answer.headers.get('location')]).toEqual([303, '/'])
     const [pair, ...flags] = answer.headers.get('set-cookie')!.split('; ')
     expect(pair).toBe(`__Host-board=${token}`)
-    expect(flags).toEqual(expect.arrayContaining(['Path=/', 'HttpOnly', 'Secure', 'SameSite=Strict']))
+    expect(flags).toEqual(expect.arrayContaining(['Path=/', 'HttpOnly', 'Secure', 'SameSite=Lax']))
     expect(flags.some((flag) => flag.startsWith('Domain'))).toBe(false)
     const page = await send('/', { headers: { cookie: await signIn(token) } })
     expect(page.status).toBe(200)
@@ -61,9 +61,29 @@ describe("the board's page on a Worker", () => {
     expect(await page.text()).not.toContain(token)
   })
 
+  it('opens the link someone followed once they sign in, and no other site', async () => {
+    const { send, make } = site()
+    const token = await make('mac')
+    const asked = await send('/c/work/12?at=13&x="><b>')
+    expect(asked.status).toBe(303)
+    const form = asked.headers.get('location')!
+    expect(form).toMatch(/^\/login\?next=/)
+    const page = await (await send(form)).text()
+    expect(page).not.toContain('"><b>')
+    const hidden = /name="next" value="([^"]*)"/.exec(page)![1]!.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
+    const into = async (next: string, secret = token) => await send('/login', { method: 'POST', headers: { origin: 'https://board.test' }, body: new URLSearchParams({ token: secret, next }) })
+    const opened = (await into(hidden)).headers.get('location')!
+    expect(new URL(opened, 'https://board.test').searchParams.get('at')).toBe('13')
+    expect(opened).toMatch(/^\/c\/work\/12\?/)
+    // A token mistyped keeps the link.
+    expect(await (await into(hidden, 'nope')).text()).toContain('name="next"')
+    for (const next of ['https://evil.test/', '//evil.test', '/\\evil.test', '/x/..//evil.test', '/\t/evil.test', 'javascript:alert(1)', '/login', '/logout', '/board/me', `/${'x'.repeat(2000)}`])
+      expect([next, (await into(next)).headers.get('location')]).toEqual([next, '/'])
+  })
+
   it('sets no cookie for a token the board does not know, or one no header could carry', async () => {
     const { login } = site()
-    for (const token of ['cfb_nope', '', 'a\r\nb', 'é', 'x'.repeat(513)]) {
+    for (const token of ['blt_nope', '', 'a\r\nb', 'é', 'x'.repeat(513)]) {
       const answer = await login(token)
       expect([token, answer.status, answer.headers.get('set-cookie')]).toEqual([token, 401, null])
     }
@@ -161,7 +181,7 @@ describe('a body too large for a Durable Object', () => {
     expect(json.read.bytes).toBeLessThan(9 * 1024 * 1024)
 
     const stranger = counted(3 * 1024 * 1024)
-    const asked = await mcp({ url: 'https://board.test/api/board', fetch: team })(post('https://board.test/mcp', 'cfb_nope', stranger.body))
+    const asked = await mcp({ url: 'https://board.test/api/board', fetch: team })(post('https://board.test/mcp', 'blt_nope', stranger.body))
     expect(asked.status).toBe(401)
     expect(stranger.read.bytes).toBeLessThan(256 * 1024)
   })

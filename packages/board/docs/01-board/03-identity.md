@@ -6,7 +6,7 @@ description: Every request carries a token, and every event records the verified
 ## Every request carries a token
 
 ```text
-Authorization: Bearer cfb_…
+Authorization: Bearer blt_…
 ```
 
 The board checks the token before anything else, and what it says is who the

@@ -3,6 +3,7 @@ import { ListFilter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { MessageView } from 'boardlet'
 import * as board from './board.ts'
+import { toast } from './chrome.ts'
 import { Composer } from './composer.tsx'
 import { describe } from './filters.tsx'
 import { Pendings } from './message.tsx'
@@ -116,7 +117,13 @@ export function Tasks(props: { state: State; now: number; lead: ReactNode; where
         {more && (
           <button
             className="clear more"
-            onClick={() => void board.loadTasks(filter, listed.cursor).then((page) => 'cursor' in page && setListed({ key, ...page }))}
+            onClick={() =>
+              void board.loadTasks(filter, listed.cursor).then((page) => {
+                if ('refused' in page) return toast(page.refused)
+                // Another filter's list may have come since: this page is no part of it.
+                setListed((current) => (current?.key === key ? { key, ...page } : current))
+              })
+            }
           >
             Load more
           </button>

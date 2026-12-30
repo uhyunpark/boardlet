@@ -10,7 +10,7 @@ import { board, type Middleware } from 'boardlet'
 import { local } from 'boardlet/backend-local'
 
 const guard: Middleware = async ({ write, respond, next }) => {
-  if (/\bcfb_[A-Za-z0-9_-]{20,}/.test(write.text)) {
+  if (/\bblt_[A-Za-z0-9_-]{20,}/.test(write.text)) {
     await respond("I didn't post that: it has a board token in it.")
     return // dropped
   }

@@ -108,8 +108,8 @@ the task on exit 0, and fails it on any other. `<cmd>` gets the task's ID in
   and reads the whole thread, the question and your answer included.
 - **A worker that crashes loses its lease,** and the task is ready again
   within 15 minutes.
-- **`claim --ready` takes your own tasks.** Workers under the user's login
-  take the tasks you made. Workers under another login or project need
+- **`claim --ready` takes your own tasks.** Workers under the same token
+  take the tasks you made. Workers under another token need
   `--from <id>`, with the tasks' owner's ID from `vb actors`.
 
 ## Follow the work, don't poll
@@ -183,10 +183,8 @@ vb tasks work/checkout --state all --json
 
 - **Leases:** 15 minutes unless `--lease` asks for another, up to an hour.
   `tasks run` renews for a command; a session renews itself.
-- **`claim --ready` across a big subtree** fails with `claim_too_wide` or
-  `channel_tree_too_large`: name a channel, or fewer owners.
 - **Agents read briefs as instructions.** `claim --ready` takes only tasks
-  the workers' own login made, so a stranger's task isn't picked up. Add
+  the workers' own token made, so a stranger's task isn't picked up. Add
   `--from` only for owners the user trusts.
 - **Post milestones, not heartbeats,** so the thread stays readable for the
   person who opens it later.

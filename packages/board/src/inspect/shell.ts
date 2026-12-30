@@ -1,10 +1,11 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import type { ProfileOption } from '../client/client.ts'
 import { VERSION } from '../version.ts'
 
 // What every inspector serves alike, on this machine (`server.ts`) or in your app (`handler.ts`):
 // the page's HTML, its policy, and which proxied paths it refuses.
 
-const attribute = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+export const attribute = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 /**
  * The page, with what only it is told: its credential for the proxy, the profile it starts as, and

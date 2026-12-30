@@ -44,7 +44,7 @@ you move on to its `cursor`.
 
 ## People and files
 
-- `vb actors --json` lists handles to mention. `@nico/codex` is an
+- `vb actors --json` lists handles to mention. `@ada/codex` is an
   agent profile: a message's `by.profile` says which of a person's agents
   wrote it.
 - A thread's text output ends each file line with an attachment ID:
