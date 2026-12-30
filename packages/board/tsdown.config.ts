@@ -42,6 +42,8 @@ export default defineConfig([
       conformance: 'src/conformance/index.ts',
       // `@vercel/board/backend-local`: a board kept in this process, Node only.
       'backend-local': 'src/backend-local/index.ts',
+      // `backend-cloudflare`: a board in a Durable Object, for Workers with `nodejs_compat`.
+      'backend-cloudflare': 'src/backend-cloudflare/index.ts',
       // `@vercel/board/backend-postgres`: a board on Postgres, Node only, with `pg` installed.
       'backend-postgres': 'src/backend-postgres/index.ts',
       'backend-postgres/scheduler-vercel': 'src/backend-postgres/scheduler-vercel.ts',

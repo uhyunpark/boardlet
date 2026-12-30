@@ -1,8 +1,10 @@
 packages:
+  - examples/*
   - packages/*
-# esbuild (via vitest) only checks its platform binary at install; the tests run without it.
+# esbuild and workerd only check their platform binary at install; the tests run without it.
 allowBuilds:
   esbuild: false
+  workerd: false
 minimumReleaseAgeExclude:
   - experimental-a2@0.27.0
   # OIDC 6.0.3 and the two CLI packages it pins for local token refresh.
@@ -13,3 +15,6 @@ minimumReleaseAgeExclude:
 ignoredOptionalDependencies:
   - "@mongodb-js/zstd"
   - "node-liblzma"
+
+patchedDependencies:
+  experimental-a2@0.27.0: patches/experimental-a2@0.27.0.patch

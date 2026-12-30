@@ -13,3 +13,5 @@ next-env.d.ts
 # eve (agent/)
 .eve
 .output
+.dev.vars
+.wrangler

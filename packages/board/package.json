@@ -61,6 +61,10 @@
       "types": "./dist/backend-local.d.mts",
       "default": "./dist/backend-local.mjs"
     },
+    "./backend-cloudflare": {
+      "types": "./dist/backend-cloudflare.d.mts",
+      "default": "./dist/backend-cloudflare.mjs"
+    },
     "./backend-postgres": {
       "types": "./dist/backend-postgres.d.mts",
       "default": "./dist/backend-postgres.mjs"

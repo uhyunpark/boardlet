@@ -7,14 +7,14 @@ import { ddl, type Db, type Sql } from './sql.ts'
  * `$1` → `?`, with the value each `?` takes in `order`. Plain `?`s, not SQLite's `?1`: before
  * 22.20, `node:sqlite` can't bind a statement that uses a numbered parameter twice or skips one.
  */
-const positional = (text: string) => {
+export const positional = (text: string) => {
   const order: number[] = []
   const sql = text.replace(/\$(\d+)/g, (_, n: string) => (order.push(Number(n) - 1), '?'))
   return { sql, order }
 }
 
 /** SQLite has no booleans. */
-const bind = (value: unknown) => (typeof value === 'boolean' ? (value ? 1 : 0) : (value ?? null))
+export const bind = (value: unknown) => (typeof value === 'boolean' ? (value ? 1 : 0) : (value ?? null))
 
 /**
  * The tables on `node:sqlite`, at `path` (`:memory:` works). Every transaction

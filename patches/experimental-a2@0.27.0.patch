@@ -1,0 +1,82 @@
+diff --git a/dist/store-sqlite.d.ts b/dist/store-sqlite.d.ts
+index 5edb36c411045d6b361d98c796c0b5b3ca3cc54b..5cad4b38d255067e80324496d5310187d5ef2286 100644
+--- a/dist/store-sqlite.d.ts
++++ b/dist/store-sqlite.d.ts
+@@ -1,6 +1,20 @@
+ import { r as Clock, s as IdSource, t as A2Store } from "./store-Bjy3kf35.js";
+ //#region src/store-sqlite.d.ts
++/** An open SQLite database, used instead of a file: a Durable Object's, say. Every call is synchronous. */
++type SqliteDatabase = {
++  exec(sql: string): void;
++  prepare(sql: string): {
++    all(...values: unknown[]): Record<string, unknown>[];
++    get(...values: unknown[]): Record<string, unknown> | undefined;
++    run(...values: unknown[]): { changes: number | bigint };
++  };
++  /** Runs `body` in one transaction: it commits when it returns, and rolls back when it throws. */
++  transaction<T>(body: () => T): T;
++  close(): void;
++};
+ type SqliteStoreOptions = {
++  /** An open database to keep the store in, instead of the file at `path`. */
++  database?: SqliteDatabase;
+   /** Database file path. Defaults to `.a2/dev.db`; `:memory:` works. */
+   path?: string;
+   /** Injectable clock — every stored timestamp comes from here. */
+@@ -14,5 +28,5 @@ type SqliteStore = A2Store & {
+ };
+ declare function sqlite(options?: SqliteStoreOptions): SqliteStore;
+ //#endregion
+-export { SqliteStore, SqliteStoreOptions, sqlite };
++export { SqliteDatabase, SqliteStore, SqliteStoreOptions, sqlite };
+ //# sourceMappingURL=store-sqlite.d.ts.map
+\ No newline at end of file
+diff --git a/dist/store-sqlite.js b/dist/store-sqlite.js
+index 45049d9fd22955918caf8e35c268f945bd832d14..6495cb11d879fc1ab90745167be37987dc368603 100644
+--- a/dist/store-sqlite.js
++++ b/dist/store-sqlite.js
+@@ -5,7 +5,6 @@ import { i as idleLogCursor, n as decodeCause, r as decodeReturnedEventIds, t as
+ import { n as SYSTEM_CLOCK, t as RANDOM_IDS } from "./store-N8PXxDAS.js";
+ import { dirname, resolve } from "node:path";
+ import { mkdirSync } from "node:fs";
+-import { DatabaseSync } from "node:sqlite";
+ //#region src/store-sqlite.ts
+ /**
+ * experimental-a2/store-sqlite — sqlite store backend (the dev default, `.a2/dev.db`).
+@@ -226,14 +225,19 @@ function sqlite(options = {}) {
+ 	const path = options.path ?? ".a2/dev.db";
+ 	const clock = options.clock ?? SYSTEM_CLOCK;
+ 	const generateId = options.ids ?? RANDOM_IDS;
+-	if (path !== ":memory:") mkdirSync(dirname(resolve(
+-		/* turbopackIgnore: true */
+-		path
+-	)), { recursive: true });
+-	const db = new DatabaseSync(path);
+-	db.exec("pragma busy_timeout = 5000");
+-	setWalJournalMode(db);
+-	db.exec("pragma synchronous = normal");
++	const given = options.database;
++	let db = given;
++	if (!given) {
++		const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
++		if (path !== ":memory:") mkdirSync(dirname(resolve(
++			/* turbopackIgnore: true */
++			path
++		)), { recursive: true });
++		db = new DatabaseSync(path);
++		db.exec("pragma busy_timeout = 5000");
++		setWalJournalMode(db);
++		db.exec("pragma synchronous = normal");
++	}
+ 	if (db.prepare("select 1 from pragma_table_info('a2_events') where name = ?").get("processed_at")) {
+ 		db.close();
+ 		throw new A2Error("STORE_NOT_CONFIGURED", `the sqlite database at '${path}' has the A2 layout from before consumers; delete it, or point the store at a fresh database file`);
+@@ -343,7 +347,7 @@ function sqlite(options = {}) {
+ 		const cursor = cursorOf(sessionId, cause);
+ 		if (!cursor || toNumber(cursor.head) !== cause.index || Number(cursor.attempt_count) !== cause.attempt || cursor.failed_at !== null) throw supersededAttemptError(sessionId, cause);
+ 	};
+-	const tx = (fn) => {
++	const tx = given ? (fn) => given.transaction(fn) : (fn) => {
+ 		db.exec("begin immediate");
+ 		try {
+ 			const result = fn();
