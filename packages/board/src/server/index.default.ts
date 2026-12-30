@@ -1,4 +1,4 @@
-// `@vercel/board` outside Node (a browser, say): board() with nothing that needs Node. It finds no
+// `cf-board` outside Node (a browser, say): board() with nothing that needs Node. It finds no
 // credentials, team, or project in the environment, and verifies no tokens by itself, so pass `fetch`,
 // an `api` that adds the credentials, or a backend (and to serve requests, `authenticate` and
 // `project`); everything else runs as it does in Node.

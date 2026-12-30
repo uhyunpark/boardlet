@@ -1,4 +1,4 @@
-import type { BoardEventView } from '@vercel/board'
+import type { BoardEventView } from 'cf-board'
 import * as board from './board.ts'
 import { pointAt } from './nav.tsx'
 import { mentionOf, namesOf } from './store.ts'

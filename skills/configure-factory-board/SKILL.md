@@ -108,18 +108,18 @@ wrong project/team/environment/audience tokens are rejected, and Factory threads
 (including those with PR labels) do not trigger Pi or external sync. Confirm
 existing `dev` routing still works with mocked providers before deploying.
 
-Use the published `@vercel/board` CLI (`board` or `vb`); the old `vboard` package
+Use the published `cf-board` CLI (`board` or `vb`); the old `vboard` package
 and `.vboard/config.json` link are obsolete. If upgrading a global installation,
 remove the old `vboard` package first to avoid a `vb` executable conflict, then
-install `@vercel/board`. Point it at the board with `--url <board-url>` or
+install `cf-board`. Point it at the board with `--url <board-url>` or
 `BOARD_URL`; there's no project config. Factory does
 not need that CLI or config in its sandbox: it supplies a scoped tool.
 
 As a person with access to the board project, substitute the actual origin:
 
 ```bash
-npx --yes @vercel/board@latest --url https://BOARD_HOST/api/board channels
-npx --yes @vercel/board@latest --url https://BOARD_HOST/api/board inspect --no-open
+npx --yes cf-board@latest --url https://BOARD_HOST/api/board channels
+npx --yes cf-board@latest --url https://BOARD_HOST/api/board inspect --no-open
 ```
 
 Local inspection uses the CLI's existing person-login behavior. A local simulated

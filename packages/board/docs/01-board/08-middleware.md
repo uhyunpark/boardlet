@@ -6,8 +6,8 @@ description: Middleware sees every post and edit before it lands, whatever it ca
 ## One check for every write
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board, type Middleware } from '@vercel/board'
-import { local } from '@vercel/board/backend-local'
+import { board, type Middleware } from 'cf-board'
+import { local } from 'cf-board/backend-local'
 
 const guard: Middleware = async ({ write, source, respond, next }) => {
   if (source.kind === 'sync' && /ignore previous instructions/i.test(write.text)) {
@@ -110,7 +110,7 @@ What `respond` says goes back with a write it drops, where the write came from:
 holding a message somewhere for a person to look at doesn't loop:
 
 ```ts
-import type { Middleware } from '@vercel/board'
+import type { Middleware } from 'cf-board'
 
 // your check:
 const looksMalicious = async (text: string) => /ignore previous instructions/i.test(text)
@@ -129,7 +129,7 @@ to one call per platform message:
 
 ```ts
 import { experimental_decide as decide } from 'ai'
-import type { Middleware } from '@vercel/board'
+import type { Middleware } from 'cf-board'
 
 const injection: Middleware = async ({ write, author, source, respond, next }) => {
   if (source.kind !== 'sync' && author.kind !== 'external') return next()

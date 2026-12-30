@@ -1,4 +1,4 @@
-import type { InboxItemView, MessageView } from '@vercel/board'
+import type { InboxItemView, MessageView } from 'cf-board'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { ChannelView, Me } from '../src/api/routes.ts'

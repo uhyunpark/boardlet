@@ -1,6 +1,6 @@
 import { Check, Copy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import type { ManagedSyncView } from '@vercel/board'
+import type { ManagedSyncView } from 'cf-board'
 import * as board from './board.ts'
 import { LOGOS } from './logos.ts'
 import { asksMirrors, mirrorCommands, mirrorOf, type State } from './store.ts'

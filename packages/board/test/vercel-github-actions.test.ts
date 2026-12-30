@@ -91,7 +91,7 @@ describe("a GitHub Actions job on Vercel's board", () => {
     vi.stubEnv('VERCEL_ORG_ID', 'team_test')
     await board({ backend: nodeVercel() }).me()
     expect(new Set(sent)).toEqual(new Set([`Bearer ${RUN}`]))
-    expect(new Set(agents)).toEqual(new Set([`@vercel/board/${VERSION} (sdk)`]))
+    expect(new Set(agents)).toEqual(new Set([`cf-board/${VERSION} (sdk)`]))
   })
 
   it('sends it only when nothing ahead of it applies: an app\'s login, the deployment\'s token, BOARD_TOKEN, or VERCEL_AUTH_TOKEN', async () => {

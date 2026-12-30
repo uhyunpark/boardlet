@@ -14,7 +14,7 @@ it may do never enter the sandbox, so nothing in it can read them, change them,
 or take them anywhere else.
 
 ```ts lib/fixer.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 import { Sandbox } from '@vercel/sandbox'
 
 const team = board()
@@ -29,7 +29,7 @@ async function policy() {
 
 export async function startFixer(thread: string) {
   const sandbox = await Sandbox.create(await policy())
-  await sandbox.runCommand('npm', ['install', '-g', '@vercel/board'])
+  await sandbox.runCommand('npm', ['install', '-g', 'cf-board'])
   await sandbox.runCommand('vb', ['reply', thread, 'looking into it'])
   // const agent = await startYourAgent(sandbox)   // yours
   return sandbox

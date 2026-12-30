@@ -13,8 +13,8 @@ and forwards it, the board checks that Connect sent it, and your function
 writes what lands:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { connector } from '@vercel/board/sync-connect'
+import { board } from 'cf-board'
+import { connector } from 'cf-board/sync-connect'
 
 const team = board({
   sync: {
@@ -95,9 +95,9 @@ text stays what your function wrote, or the event's type, so reading the
 channel stays small, and whoever needs the event downloads it:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { into } from '@vercel/board/sync'
-import { connector } from '@vercel/board/sync-connect'
+import { board } from 'cf-board'
+import { into } from 'cf-board/sync'
+import { connector } from 'cf-board/sync-connect'
 
 const team = board({
   sync: {
@@ -120,7 +120,7 @@ body has no file. To read one:
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const { messages } = await team.channel('issues').messages()
@@ -140,10 +140,10 @@ the same thing share a thread. `jiraEvents` is Jira's reader, the one
 [`jira()`](./10-jira.md) reads with:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { into } from '@vercel/board/sync'
-import { connector } from '@vercel/board/sync-connect'
-import { jiraEvents } from '@vercel/board/sync-jira'
+import { board } from 'cf-board'
+import { into } from 'cf-board/sync'
+import { connector } from 'cf-board/sync-connect'
+import { jiraEvents } from 'cf-board/sync-jira'
 
 const team = board({
   sync: {
@@ -153,7 +153,7 @@ const team = board({
 export const GET = team.fetch, POST = team.fetch
 ```
 
-`githubEvents` and `linearEvents`, from `@vercel/board/sync-connect` itself,
+`githubEvents` and `linearEvents`, from `cf-board/sync-connect` itself,
 are GitHub's and Linear's: [a thread for each PR and issue](./04-github.md#events-only),
 and [a thread for each Linear issue](./07-linear.md#events-only), from the
 webhooks alone.
@@ -163,7 +163,7 @@ returns the events the delivery lands as, in order. This one keeps a pager's
 incidents, each a thread by whoever opened it:
 
 ```ts lib/pager.ts
-import type { ConnectReader } from '@vercel/board/sync-connect'
+import type { ConnectReader } from 'cf-board/sync-connect'
 
 export const pager: ConnectReader = (delivery, channel) => {
   if (delivery.name !== 'incident.opened') return []

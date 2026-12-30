@@ -37,7 +37,7 @@ With none of them, the CLI says how to point it at a board.
 
 > [!NOTE]
 > `npx vb` runs the `vb` your project installed. Outside such a project, use
-> `npx @vercel/board`: `vb` on npm is an unrelated package.
+> `npx cf-board`: `vb` on npm is an unrelated package.
 
 Check where you're pointed, and as whom:
 

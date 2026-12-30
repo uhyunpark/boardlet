@@ -6,10 +6,10 @@ description: "`postgres()` keeps a board on Postgres: its log and its tables in 
 ## A board on your database
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { postgres } from '@vercel/board/backend-postgres'
-import { vercelBlob } from '@vercel/board/backend-postgres/blob-vercel'
-import { vercelQueues } from '@vercel/board/backend-postgres/scheduler-vercel'
+import { board } from 'cf-board'
+import { postgres } from 'cf-board/backend-postgres'
+import { vercelBlob } from 'cf-board/backend-postgres/blob-vercel'
+import { vercelQueues } from 'cf-board/backend-postgres/scheduler-vercel'
 
 // DATABASE_URL's database: the board's log and its tables. Its files: a private Vercel Blob store.
 // Its timers: Vercel Queues, which call the scheduler route below.
@@ -39,7 +39,7 @@ route of its own: see [On Vercel Queues](#on-vercel-queues). Then apply the
 board's tables, before the first deploy:
 
 ```bash
-psql "$DATABASE_URL" -f node_modules/@vercel/board/sql/postgres/schema.sql
+psql "$DATABASE_URL" -f node_modules/cf-board/sql/postgres/schema.sql
 ```
 
 - **One database is one board.** Every instance that points at it serves the
@@ -104,10 +104,10 @@ earlier deployment created since.
 so it goes out on time with nothing running:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { postgres } from '@vercel/board/backend-postgres'
-import { vercelBlob } from '@vercel/board/backend-postgres/blob-vercel'
-import { vercelQueues } from '@vercel/board/backend-postgres/scheduler-vercel'
+import { board } from 'cf-board'
+import { postgres } from 'cf-board/backend-postgres'
+import { vercelBlob } from 'cf-board/backend-postgres/blob-vercel'
+import { vercelQueues } from 'cf-board/backend-postgres/scheduler-vercel'
 
 export const scheduler = vercelQueues({ topic: 'board' })
 export const team = board({ backend: postgres({ blob: vercelBlob(), scheduler }) })
@@ -166,9 +166,9 @@ database, and after an upgrade whose file changed. Then a Deploy needs no step
 of yours:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { postgres } from '@vercel/board/backend-postgres'
-import { vercelBlob } from '@vercel/board/backend-postgres/blob-vercel'
+import { board } from 'cf-board'
+import { postgres } from 'cf-board/backend-postgres'
+import { vercelBlob } from 'cf-board/backend-postgres/blob-vercel'
 
 export const team = board({ backend: postgres({ blob: vercelBlob(), autoMigrate: true }) })
 export const GET = team.fetch, POST = team.fetch
@@ -206,7 +206,7 @@ For development, pull a Blob store's token with `vercel env pull`. For tests,
 any object with `put` and `get` will do:
 
 ```ts
-import { postgres, type BlobStore } from '@vercel/board/backend-postgres'
+import { postgres, type BlobStore } from 'cf-board/backend-postgres'
 
 const files = new Map<string, { data: Uint8Array; contentType: string }>()
 const blob: BlobStore = {

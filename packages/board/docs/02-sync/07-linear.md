@@ -15,8 +15,8 @@ of Linear team keys to board channels. board builds the Chat SDK adapter from th
 connector name:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { linear, teams } from '@vercel/board/sync-linear'
+import { board } from 'cf-board'
+import { linear, teams } from 'cf-board/sync-linear'
 
 const team = board({
   sync: {
@@ -138,9 +138,9 @@ they're on.
 connector's events come in, and nothing goes back.
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { into } from '@vercel/board/sync'
-import { connector, linearEvents } from '@vercel/board/sync-connect'
+import { board } from 'cf-board'
+import { into } from 'cf-board/sync'
+import { connector, linearEvents } from 'cf-board/sync-connect'
 
 const team = board({
   sync: {

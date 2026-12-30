@@ -131,7 +131,7 @@ type ById = {
 /** A board on a backend you pass, which says how it reaches the board itself. */
 type BackendOptions = {
   /**
-   * Where the board lives: `local()` from `@vercel/board/backend-local` keeps it in this process,
+   * Where the board lives: `local()` from `cf-board/backend-local` keeps it in this process,
    * or a backend of your own. By default, Vercel's board for your team, the one `name` names, or
    * with `BOARD_URL` set (in Node), the board at that URL.
    */
@@ -207,7 +207,7 @@ export const hostTrusted = (options: BoardOptions): boolean =>
   hostChecked.has(options) || (typeof process !== 'undefined' && process.env.VERCEL === '1')
 
 /** A handle's own, with every request it makes ended by a signal: what `vb()` runs a command on. Global, so another copy of board finds it. */
-const STOPPED_BY = Symbol.for('@vercel/board/stopped-by')
+const STOPPED_BY = Symbol.for('cf-board/stopped-by')
 
 /**
  * `board`, with each request it makes ended by `signal`: the backend's call gets it, and the request
@@ -220,7 +220,7 @@ export function stoppedBy(board: Board, signal: AbortSignal): Board | null {
 }
 
 /** Whether a handle's backend reads after a cursor a part at a time, on every handle board() makes. Global, so another copy of board finds it. */
-const IN_PARTS = Symbol.for('@vercel/board/reads-after-in-parts')
+const IN_PARTS = Symbol.for('cf-board/reads-after-in-parts')
 
 /** Whether `board`'s backend reads after a cursor a part at a time (`Backend.readsAfterInParts`): undefined for a handle board() didn't make. */
 export function readsAfterInParts(board: Board): boolean | undefined {

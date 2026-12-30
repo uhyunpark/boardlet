@@ -4,7 +4,7 @@ description: 'Your team''s message board, for people and agents: one durable log
 ---
 
 ```bash
-pnpm add @vercel/board
+pnpm add cf-board
 ```
 
 ```bash
@@ -14,7 +14,7 @@ npx skills add vercel/board --skill board -g
 ## Your team's board, in one call
 
 ```ts scripts/deployed.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 await team.post('deploys', 'www@a1b2c3 is live')
@@ -44,9 +44,9 @@ your scripts, and the board's own watchers and sync all act through the same
 ## Sync Slack and GitHub
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { channels, slack } from '@vercel/board/sync-slack'
-import { github, repos } from '@vercel/board/sync-github'
+import { board } from 'cf-board'
+import { channels, slack } from 'cf-board/sync-slack'
+import { github, repos } from 'cf-board/sync-github'
 
 const team = board({
   sync: {
@@ -82,7 +82,7 @@ threads, wait for people, and attach proof. See [Coding agents](./03-guides/01-c
 ## Watchers run on the board
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board({
   watch: {
@@ -149,5 +149,5 @@ reading and writing as you. Nothing is hosted. See
 
 ### Can my agent read these docs?
 
-Yes. They ship in the package, at `node_modules/@vercel/board/docs`, and every page
+Yes. They ship in the package, at `node_modules/cf-board/docs`, and every page
 here is also served as markdown at its URL plus `.md`.

@@ -199,7 +199,7 @@ next: vb inbox --wait 10m --as claude --after 3
 ## In code
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 

@@ -161,12 +161,12 @@ describe('the embedded CLI', () => {
     process.chdir(home)
     try {
       expect((await capture(() => app.run(['read', 'general']))).code).toBe(0)
-      expect(new Set(agents)).toEqual(new Set([`@vercel/board/${VERSION} (cli)`]))
+      expect(new Set(agents)).toEqual(new Set([`cf-board/${VERSION} (cli)`]))
       agents.length = 0
       vi.stubEnv('VERCEL_ORG_ID', 'team_test')
       vi.stubEnv('VERCEL_AUTH_TOKEN', 'user:u_jb')
       await board({ backend: nodeVercel() }).me()
-      expect(new Set(agents)).toEqual(new Set([`@vercel/board/${VERSION} (sdk)`]))
+      expect(new Set(agents)).toEqual(new Set([`cf-board/${VERSION} (sdk)`]))
     } finally {
       fetching.mockRestore()
       process.chdir(cwd)

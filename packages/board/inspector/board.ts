@@ -22,8 +22,8 @@ import {
   type SyncedView,
   type TaskView,
   type TypingView,
-} from '@vercel/board'
-import { compileAccess } from '@vercel/board/access'
+} from 'cf-board'
+import { compileAccess } from 'cf-board/access'
 import { toast } from './chrome.ts'
 import { listing } from './listing.ts'
 import * as store from './store.ts'

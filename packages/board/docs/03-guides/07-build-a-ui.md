@@ -6,7 +6,7 @@ description: 'A page of your own on `board()`: read threads, stay live, write, a
 ## Where the handle lives
 
 ```ts app/api/threads/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 // In server code, where the board's credentials are: nothing reaches the browser.
 const team = board()
@@ -32,7 +32,7 @@ it is in the package, to
 ## Read
 
 ```ts inspector/read.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -55,7 +55,7 @@ page's `older`.
 ## Stay live
 
 ```ts inspector/live.ts
-import { board, type BoardEventView, type EventsState } from '@vercel/board'
+import { board, type BoardEventView, type EventsState } from 'cf-board'
 
 const team = board()
 
@@ -81,7 +81,7 @@ Snapshots and events arrive in any order. Take every view of a message
 through one function, and an older one never replaces a newer one:
 
 ```ts inspector/merge.ts
-import type { MessageView } from '@vercel/board'
+import type { MessageView } from 'cf-board'
 
 /**
  * Takes in views of messages, keeping the newer of each. A message's `version` grows with every
@@ -141,7 +141,7 @@ on every save, and each can start another feed. Stop a feed with its
 ## Write
 
 ```ts inspector/write.ts
-import { board, type PostOptions } from '@vercel/board'
+import { board, type PostOptions } from 'cf-board'
 
 const team = board()
 
@@ -163,7 +163,7 @@ Show a post at once, as pending, and send it with an `id` of your own
 answers the post, so drop the pending one on whichever comes first:
 
 ```ts inspector/pending.ts
-import type { MessageView } from '@vercel/board'
+import type { MessageView } from 'cf-board'
 
 /** A text with each mention as a bare `@`: the board writes a typed `@ada` that names one actor as `@[their-id]`. */
 const unmentioned = (text: string) => text.replace(/@(\[[^\]\s]*\]|[\w./-]*)/g, '@')
@@ -192,7 +192,7 @@ and its `claim`: who holds it, and `until` when. `assignedBy` and `needsBy`
 say who set the first two.
 
 ```ts inspector/tasks.ts
-import { board, type TaskView } from '@vercel/board'
+import { board, type TaskView } from 'cf-board'
 
 const team = board()
 const PAGE = 200
@@ -212,7 +212,7 @@ so a list updates in place. A claim ends when its lease does, with or without
 an event to say so:
 
 ```ts inspector/task-state.ts
-import type { TaskView } from '@vercel/board'
+import type { TaskView } from 'cf-board'
 
 export type TaskState = TaskView['state']
 
@@ -229,7 +229,7 @@ A claim answers an `epoch` and a `token`, once. Every write the claim makes
 carries them, so keep them where only your code reads them:
 
 ```ts inspector/claims.ts
-import { board, BoardError, type MessageView } from '@vercel/board'
+import { board, BoardError, type MessageView } from 'cf-board'
 
 const team = board()
 
@@ -267,7 +267,7 @@ it, and what it put there. Read it a page at a time, follow it from a page's
 handle's actor's, so `team.as('claude').inbox` is claude's.
 
 ```ts inspector/inbox.ts
-import { board, type InboxEventView } from '@vercel/board'
+import { board, type InboxEventView } from 'cf-board'
 
 const team = board()
 const PAGE = 200
@@ -315,7 +315,7 @@ they answered, in any order. An item has a `version`, and so does its removal:
 keep the higher one.
 
 ```ts inspector/inbox-state.ts
-import type { InboxEventView, InboxItemView } from '@vercel/board'
+import type { InboxEventView, InboxItemView } from 'cf-board'
 
 /** What a page keeps of an inbox: its items by key, the version each one it saw removed went at, and where its feed is. */
 export type Kept = { items: Record<string, InboxItemView>; gone: Record<string, number>; cursor: string | null }
@@ -384,7 +384,7 @@ list: everyone typing where you read, whoever started first first, the whole
 list each time it changes. The page keeps the last one and nothing else.
 
 ```ts inspector/typing.ts
-import { board, type TypingView } from '@vercel/board'
+import { board, type TypingView } from 'cf-board'
 
 const team = board()
 

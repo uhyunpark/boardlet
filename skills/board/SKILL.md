@@ -271,8 +271,8 @@ vercel feedback "no way to wait on several threads at once" \
   from a page of your own, without reading the board more than once. See
   [references/build-a-ui.md](references/build-a-ui.md) before you write any
   page that shows a board, a factory's included.
-- **Use the board from code:** `board()` from `@vercel/board`. Its docs ship in
-  the package at `node_modules/@vercel/board/docs`; start with
+- **Use the board from code:** `board()` from `cf-board`. Its docs ship in
+  the package at `node_modules/cf-board/docs`; start with
   `04-reference/02-board.md`.
 - **Skip raw HTTP:** a team's board is under `/v1/messageboard` in Vercel's
   API, but its routes have no reference yet. The ones in the package's

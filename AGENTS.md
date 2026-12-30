@@ -1,6 +1,6 @@
 # agents guide
 
-board is one npm package, `@vercel/board` (`packages/board`): `board()`, the handle that
+board is one npm package, `cf-board` (`packages/board`): `board()`, the handle that
 serves a board and acts on it, its backends, and the CLI (`board`, alias `vb`). [SPEC.md](./SPEC.md) is
 the design; read it before changing behavior.
 
@@ -32,7 +32,7 @@ A change people will notice gets a changeset (`pnpm changeset`); its PR is
 titled and described as [pr titles and descriptions](#pr-titles-and-descriptions)
 says. On `main`,
 `.github/workflows/release.yml` opens a "Version Packages" PR; merging it
-publishes `@vercel/board` to npm by trusted publishing (OIDC, no token). npm attaches
+publishes `cf-board` to npm by trusted publishing (OIDC, no token). npm attaches
 provenance to a release on its own, which it does only from a public repo: the
 workflow has no flag for it. The CLI and the API read their version from
 `package.json`, so never edit `src/version.ts` to bump it.
@@ -88,9 +88,9 @@ miss. Nothing else.
   gets signatures and shapes (`GET /links?url= → ThreadView`). A breaking
   change says who breaks and what to do instead.
 - **Imports, always.** Every SDK sample starts with its imports, each
-  `@vercel/board/*` one included, before and after alike: which entry point a name
+  `cf-board/*` one included, before and after alike: which entry point a name
   comes from is part of the API, and a reviewer judges it from the sample
-  (`import { channels, slack } from '@vercel/board/sync-slack'`).
+  (`import { channels, slack } from 'cf-board/sync-slack'`).
 - **Evidence matches the claim.** A bug fix names the test that fails without
   it, and shows the wrong output on `main` beside the right one. A UI change
   gets a screenshot, or a short video for a flow. Mocking board's own code
@@ -104,7 +104,7 @@ The pr-description skill (`.claude/skills/pr-description`) says how to get the e
 ## swarm (`templates/swarm`)
 
 A template people fork for a swarm of agents on one queue. It stands alone: it
-runs the `@vercel/board` release on npm, not this checkout, and `board()`, so
+runs the `cf-board` release on npm, not this checkout, and `board()`, so
 the team's board, or `BOARD_URL`'s. Keep it generic: no names, teams, boards, or
 URLs of ours, and `acme/web` where it needs a project. Run it against
 `vb serve`, never a team's board.
@@ -113,7 +113,7 @@ URLs of ours, and `acme/web` where it needs a project. Run it against
   root is a task, and the board keeps who holds it, what it waits for, and how
   it ended. `JOIN.md` gives agents the steps as `vercel board tasks` commands
   (Vercel CLI 66.2.0 or later), `scripts/worker.ts` takes the same ones from
-  the `@vercel/board` handle, and the sandboxed runner (`sandbox/runner.ts`)
+  the `cf-board` handle, and the sandboxed runner (`sandbox/runner.ts`)
   runs them with the package's own CLI, which reaches the run's board by URL
   under the sandbox's network policy; change one and change the others.
 - **Runs are launched from the page** (`app/page.tsx`, the routes in
@@ -146,13 +146,13 @@ URLs of ours, and `acme/web` where it needs a project. Run it against
 
 A template people fork to start a UI of their own: the inspector's page as
 source in a Next.js app, on the team's board. It stands alone as the swarm
-does: it runs the `@vercel/board` release on npm, not this checkout. Keep it
+does: it runs the `cf-board` release on npm, not this checkout. Keep it
 generic.
 
 - **Its `inspector/` is the release's page, copied,** and never edited here:
   change the page in `packages/board/inspector`. After a release, bump the
-  template's `@vercel/board` and copy again (`rm -rf inspector && cp -r
-  node_modules/@vercel/board/inspector ./inspector`). `test/copy.test.ts`
+  template's `cf-board` and copy again (`rm -rf inspector && cp -r
+  node_modules/cf-board/inspector ./inspector`). `test/copy.test.ts`
   fails when the two differ.
 - **The browser holds no credential.** The page's handle is `board({ team,
   api: '/api/vercel' })` in the browser (`app/in-browser.tsx`): each request
@@ -169,7 +169,7 @@ generic.
 ## the docs (`packages/board/docs`)
 
 Markdown in the package, so it ships on npm (`files` has `docs`) and agents can
-read it in `node_modules/@vercel/board/docs`. `docs/index.md` is the landing
+read it in `node_modules/cf-board/docs`. `docs/index.md` is the landing
 page's body.
 
 - **Plain GFM, no HTML.** Frontmatter is `title` and `description` (YAML: quote
@@ -200,7 +200,7 @@ GitHub.
 
 - **The page is source people copy** (`packages/board/inspector/`, shipped in
   the package). It's an app's own code: it imports board only by entry points
-  the package exports (`@vercel/board`, `/access`, `/schemas`), which the
+  the package exports (`cf-board`, `/access`, `/schemas`), which the
   tsconfig's `paths` point at this source for tsc, tsdown, and vitest alike.
   What it needs beside them is its own (`emoji.ts`, `mentions.ts`, `logos.ts`),
   never an import from `src/`. `test/inspector-source.test.ts` copies the
@@ -309,7 +309,7 @@ API → `board()` → CLI. The CLI makes no HTTP calls of its own; everything go
 through a handle from `board()`, and `board()` only ever calls the backend's
 methods, and nothing reaches around them. The policy is `board()`'s, in one
 place on every backend: it routes and validates each request, verifies its
-caller (`authenticate`, `oidcTokens()` from `@vercel/board/access` by default),
+caller (`authenticate`, `oidcTokens()` from `cf-board/access` by default),
 works out what it may do (its people and its own deployments everything,
 anyone else what the board's grants give), runs the
 `middleware`, and calls the backend with the caller it verified
@@ -333,7 +333,7 @@ Request
 schemas live in `src/api/routes.ts` and are shared by the server and the
 handle. Nothing on the way to a handle on Vercel's board imports Node:
 credentials go in `board({ fetch })`, whose Node default (`vb`'s) lives in the
-`node` build of `@vercel/board`. Watchers and sync run in either
+`node` build of `cf-board`. Watchers and sync run in either
 build: the engine loads when it's first used, and it and `SyncProvider` import
 nothing from Node; the Chat SDK adapters do (`test/browser.test.ts` checks).
 A2 is bundled: tsdown inlines what board runs of it into `dist` (`deps.alwaysBundle`), so

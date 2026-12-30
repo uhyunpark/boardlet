@@ -91,7 +91,7 @@ environment, and a project a grant names, keep sending; a workflow's is
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const reminder = await team.schedule({ re: '812' }, { text: '@ada friendly ping: can you review?', in: '1d' })

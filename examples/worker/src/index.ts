@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers'
-import { board } from '@vercel/board'
-import { cloudflare, r2, type CloudflareBackend } from '@vercel/board/backend-cloudflare'
+import { board } from 'cf-board'
+import { cloudflare, r2, type CloudflareBackend } from 'cf-board/backend-cloudflare'
 
 type Env = { BOARD: DurableObjectNamespace<BoardObject>; FILES: R2Bucket; BOARD_URL: string; BOARD_TOKEN: string }
 

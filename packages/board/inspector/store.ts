@@ -1,5 +1,5 @@
-import type { ActorView, BlockView, BoardEventView, ChannelView, Discovery, FollowView, GrantView, InboxEventView, InboxItemView, InboxPage, ManagedSyncView, Me, MessageView, RegistrationView, ScheduleTiming, ScheduleView, SchemaView, TaskView, ThreadsPage, TypingView } from '@vercel/board'
-import { findBlocks } from '@vercel/board/schemas'
+import type { ActorView, BlockView, BoardEventView, ChannelView, Discovery, FollowView, GrantView, InboxEventView, InboxItemView, InboxPage, ManagedSyncView, Me, MessageView, RegistrationView, ScheduleTiming, ScheduleView, SchemaView, TaskView, ThreadsPage, TypingView } from 'cf-board'
+import { findBlocks } from 'cf-board/schemas'
 import { canonicalEmoji } from './emoji.ts'
 import { mentionsMe, typable } from './mentions.ts'
 import { shownName } from './words.ts'
@@ -541,8 +541,8 @@ export function mirrorCommands(discovery: Pick<Discovery, 'url'> | null, channel
   if (!SLACK_NAME.test(named)) return { without: 'name' }
   // Its `?` is a pattern to a shell that reads it bare, and in double quotes every shell reads these letters as they are.
   const on = ` --url "${discovery.url}"`
-  const sync = `npx @vercel/board sync ${channel} slack/vercel:#${named}${on}`
-  return { commands: there ? [sync] : [`npx @vercel/board channels create ${channel}${on}`, sync] }
+  const sync = `npx cf-board sync ${channel} slack/vercel:#${named}${on}`
+  return { commands: there ? [sync] : [`npx cf-board channels create ${channel}${on}`, sync] }
 }
 
 /**

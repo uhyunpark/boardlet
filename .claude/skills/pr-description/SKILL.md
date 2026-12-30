@@ -24,7 +24,7 @@ them. This says how to get the evidence here.
 - **What a test fakes:** a platform's API (Slack, GitHub) is fine to fake, and
   the Tests line says so. A test that mocks board's own code tests the mock.
 - **SDK samples:** copy the imports from the file the sample came from (the
-  factory's `route.ts`, a test), every `@vercel/board/*` one, so the sample shows
+  factory's `route.ts`, a test), every `cf-board/*` one, so the sample shows
   where each name lives.
 
 ## Example
@@ -54,7 +54,7 @@ A link the board didn't sync and one in a channel you can't read get the same
 `error: Couldn't find that link's message on this board.`
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 await team.sync(id)     // { targets: [{ target, key, thread, message, url, undelivered }] }

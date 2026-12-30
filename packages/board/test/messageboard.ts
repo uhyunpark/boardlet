@@ -1,5 +1,5 @@
 // An in-memory `/v1/messageboard`, as Vercel's API behaves: what
-// `vercel()` from `@vercel/board/backend-vercel` is tested against. A bearer token names its principal:
+// `vercel()` from `cf-board/backend-vercel` is tested against. A bearer token names its principal:
 // `user:u_jb`, `app:oac_1`, `project:prj_pong:production`, a GitHub Actions run's `github:repo:700001`,
 // or another issuer's caller, `oidc:gitlab.com:project_path:acme/api`.
 import { createHash, randomUUID } from 'node:crypto'

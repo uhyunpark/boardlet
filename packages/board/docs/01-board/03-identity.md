@@ -94,7 +94,7 @@ error: The board at https://www.example.com/api/board says its project is prj_ab
 ## How the board verifies
 
 `board()` verifies each request before its backend sees it, with its
-`authenticate`: `oidcTokens()` from `@vercel/board/access` by default, the OIDC tokens
+`authenticate`: `oidcTokens()` from `cf-board/access` by default, the OIDC tokens
 made out to this board. It verifies a token once and keeps who it is until the
 token expires, so a live stream doesn't verify each time it polls.
 

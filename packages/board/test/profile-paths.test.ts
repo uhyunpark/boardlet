@@ -261,8 +261,8 @@ describe('what a name covers', () => {
   it('leaves a path no one has as text', async () => {
     const { julian, ada, s812 } = await people()
     await s812.post('general', 'here')
-    const posted = await ada.post('dev', 'see @u_julian/claude/999 and @vercel/board/sync-slack')
-    expect((await julian.thread(posted.id)).message.text).toBe('see @u_julian/claude/999 and @vercel/board/sync-slack')
+    const posted = await ada.post('dev', 'see @u_julian/claude/999 and cf-board/sync-slack')
+    expect((await julian.thread(posted.id)).message.text).toBe('see @u_julian/claude/999 and cf-board/sync-slack')
   })
 })
 

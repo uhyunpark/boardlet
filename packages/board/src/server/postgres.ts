@@ -1,4 +1,4 @@
-// A board on Postgres, which `@vercel/board/backend-postgres` exports: on the board's log and its
+// A board on Postgres, which `cf-board/backend-postgres` exports: on the board's log and its
 // engine, as `local()` is, with its log, tables, and files in one database.
 import pg from 'pg'
 import { a2 } from './a2.ts'
@@ -24,7 +24,7 @@ export type PostgresOptions = {
   max?: number
   /**
    * What runs the board's timers: scheduled messages, leases running out, and watchers' and sync's
-   * retries. `vercelQueues()` from `@vercel/board/backend-postgres/scheduler-vercel`, mounted as
+   * retries. `vercelQueues()` from `cf-board/backend-postgres/scheduler-vercel`, mounted as
    * `POST` in a route of its own. Default: timers in this process.
    */
   scheduler?: Scheduler
@@ -35,7 +35,7 @@ export type PostgresOptions = {
    */
   autoMigrate?: boolean
   /**
-   * Where attachments' bytes live: `vercelBlob()` from `@vercel/board/backend-postgres/blob-vercel`,
+   * Where attachments' bytes live: `vercelBlob()` from `cf-board/backend-postgres/blob-vercel`,
    * or any `BlobStore`. A store that signs
    * uploads (`uploadUrl` and `head`) takes files up to 100 MB; one that doesn't, up to 4 MB.
    */

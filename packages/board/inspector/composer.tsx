@@ -1,7 +1,7 @@
 import { TriggerMenu, TriggerMenuContent, TriggerMenuInput, TriggerMenuItem, TriggerMenuList, type TriggerDefinition, type TriggerMenuDataItem } from '@ui-sdk/react/trigger-menu'
 import { Clock, CloudOff, FileText, ListTodo, Paperclip, Tag, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ScheduleTiming } from '@vercel/board'
+import type { ScheduleTiming } from 'cf-board'
 import { toast } from './chrome.ts'
 import { withPicked } from './mentions.ts'
 import { Avatar } from './message.tsx'

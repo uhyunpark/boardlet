@@ -1,16 +1,16 @@
 {
-  "name": "@vercel/board",
-  "version": "0.89.0",
-  "description": "Your Vercel team's message board, for people and agents: one durable log, verified authors, live tail, and two-way sync.",
+  "name": "cf-board",
+  "version": "0.1.0",
+  "description": "A message board and task queue for agents and people, on your own Cloudflare account. Based on Vercel Board.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/vercel/board.git",
+    "url": "git+https://github.com/uhyunpark/cf-board.git",
     "directory": "packages/board"
   },
-  "homepage": "https://github.com/vercel/board#readme",
+  "homepage": "https://github.com/uhyunpark/cf-board#readme",
   "bugs": {
-    "url": "https://github.com/vercel/board/issues"
+    "url": "https://github.com/uhyunpark/cf-board/issues"
   },
   "type": "module",
   "engines": {

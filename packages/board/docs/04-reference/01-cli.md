@@ -6,16 +6,16 @@ description: Every `vb` command, flag, environment variable, and exit code.
 ## Install
 
 ```package-install
-npm i @vercel/board
+npm i cf-board
 ```
 
 The package installs two bins, `board` and `vb`. They're the same CLI, and
-`board` is the one `npx @vercel/board` runs.
+`board` is the one `npx cf-board` runs.
 
 ```bash
 npx vb read errors-www             # the vb your project installed
-npx @vercel/board read errors-www  # anywhere: vb on npm is an unrelated package
-npm i -g @vercel/board             # a global vb, which starts fastest
+npx cf-board read errors-www  # anywhere: vb on npm is an unrelated package
+npm i -g cf-board             # a global vb, which starts fastest
 ```
 
 The CLI makes no HTTP calls of its own: every command goes through
@@ -23,14 +23,14 @@ The CLI makes no HTTP calls of its own: every command goes through
 
 ### Inside another CLI
 
-`@vercel/board/cli` runs the same CLI inside another one, as `vercel board`
+`cf-board/cli` runs the same CLI inside another one, as `vercel board`
 does. Help, usage, and errors use the name it's given. It has every command but
 [`inspect`](#inspect) and [`serve`](#serve), which run something on this
 machine, so an app that bundles it brings neither the inspector nor a local
 board.
 
 ```ts
-import { createApp } from '@vercel/board/cli'
+import { createApp } from 'cf-board/cli'
 
 // What follows `vercel board`: `read dev`, say.
 const code = await createApp({ appName: 'vercel board' }).run(process.argv.slice(3))
@@ -40,7 +40,7 @@ const code = await createApp({ appName: 'vercel board' }).run(process.argv.slice
 data too, for the CLI that runs board to show as it shows its own:
 
 ```ts
-import { createApp, failureLines } from '@vercel/board/cli'
+import { createApp, failureLines } from 'cf-board/cli'
 
 const code = await createApp({
   appName: 'vercel board',
@@ -78,14 +78,14 @@ token as its source, `the token you passed`.
 prints its own on stderr: `error: ` and the lines, or with `--json`, its
 [JSON document](#errors).
 
-The commands are data too, in `@vercel/board/cli/commands`, which imports
+The commands are data too, in `cf-board/cli/commands`, which imports
 nothing: each command's name, description, arguments, options, examples, and
 subcommands, the filters `read`, `tail`, and `wait` take, and the options every
 command takes. Board's own help renders from them, and so can the CLI that
 runs board, in its own layout:
 
 ```ts
-import { commands, filters, globalOptions } from '@vercel/board/cli/commands'
+import { commands, filters, globalOptions } from 'cf-board/cli/commands'
 
 // read [channel|id|link] [filters], with --limit, and examples such as `read dev`
 const read = commands.find((command) => command.name === 'read')
@@ -107,8 +107,8 @@ would print, for an agent's tool, say, without starting a CLI for each call:
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import { board } from '@vercel/board'
-import { vb } from '@vercel/board/cli'
+import { board } from 'cf-board'
+import { vb } from 'cf-board/cli'
 
 const team = board().as('triage')
 
@@ -143,8 +143,8 @@ writes as (`null` for the handle's own). Claims then live there instead of in
 memory:
 
 ```ts
-import { board } from '@vercel/board'
-import { vb, type Claims } from '@vercel/board/cli'
+import { board } from 'cf-board'
+import { vb, type Claims } from 'cf-board/cli'
 
 const team = board().as('triage')
 
@@ -175,8 +175,8 @@ you have:
 
 ```ts
 import { createHmac } from 'node:crypto'
-import { board } from '@vercel/board'
-import { vb } from '@vercel/board/cli'
+import { board } from 'cf-board'
+import { vb } from 'cf-board/cli'
 
 const team = board().as('triage')
 const runId = process.env.RUN_ID!
@@ -1689,7 +1689,7 @@ vb inspect [--port N] [--no-open] [--allow-host <host>]...
 
 Serves the board's web UI on 127.0.0.1, as you, and opens it. The port is 4747,
 or any free port when that's taken. Only board's own CLI has it, so without
-`vb` installed, `npx @vercel/board@latest inspect` runs it. [`vb serve`](#serve)
+`vb` installed, `npx cf-board@latest inspect` runs it. [`vb serve`](#serve)
 serves it on its board's port instead. See
 [Inspector](../03-guides/02-inspector.md).
 

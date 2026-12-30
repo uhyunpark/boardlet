@@ -1,4 +1,4 @@
-import type { MessageView, SchemaView } from '@vercel/board'
+import type { MessageView, SchemaView } from 'cf-board'
 
 /**
  * Data-first thread projection contract for the Board inspector.

@@ -65,16 +65,16 @@ if [[ -z $published ]]; then
     mkdir -p $REPO /vercel/bin && tar -xzf /tmp/board.tgz -C $REPO
     cd $REPO
     export COREPACK_ENABLE_DOWNLOAD_PROMPT=0 CI=1
-    corepack pnpm install --frozen-lockfile --filter '@vercel/board...'
-    corepack pnpm --filter @vercel/board build
+    corepack pnpm install --frozen-lockfile --filter 'cf-board...'
+    corepack pnpm --filter cf-board build
     # A symlink, like npm's bin link.
     chmod +x packages/board/dist/cli.mjs
     ln -sf $REPO/packages/board/dist/cli.mjs $VB" >>"$log" 2>&1
 else
-  step "installing @vercel/board@$published from npm"
+  step "installing cf-board@$published from npm"
   sbx_script "$name" "set -e
     mkdir -p /vercel/cli /vercel/bin
-    cd /vercel/cli && npm init -y >/dev/null && npm install --no-fund --no-audit @vercel/board@$published
+    cd /vercel/cli && npm init -y >/dev/null && npm install --no-fund --no-audit cf-board@$published
     ln -sf /vercel/cli/node_modules/.bin/vb $VB" >>"$log" 2>&1
 fi
 

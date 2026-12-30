@@ -68,7 +68,7 @@ describe('a copy of the inspector, in an app outside this package', () => {
   let app: string
 
   // The app: the folder as copied, an entry of its own, and its `node_modules`, where
-  // `@vercel/board` is this package as installed (its `exports`, its built files).
+  // `cf-board` is this package as installed (its `exports`, its built files).
   beforeAll(async () => {
     app = await mkdtemp(join(tmpdir(), 'board-inspector-copy-'))
     await cp(source, join(app, 'inspector'), { recursive: true })
@@ -82,7 +82,7 @@ describe('a copy of the inspector, in an app outside this package', () => {
     await writeFile(
       join(app, 'main.tsx'),
       [
-        "import { board } from '@vercel/board'",
+        "import { board } from 'cf-board'",
         "import { createRoot } from 'react-dom/client'",
         "import { App } from './inspector/App.tsx'",
         '',

@@ -1,7 +1,7 @@
 import { RefreshCw } from 'lucide-react'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { SourceEvent } from '@vercel/board'
+import type { SourceEvent } from 'cf-board'
 import * as board from './board.ts'
 import { Access } from './grants.tsx'
 import { Ago, here, Link, SECTIONS, type Section, type Where } from './nav.tsx'

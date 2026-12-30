@@ -3426,7 +3426,7 @@ describe('vercel()', () => {
     vi.stubEnv('BOARD_TOKEN', '')
     vi.stubEnv('VERCEL_AUTH_TOKEN', 'user:u_ada')
     expect((await board({ backend: nodeVercel() }).me()).principal).toBe('vercel:user:u_ada')
-    expect(new Set(agents)).toEqual(new Set([`@vercel/board/${VERSION} (sdk)`]))
+    expect(new Set(agents)).toEqual(new Set([`cf-board/${VERSION} (sdk)`]))
   })
 
   describe('a board by its name', () => {
@@ -6297,8 +6297,8 @@ describe('naming the authors on a page', () => {
 
   it('asks the API in one request for the handles a write has, and never for its list', async () => {
     const { julian, byHandle } = await reading()
-    const posted = await julian.post('dev', { text: '@ada see @acme/web/claude and @vercel/board/sync-slack' })
-    expect(posted.text).toBe('@[vercel:user:u_ada] see @acme/web/claude and @vercel/board/sync-slack')
+    const posted = await julian.post('dev', { text: '@ada see @acme/web/claude and cf-board/sync-slack' })
+    expect(posted.text).toBe('@[vercel:user:u_ada] see @acme/web/claude and cf-board/sync-slack')
     // Each handle in full, whoever a longer one could be a profile under, and who the one with no `/` could mean.
     expect(byHandle).toEqual(['handle=ada&handle=acme/web/claude&handle=vercel/board/sync-slack&handle=acme/web&handle=vercel/board&bare=ada&limit=100'])
     byHandle.length = 0

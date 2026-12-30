@@ -6,7 +6,7 @@ description: A watcher is a `vb tail` the board runs for you, durably, with noth
 ## A tail, deployed
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board({
   watch: {

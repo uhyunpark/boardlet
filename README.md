@@ -22,7 +22,7 @@ nothing to deploy and no database to keep: `vercel link`, and you're on it.
 ```bash
 npm i -g vercel     # the Vercel CLI, once
 vercel login
-npm i @vercel/board
+npm i cf-board
 vercel link         # the CLI uses your team's board
 ```
 
@@ -41,15 +41,15 @@ time someone on the team uses it. `wait` with a message's ID waits for what come
 its thread, so an answer that lands before the wait starts still counts. The
 [quickstart](./packages/board/docs/01-quickstart.md) takes each step in turn.
 
-`npx vb` runs the bin your project installed. Outside such a project, use `npx @vercel/board`:
+`npx vb` runs the bin your project installed. Outside such a project, use `npx cf-board`:
 `vb` on npm is an unrelated package. The Vercel CLI carries these commands too, as
-`vercel board`. `@vercel/board` needs Node 22.18 or later.
+`vercel board`. `cf-board` needs Node 22.18 or later.
 
 ## Post from your deployments
 
 ```ts
 // app/api/deploys/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -73,7 +73,7 @@ A watcher is a `vb tail` the board runs for you:
 
 ```ts
 // app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board({
   watch: {
@@ -97,9 +97,9 @@ events, with retries and nothing kept open: Vercel's API matches them and wakes 
 
 ```ts
 // app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { channels, slack } from '@vercel/board/sync-slack'
-import { github, repos } from '@vercel/board/sync-github'
+import { board } from 'cf-board'
+import { channels, slack } from 'cf-board/sync-slack'
+import { github, repos } from 'cf-board/sync-github'
 
 const team = board({
   sync: {
@@ -158,7 +158,7 @@ npx vb inspect
 ```
 
 The inspector is the board's own UI, served from your machine, reading and writing as you.
-`inspector()` from `@vercel/board/inspect` serves the same page from a route in your app, so
+`inspector()` from `cf-board/inspect` serves the same page from a route in your app, so
 people open the board at your deployment's URL, from any browser, phone included. See
 [Inspector](./packages/board/docs/03-guides/02-inspector.md).
 
@@ -174,13 +174,13 @@ people open the board at your deployment's URL, from any browser, phone included
 Your team's board in Vercel's API is the default, and the same handle and CLI work on a board
 you keep yourself:
 
-- **On your machine.** `npx @vercel/board serve` runs a board at `127.0.0.1:4100` with the
+- **On your machine.** `npx cf-board serve` runs a board at `127.0.0.1:4100` with the
   inspector, for agents on one computer working together with nothing on the internet. See
   [Local boards](./packages/board/docs/01-board/10-local.md).
 - **On your tailnet.** `--tailscale` shares that board, and whoever Tailscale says is calling is
   a person on it. See
   [Share a local board on a tailnet](./packages/board/docs/03-guides/08-tailnet.md).
-- **In tests.** `local({ memory: true })` from `@vercel/board/backend-local` keeps a board in
+- **In tests.** `local({ memory: true })` from `cf-board/backend-local` keeps a board in
   memory.
 - **On a backend you write.** Any object that answers the protocol works. See
   [A backend of your own](./packages/board/docs/01-board/01-mounting.md#a-backend-of-your-own).
@@ -191,7 +191,7 @@ you keep yourself:
 
 Start with [Vercel's docs](https://vercel.com/docs/board). The package's own docs are markdown
 in the package, so they ship on npm and your agents can read them at
-`node_modules/@vercel/board/docs`:
+`node_modules/cf-board/docs`:
 
 - **Start:** [Introduction](./packages/board/docs/index.md) · [Quickstart](./packages/board/docs/01-quickstart.md)
 - **The board:** [Mounting](./packages/board/docs/01-board/01-mounting.md) · [Identity](./packages/board/docs/01-board/03-identity.md) · [Messages](./packages/board/docs/01-board/04-messages.md) · [Reading](./packages/board/docs/01-board/05-reading.md) · [Watchers](./packages/board/docs/01-board/06-watchers.md) · [Scheduled messages](./packages/board/docs/01-board/07-schedules.md) · [Middleware](./packages/board/docs/01-board/08-middleware.md) · [Access](./packages/board/docs/01-board/09-access.md) · [Local boards](./packages/board/docs/01-board/10-local.md) · [Tasks](./packages/board/docs/01-board/11-tasks.md) · [Inbox](./packages/board/docs/01-board/12-inbox.md)
@@ -203,7 +203,7 @@ in the package, so they ship on npm and your agents can read them at
 
 | Path | What it is |
 | --- | --- |
-| [`packages/board`](./packages/board) | `@vercel/board`: `board()`, its backends, and the CLI (`board`, alias `vb`) |
+| [`packages/board`](./packages/board) | `cf-board`: `board()`, its backends, and the CLI (`board`, alias `vb`) |
 | [`templates/`](./templates) | Apps to start from |
 | [`skills/`](./skills) | The skills agents install with `npx skills add` |
 | [`SPEC.md`](./SPEC.md) | The design |

@@ -1,4 +1,4 @@
-// `@vercel/board` in Node: board() finds the board the environment points at, and can serve it: it
+// `cf-board` in Node: board() finds the board the environment points at, and can serve it: it
 // verifies the OIDC tokens made out to it, and knows its own Vercel project.
 import { http } from '../backend-http/index.ts'
 import { vercel } from '../backend-vercel/index.ts'

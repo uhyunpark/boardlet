@@ -1,6 +1,6 @@
 import { Activity, Check, ChevronDown, ChevronRight, ChevronsUpDown, Inbox, ListTodo, Lock, PanelLeftClose, Plus, Search, Settings } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Me } from '@vercel/board'
+import type { Me } from 'cf-board'
 import * as board from './board.ts'
 import { toast } from './chrome.ts'
 import { fold, useFolded } from './folds.ts'

@@ -15,8 +15,8 @@ of repos to board channels. board builds the Chat SDK adapter from the
 connector name:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { github, repos } from '@vercel/board/sync-github'
+import { board } from 'cf-board'
+import { github, repos } from 'cf-board/sync-github'
 
 const team = board({
   sync: {
@@ -209,9 +209,9 @@ lookup.
 connector's events come in, and nothing goes back.
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { into } from '@vercel/board/sync'
-import { connector, githubEvents } from '@vercel/board/sync-connect'
+import { board } from 'cf-board'
+import { into } from 'cf-board/sync'
+import { connector, githubEvents } from 'cf-board/sync-connect'
 
 const team = board({
   sync: {
@@ -254,8 +254,8 @@ Without Connect, pass the App's credentials to a Chat SDK adapter
 
 ```ts app/api/board/[[...path]]/route.ts
 import { createGitHubAdapter } from '@chat-adapter/github'
-import { board } from '@vercel/board'
-import { github, repos } from '@vercel/board/sync-github'
+import { board } from 'cf-board'
+import { github, repos } from 'cf-board/sync-github'
 
 const team = board({
   sync: {

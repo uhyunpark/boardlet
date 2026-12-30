@@ -917,7 +917,7 @@ const outdated = (message: string) =>
     class: 'platform',
     reason: 'board_outdated',
     message: `${message} It's older than this CLI.`,
-    next: [{ instruction: 'Update @vercel/board where the board is deployed' }],
+    next: [{ instruction: 'Update cf-board where the board is deployed' }],
   })
 
 /** A message ID as a failure names it: `#812`. */

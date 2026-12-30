@@ -329,7 +329,7 @@ unassigned 832
 ## In code
 
 ```ts worker.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -354,7 +354,7 @@ and knows the token can write through the claim:
 
 ```ts
 import { createHmac } from 'node:crypto'
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const id = process.env.TASK_ID!

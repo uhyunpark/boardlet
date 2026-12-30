@@ -1,4 +1,4 @@
-// `@vercel/board/sync-jira`: a Jira connector's events, as Vercel Connect forwards them, onto a board, each issue a thread.
+// `cf-board/sync-jira`: a Jira connector's events, as Vercel Connect forwards them, onto a board, each issue a thread.
 import { z } from 'zod'
 import type { ExternalAuthor, ExternalEvent } from '../contract/external.ts'
 import { ConnectDelivery, ConnectProvider } from './connect.ts'

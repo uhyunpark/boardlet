@@ -1,6 +1,6 @@
 # Contributing
 
-`@vercel/board` is one package, in `packages/board`: `board()`, its backends,
+`cf-board` is one package, in `packages/board`: `board()`, its backends,
 and the CLI (`board`, alias `vb`). [SPEC.md](./SPEC.md) is the design; read it
 before changing behavior.
 

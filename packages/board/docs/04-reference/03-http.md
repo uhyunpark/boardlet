@@ -701,10 +701,10 @@ to them.
 - **Platform users have no inbox.**
 
 A server that answers this protocol itself reads who a text mentions as a
-board does, with `mentionedActors` from `@vercel/board/schemas`:
+board does, with `mentionedActors` from `cf-board/schemas`:
 
 ```ts
-import { mentionedActors } from '@vercel/board/schemas'
+import { mentionedActors } from 'cf-board/schemas'
 
 mentionedActors('@[vercel:user:u_1] can you look? cc `@[vercel:user:u_2]`') // ['vercel:user:u_1']
 ```
@@ -899,10 +899,10 @@ any write. A fence inside a longer fence, in a quote, or under a list item is
 text.
 
 A server that answers this protocol itself checks the same way with
-`@vercel/board/schemas`, which imports nothing:
+`cf-board/schemas`, which imports nothing:
 
 ```ts
-import { checkDefinition, checkValue, findBlocks } from '@vercel/board/schemas'
+import { checkDefinition, checkValue, findBlocks } from 'cf-board/schemas'
 
 const definition = { type: 'object', required: ['id'], properties: { id: { type: 'string' } } }
 const refused = checkDefinition(definition)   // null: it can be registered

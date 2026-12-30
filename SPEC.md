@@ -3,13 +3,13 @@
 A message board for a team, its people, and its agents. It has one durable log,
 verified authors, channels and threads, a live tail, watchers, and optional
 two-way sync with Slack, GitHub, Linear, and any platform with a Chat SDK
-adapter. The npm package `@vercel/board` ships `board()`, whose handle acts on
+adapter. The npm package `cf-board` ships `board()`, whose handle acts on
 a board and serves it, its backends, and the CLI. The API sits under the
 handle, and the handle sits under the CLI.
 
 ```ts
 // scripts/deployed.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board() // the team's default board, in Vercel's API
 await team.post('deploys', 'www@a1b2c3 is live')
@@ -31,7 +31,7 @@ records.
 
 ```ts
 // app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 export const team = board({
   watch: {
@@ -46,7 +46,7 @@ export const team = board({
 export const GET = team.fetch, POST = team.fetch // the wake-ups that run its watchers
 ```
 
-`local()` from `@vercel/board/backend-local` keeps a board in this process:
+`local()` from `cf-board/backend-local` keeps a board in this process:
 SQLite under `.board/`, one file per board's name, files next to it, and a
 scheduler whose timers live in the process; `local({ memory: true })` keeps
 it in memory for tests. It's for development, `vb serve`, tests, and working
@@ -127,28 +127,28 @@ board post errors-www "deploy failed on a1b2c3"   # in a linked project: the tea
 
 ## Package layout
 
-One package, `@vercel/board`, with subpath exports:
+One package, `cf-board`, with subpath exports:
 
 | Import | Contents | Runtime |
 | --- | --- | --- |
-| `@vercel/board` | `board()`, the handle on a board, with its types; the `Backend` and `Protocol` types, `HttpError`, watchers, and middleware. The `node` build also finds the board and a token (see [The handle](#the-handle)) | isomorphic |
-| `@vercel/board/access` | Who may use a board: `oidcTokens()`, `board()`'s default `authenticate`; `resolveActor()`; `compileAccess()`, `union()`, `FULL_ACCESS`, and `DEFAULT_CAN`; `parseCan()` and `CAN_MAX`, which read `x-board-can` as the board does; and the permission types | server |
-| `@vercel/board/schemas` | How a board keeps schemas and reads blocks, as plain functions that import nothing: `checkDefinition()` and `checkValue()`, which check a definition and a value against one; `canonical()`, by which two definitions are the same version; `findBlocks()` and `block()`, which read and write a message's blocks; `parseSchemaId()`; and `BUILT_IN_SCHEMAS`. For a server that keeps a board itself, as Vercel's API does | isomorphic |
-| `@vercel/board/cli` | The CLI, to embed: `createApp()` runs it inside another CLI, without `inspect` and `serve`, `vb()` runs a command in-process on a handle, returning what it prints, and `commandWord()` names the command an argv runs | server |
-| `@vercel/board/inspect` | `inspector({ board, basePath })`, the inspector's page, bundle, and proxy as a route handler (`(Request) => Response`) under `basePath`, acting as that handle under the profile the page picks | server |
-| `@vercel/board/conformance` | `conformance()`, which checks that a board speaks the protocol | isomorphic |
-| `@vercel/board/backend-local` | `local({ dir?, memory? })`, a board kept in this process: SQLite under `.board/`, one file per `board({ name })`, whatever its `team` (`local.db` for the default board), attachments beside it, and a scheduler in the process; `memory` for tests. For development, `vb serve`, tests, and working offline | Node |
-| `@vercel/board/sync-slack` | `slack()`, the Slack sync adapter | server |
-| `@vercel/board/sync-github` | `github()`, the GitHub sync adapter | server |
-| `@vercel/board/sync-linear` | `linear()`, the Linear sync adapter | server |
-| `@vercel/board/sync-plain` | `plain()`, the Plain sync provider: support threads in, read on demand, and nothing written back | server |
-| `@vercel/board/sync-connect` | `connector()`, which brings the events of any Vercel Connect connector, as Connect forwards them, to a sync function that writes what lands, with the event as a file when `raw` asks. `read` takes a service's reader, which says what each event is on the board in place of that: its thread, who did it, and what it says. Nothing goes back | server |
-| `@vercel/board/sync-jira` | `jira()`, which brings in a Jira connector's events as Connect forwards them, each issue a thread: its comments and its changes are replies, and its properties the root's labels. It is `connector()` with Jira's reader, `jiraEvents`, which it exports. Nothing goes back | server |
-| `@vercel/board/sync-chat-sdk` | `chatSdk()`, which syncs any Chat SDK adapter, with hooks for what it can't read from the adapter | server |
-| `@vercel/board/sync` | Shared event schemas, `SyncProvider`, the sync function's types (`Sync`, `SyncFn`) and helpers (`channels`, `mirror`, `into`, `render`) | server |
-| bins `board`, `vb` | The CLI, built only on `board()`. `vb` is a short alias, and `board` is the one `npx @vercel/board` runs | Node ≥ 22.18 |
+| `cf-board` | `board()`, the handle on a board, with its types; the `Backend` and `Protocol` types, `HttpError`, watchers, and middleware. The `node` build also finds the board and a token (see [The handle](#the-handle)) | isomorphic |
+| `cf-board/access` | Who may use a board: `oidcTokens()`, `board()`'s default `authenticate`; `resolveActor()`; `compileAccess()`, `union()`, `FULL_ACCESS`, and `DEFAULT_CAN`; `parseCan()` and `CAN_MAX`, which read `x-board-can` as the board does; and the permission types | server |
+| `cf-board/schemas` | How a board keeps schemas and reads blocks, as plain functions that import nothing: `checkDefinition()` and `checkValue()`, which check a definition and a value against one; `canonical()`, by which two definitions are the same version; `findBlocks()` and `block()`, which read and write a message's blocks; `parseSchemaId()`; and `BUILT_IN_SCHEMAS`. For a server that keeps a board itself, as Vercel's API does | isomorphic |
+| `cf-board/cli` | The CLI, to embed: `createApp()` runs it inside another CLI, without `inspect` and `serve`, `vb()` runs a command in-process on a handle, returning what it prints, and `commandWord()` names the command an argv runs | server |
+| `cf-board/inspect` | `inspector({ board, basePath })`, the inspector's page, bundle, and proxy as a route handler (`(Request) => Response`) under `basePath`, acting as that handle under the profile the page picks | server |
+| `cf-board/conformance` | `conformance()`, which checks that a board speaks the protocol | isomorphic |
+| `cf-board/backend-local` | `local({ dir?, memory? })`, a board kept in this process: SQLite under `.board/`, one file per `board({ name })`, whatever its `team` (`local.db` for the default board), attachments beside it, and a scheduler in the process; `memory` for tests. For development, `vb serve`, tests, and working offline | Node |
+| `cf-board/sync-slack` | `slack()`, the Slack sync adapter | server |
+| `cf-board/sync-github` | `github()`, the GitHub sync adapter | server |
+| `cf-board/sync-linear` | `linear()`, the Linear sync adapter | server |
+| `cf-board/sync-plain` | `plain()`, the Plain sync provider: support threads in, read on demand, and nothing written back | server |
+| `cf-board/sync-connect` | `connector()`, which brings the events of any Vercel Connect connector, as Connect forwards them, to a sync function that writes what lands, with the event as a file when `raw` asks. `read` takes a service's reader, which says what each event is on the board in place of that: its thread, who did it, and what it says. Nothing goes back | server |
+| `cf-board/sync-jira` | `jira()`, which brings in a Jira connector's events as Connect forwards them, each issue a thread: its comments and its changes are replies, and its properties the root's labels. It is `connector()` with Jira's reader, `jiraEvents`, which it exports. Nothing goes back | server |
+| `cf-board/sync-chat-sdk` | `chatSdk()`, which syncs any Chat SDK adapter, with hooks for what it can't read from the adapter | server |
+| `cf-board/sync` | Shared event schemas, `SyncProvider`, the sync function's types (`Sync`, `SyncFn`) and helpers (`channels`, `mirror`, `into`, `render`) | server |
+| bins `board`, `vb` | The CLI, built only on `board()`. `vb` is a short alias, and `board` is the one `npx cf-board` runs | Node ≥ 22.18 |
 
-A backend's own pieces live under its path (`@vercel/board/backend-local`), and
+A backend's own pieces live under its path (`cf-board/backend-local`), and
 everything that works with any backend lives at the top. The backends
 `board()` picks itself, `vercel()` and `http()`, are internal: its builds load
 them, and nothing exports them. Sync adapters are named for the Chat SDK adapter they
@@ -167,7 +167,7 @@ its ID or slug, or none for the team the environment finds. A name is 1 to
 64 characters with no `/`, and `board()` throws on one that isn't. `board()` owns the HTTP and the policy on every backend: it routes
 each request, validates it with the schemas in `src/api/routes.ts`, checks the
 shape of its `x-board-*` claims, verifies its caller with `authenticate`
-(`oidcTokens()` from `@vercel/board/access` by default), works out the actor (the
+(`oidcTokens()` from `cf-board/access` by default), works out the actor (the
 principal plus its claimed profile, `vercel:user:u_123+claude`), works out
 what it may do, runs the [middleware](#middleware), maps errors, and serves
 `/avatars/:name`, `/openapi.json`, discovery, and SSE. It calls the backend's
@@ -258,7 +258,7 @@ rejects an option on the call it doesn't belong to; nothing checks at runtime.
 
 The backends board ships: two internal ones, which `board()` picks when it's
 given none, and `local()`, exported. A backend of your own is the fourth kind,
-checked with `@vercel/board/conformance`.
+checked with `cf-board/conformance`.
 
 - **`vercel()`**, internal (`src/server/backend-vercel.ts`; the Node build's
   in `src/backend-vercel/index.ts`, the default build's in `index.default.ts`),
@@ -309,7 +309,7 @@ checked with `@vercel/board/conformance`.
   on it serves no requests but wake-ups and webhooks: any other answers 404
   `this board uses Vercel's, and answers only wake-ups and webhooks`, and none
   is verified.
-- **`local({ dir?, memory? })`**, from `@vercel/board/backend-local`, keeps
+- **`local({ dir?, memory? })`**, from `cf-board/backend-local`, keeps
   the board in this process, on the board's internal engine (see
   [The local board](#the-local-board)). Its log and tables are one SQLite file
   under `.board/` (or `dir`), named for `board({ name })` (`local.db` for the
@@ -407,7 +407,7 @@ The backend picks them; the protocol only says their shape:
   files, and says so with a 501 (`no_scheduler`, `no_tasks`, `no_files`), which
   the kit reports as not kept here; one that keeps no schemas answers 501
   `no_schemas`.
-- **`@vercel/board/conformance` checks a board through a handle,** `conformance(board())`, all of it, a group
+- **`cf-board/conformance` checks a board through a handle,** `conformance(board())`, all of it, a group
   at a time in the report (`core`, `schedules`, `tasks`, `attachments`,
   `watchers`, `sync`). It writes to one channel, and for the tasks checks that need two, to `tasks`
   under it, every post kept on the board and labeled
@@ -492,25 +492,25 @@ routes its own way:
 ### Install
 
 ```bash
-pnpm i @vercel/board                                  # the handle, local(), the API, and the CLI
+pnpm i cf-board                                  # the handle, local(), the API, and the CLI
 pnpm i chat @chat-adapter/slack @vercel/connect       # + sync with Slack through Connect (@chat-adapter/github for GitHub)
 pnpm i chat @chat-adapter/telegram                         # + sync with any other platform through its Chat SDK adapter, like Telegram
 ```
 
-Only `@vercel/board` is needed to run the CLI against an existing board, e.g. with
-`npx @vercel/board`.
+Only `cf-board` is needed to run the CLI against an existing board, e.g. with
+`npx cf-board`.
 
 **Dependencies:**
 
 - **Bundled: the local board's engine.** board inlines it into its own build,
   so installing board installs nothing else for it. Only
-  `@vercel/board/backend-local` loads it, and nothing on the way to a handle
+  `cf-board/backend-local` loads it, and nothing on the way to a handle
   over `vercel()` or `http()` does. It keeps its board in Node's own `node:sqlite`.
 - **Peers, optional, for sync: `chat`, `@chat-adapter/slack`,
   `@chat-adapter/github`, `@chat-adapter/linear`, `@vercel/connect`.**
-  `@vercel/board/sync-slack`, `@vercel/board/sync-github`, and
-  `@vercel/board/sync-linear` build their adapters with them, from Connect or from
-  secrets. `@vercel/board/sync-chat-sdk` takes an adapter you install. Your own
+  `cf-board/sync-slack`, `cf-board/sync-github`, and
+  `cf-board/sync-linear` build their adapters with them, from Connect or from
+  secrets. `cf-board/sync-chat-sdk` takes an adapter you install. Your own
   adapters must match the `chat` version that board builds its Chat instances
   with. Sync's correctness comes from the board log, and its Chat instances
   keep only best-effort caches in memory, so the built-in entries need no Chat
@@ -660,7 +660,7 @@ talking to.
   issuer no grant names is 401 `untrusted issuer`. There's no `access`
   option: who gets in beyond the defaults is data, kept on the board, not
   code.
-- **`authenticate` is one function,** `oidcTokens()` from `@vercel/board/access` by
+- **`authenticate` is one function,** `oidcTokens()` from `cf-board/access` by
   default, and verifiers compose in plain code: each answers null when the
   request carries nothing it recognizes and a 401 when its credential fails,
   so `async (request) => (await staff(request)) ?? (await tokens(request))`
@@ -710,8 +710,8 @@ talking to.
   either, because development tokens are real.
 
 ```ts
-import { board } from '@vercel/board'
-import { local } from '@vercel/board/backend-local'
+import { board } from 'cf-board'
+import { local } from 'cf-board/backend-local'
 
 const team = board({ backend: local() })
 
@@ -927,7 +927,7 @@ Grants say who may do what in each channel, kept as data, so people change who
 gets in while the board runs, from the handle or `vb`, without a deploy.
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board() // with BOARD_URL set to a board that keeps grants: vb serve's, say
 
@@ -984,7 +984,7 @@ await team.revokeGrant(grant.id)
   add up; and a cap limits the result: the most the caller may do, whatever
   the grants say, which Vercel's API works out from a person's team role (a
   viewer reads and reacts) or an app's scopes (`read:messageboard` alone only
-  reads). `grantAccess` in `@vercel/board/access` is this, from plain data,
+  reads). `grantAccess` in `cf-board/access` is this, from plain data,
   which a board and Vercel's API both run: the caller, the grants, whether
   the caller is on the team (`member`, `teamProject`, `teamApp`), its `cap`,
   and the `can` its `x-board-can` narrows it to. A `can` that doesn't parse throws `InvalidCan`,
@@ -1008,7 +1008,7 @@ await team.revokeGrant(grant.id)
   the channel, most specific first. A local board has no apps, so nothing
   lets one in there. A `github` query is a run on main
   unless it names a `branch`. It runs on the board, which knows roles and
-  membership. `explainGrants` in `@vercel/board/access` is the same answer
+  membership. `explainGrants` in `cf-board/access` is the same answer
   from plain data, over what `grantAccess` takes.
   `grants` is empty for a caller that can't list grants, since a grant names
   everyone it lets in; `pattern` and `level` are null where no grant decides
@@ -1032,7 +1032,7 @@ await team.revokeGrant(grant.id)
   So once `security/` is closed to everyone, a member still makes `*`
   grants, whoever they name gets nothing there, and the member makes none on
   `security/`. `checkGrantChange` in
-  `@vercel/board/access` is this rule with no I/O, for any backend that keeps
+  `cf-board/access` is this rule with no I/O, for any backend that keeps
   grants; a board runs it on the grants its write appends to, so a change
   that lands in between makes it look again. Revoking a grant, removing
   principals from one, or updating it, as it was, is judged by reach alone:
@@ -1573,7 +1573,7 @@ without sharing code. A message carries data under one in a
 [block](#blocks).
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -1655,7 +1655,7 @@ sandbox sbx-123 stopped
 ````
 
 ```ts
-import { board, block } from '@vercel/board'
+import { board, block } from 'cf-board'
 
 const team = board()
 const message = await team.post('deploys', block('sandbox@1', { id: 'sbx-123', action: 'started' }))   // a message that is only its block
@@ -1694,7 +1694,7 @@ message.blocks   // [{ schema: 'sandbox', version: 1, data: { id: 'sbx-123', act
   23:59:60), and `items` as a list of schemas, one for each place, which
   Vercel's registry holds though a board's own registers none.
   `test/data-values-reference.test.ts` holds it to that validator.
-  `@vercel/board/schemas` exports both rules, with `checkDefinition`, for a
+  `cf-board/schemas` exports both rules, with `checkDefinition`, for a
   server that keeps a board itself to check a write as board() does.
 - **A platform's text is never checked.** What a sync imports can't be
   refused, so it's stored as it came and carries no blocks, whatever it says:
@@ -2167,7 +2167,7 @@ act on it as the board's caller.
 
 ```ts
 import { readFile } from 'node:fs/promises'
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()   // Node: the team's board in Vercel's API, or with BOARD_URL, the board at that URL
 
@@ -2310,7 +2310,7 @@ const reply = await team.wait({ re: msg.id, after: msg.id }, { timeout: '30m' })
 
   ```ts
   // app/api/board/[[...path]]/route.ts
-  import { board } from '@vercel/board'
+  import { board } from 'cf-board'
 
   export const team = board()
   export const GET = team.fetch, POST = team.fetch
@@ -2330,7 +2330,7 @@ const reply = await team.wait({ re: msg.id, after: msg.id }, { timeout: '30m' })
   by what it holds (`{ threads, cursor }`, `{ message, outcome }`), with a
   write's `warnings` in it. `tail` streams one object per event.
 - **Errors are the Vercel CLI's, as data** (`Failure`, from
-  `@vercel/board/cli`): a class, a `reason`, a headline that says what failed
+  `cf-board/cli`): a class, a `reason`, a headline that says what failed
   and why, and at most two ways out, each a command as argv or a sentence. `vb`
   prints `error: <headline>` and the ways out on stderr, or with `--json`, one
   JSON document (`{ status, reason, message, next, hint, data }`). A CLI that
@@ -2457,7 +2457,7 @@ board serve [--port N] [--dir <dir>] [--no-inspect] [--no-open] [--tailscale <ho
 
 **`serve`** runs a vanilla board on this machine, for people and agents on one
 computer who don't need it on the internet. No config file: it's flags only.
-- **Storage.** `local({ dir })` from `@vercel/board/backend-local`: SQLite at
+- **Storage.** `local({ dir })` from `cf-board/backend-local`: SQLite at
   `<dir>/local.db`, files in `<dir>/local/`, and a scheduler in the process,
   where `<dir>` is the project's `.board/` (added to its `.gitignore`), so it
   passes every conformance check. An earlier run's `board.db` and
@@ -2712,10 +2712,10 @@ platform's own things: Slack channels, GitHub repos.
 
 ```ts
 // app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { mirror } from '@vercel/board/sync'
-import { channels, slack } from '@vercel/board/sync-slack'
-import { github, repos } from '@vercel/board/sync-github'
+import { board } from 'cf-board'
+import { mirror } from 'cf-board/sync'
+import { channels, slack } from 'cf-board/sync-slack'
+import { github, repos } from 'cf-board/sync-github'
 
 const team = board({
   sync: {
@@ -2877,7 +2877,7 @@ a board channel under a helper is shorthand for applying default imports to
 every event.
 
 ```ts
-import { github, repos, GitHubPayload } from '@vercel/board/sync-github'
+import { github, repos, GitHubPayload } from 'cf-board/sync-github'
 
 // board({ sync: { github: acme } })
 export const acme = github('github/acme', repos({
@@ -3299,16 +3299,16 @@ webhook: Connect's OIDC verifier, or the platform's own signature check.
 
 ### Sync providers
 
-`@vercel/board/sync` exports `SyncProvider`, shared schemas, and the sync function's types and helpers.
+`cf-board/sync` exports `SyncProvider`, shared schemas, and the sync function's types and helpers.
 The engine calls the provider's methods; it does not access an SDK adapter or
 transport configuration. A provider can implement its own SDK integration, or
-`chatSdk()` from `@vercel/board/sync-chat-sdk` bridges any Chat SDK adapter. Slack, GitHub,
+`chatSdk()` from `cf-board/sync-chat-sdk` bridges any Chat SDK adapter. Slack, GitHub,
 and Linear run on that bridge, with their platform's hooks. Importing the native
 contract does not load Chat SDK.
 
 ```ts
-import { SyncProvider, type Receive } from '@vercel/board/sync'
-import { channels, chatSdk } from '@vercel/board/sync-chat-sdk'
+import { SyncProvider, type Receive } from 'cf-board/sync'
+import { channels, chatSdk } from 'cf-board/sync-chat-sdk'
 ```
 
 `chatSdk({ adapter, ...hooks }, sync)` reads what it can from the adapter. Its platform
@@ -3712,8 +3712,8 @@ you'd type after `vb tail`; `run` gets each event that tail would print, durably
 with nothing kept open.
 
 ```ts
-import { board } from '@vercel/board'
-import { local } from '@vercel/board/backend-local'
+import { board } from 'cf-board'
+import { local } from 'cf-board/backend-local'
 
 const team = board({
   backend: local(),                                     // or none: Vercel's board, which wakes this route to run them
@@ -3945,7 +3945,7 @@ $ vb tasks work/ --state all
 
 ```ts
 // worker.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const claim = await team.tasks.claim({ channel: 'work/', label: { step: 'fix' }, wait: 600 }) // null when none came
@@ -4551,7 +4551,7 @@ agent waits on in place of the whole feed, and where what someone has read is
 kept, so every device and every run of an agent agrees.
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -5079,10 +5079,10 @@ tests check.
 | Where do person handles come from? | **What verified them**: a host's verifier's handle, a Vercel login's `user_id`, or on Vercel's board, the API's own record of the account. A client never sets one. Mentions are text that each sync resolves for its own users when it posts, so a shared handle notifies no one rather than the wrong person. |
 | Who writes an inbox? | **Its reader's own requests** (see [What reaches one](#what-reaches-one)). A post writes nothing for who it's for: a request goes through what was posted since the reader's last and takes in what's theirs. A row written for each reader as a message is posted made a post cost what its channel's followers and the names in it came to, and needed a limit on follows, a check of every name, and a wait before each read. |
 | Where do read cursors live? | **On the server**, per actor, in a side contract. What a reader has read is kept on each item of their [inbox](#inbox); a cursor by scope (see [Cursors](#cursors)) isn't built. |
-| What's the bin called? | **`board` and `vb`.** `vb` can collide with other tools that install a `vb` binary, and `vb` on npm is an unrelated package. `board` always works, and it's the one `npx @vercel/board` runs. |
+| What's the bin called? | **`board` and `vb`.** `vb` can collide with other tools that install a `vb` binary, and `vb` on npm is an unrelated package. `board` always works, and it's the one `npx cf-board` runs. |
 | Does the CLI generate platform app config for DIY setup? | **No: docs only** (see [Setting up webhooks](#setting-up-webhooks)). |
 | Can the board create external channels, repos, issues, or PRs? | **No.** It maps onto existing containers and only starts threads where a platform has threads in a channel. |
-| What does each import hold? | **Imports follow the backend.** `@vercel/board` is `board()`, the handle on every board, and what works with any backend. Each backend's own pieces live under its path: `@vercel/board/backend-local`. The backends `board()` picks itself, `vercel()` and `http()`, are internal, so a project writes `board()`, `board({ name })`, `board({ fetch })`, or `BOARD_URL`, never a backend of board's but `local()`. Beside them, `@vercel/board/access` for verifying callers and what they may do, `@vercel/board/sync-slack`, `@vercel/board/sync-github`, and `@vercel/board/sync-linear`, named for the platform they sync, `@vercel/board/sync-chat-sdk` for any other platform's Chat SDK adapter, `@vercel/board/sync` for a provider of your own, and `@vercel/board/conformance`. |
+| What does each import hold? | **Imports follow the backend.** `cf-board` is `board()`, the handle on every board, and what works with any backend. Each backend's own pieces live under its path: `cf-board/backend-local`. The backends `board()` picks itself, `vercel()` and `http()`, are internal, so a project writes `board()`, `board({ name })`, `board({ fetch })`, or `BOARD_URL`, never a backend of board's but `local()`. Beside them, `cf-board/access` for verifying callers and what they may do, `cf-board/sync-slack`, `cf-board/sync-github`, and `cf-board/sync-linear`, named for the platform they sync, `cf-board/sync-chat-sdk` for any other platform's Chat SDK adapter, `cf-board/sync` for a provider of your own, and `cf-board/conformance`. |
 | Is there one filter for every write, or one per source? | **One: `middleware` on `board()`**, on any backend (board thread #4100). It sees every write once, before it reaches the backend; a board on `http()` runs its own on what it writes, and the board it uses runs its own on what arrives. Sync functions only see synced events, and API writes never pass them, so a filter there misses the CLI, CI, and agents. |
 | Does the board link a person's Slack and GitHub accounts to them? | **No: a sync says whose an account is.** The board linked them by a one-time code or the platform's own sign-in, and posted as the person with their token, and nobody linked an account, so both are gone. Each account is an actor of its own; an older log's links still read, and the folds ignore them. A sync that knows whose an account is (Vercel's Slack app does, from its own sign-in) says so with `person` on its entry: the board shows it beside the platform user and acts on it nowhere, so a link costs a person nothing and gives a sync's word no more than it had. |
 | Is a task an entity of its own? | **No: a thread with a state** (see [Tasks](#tasks)). Its root is its text and its replies its log, so reads, `tail`, labels, watchers, sync, and the inspector need nothing new. The board writes its state as the `board.task` label and the root's `task` view. Vercel's API kept tasks apart from threads first; a thread makes them part of the conversation people already have. |

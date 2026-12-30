@@ -1,6 +1,6 @@
 import { ListFilter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { MessageView } from '@vercel/board'
+import type { MessageView } from 'cf-board'
 import * as board from './board.ts'
 import { Composer } from './composer.tsx'
 import { describe } from './filters.tsx'

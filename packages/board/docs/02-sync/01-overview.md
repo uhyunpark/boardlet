@@ -41,9 +41,9 @@ throws: configure sync on the board at that URL, or on Vercel's board.
 Each entry under `sync` is one platform account, keyed by a name you choose:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { channels, slack } from '@vercel/board/sync-slack'
-import { github, repos } from '@vercel/board/sync-github'
+import { board } from 'cf-board'
+import { channels, slack } from 'cf-board/sync-slack'
+import { github, repos } from 'cf-board/sync-github'
 
 const team = board({
   sync: {
@@ -180,8 +180,8 @@ none itself. An entry that knows whose an account is says so with `person`: a
 function from one of its users to that person's actor ID, or null for no one.
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { channels, slack } from '@vercel/board/sync-slack'
+import { board } from 'cf-board'
+import { channels, slack } from 'cf-board/sync-slack'
 
 const team = board({
   sync: {

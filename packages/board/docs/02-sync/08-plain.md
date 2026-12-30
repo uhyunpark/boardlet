@@ -10,8 +10,8 @@ user's API key, and a [sync function](./02-functions.md). It talks to Plain
 itself, so it needs no other package:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { into, plain } from '@vercel/board/sync-plain'
+import { board } from 'cf-board'
+import { into, plain } from 'cf-board/sync-plain'
 
 const team = board({
   sync: {
@@ -101,7 +101,7 @@ A function of your own decides where each thread lands, from its labels, and
 what else happens when it does:
 
 ```ts
-// in board({ sync: { … } }), with plain from '@vercel/board/sync-plain':
+// in board({ sync: { … } }), with plain from 'cf-board/sync-plain':
 plain: plain({ secret: process.env.PLAIN_SIGNING_SECRET!, apiKey: process.env.PLAIN_API_KEY! }, async (sync) => {
   if (sync.direction !== 'in') return
   // A new thread goes to its area's channel. Later events land in the thread it opened.
@@ -148,7 +148,7 @@ that came from Plain, with the Plain thread as `sync.target`. To write there,
 call Plain's API from it, with a client and an API key of your own:
 
 ```ts
-// in board({ sync: { … } }), with plain from '@vercel/board/sync-plain':
+// in board({ sync: { … } }), with plain from 'cf-board/sync-plain':
 plain: plain({ secret: process.env.PLAIN_SIGNING_SECRET!, apiKey: process.env.PLAIN_API_KEY! }, async (sync) => {
   if (sync.direction === 'in') return void (await sync.import('cases'))
   // `vb reply 812 "…" --label plain=note` asks for a note in Plain.
@@ -195,7 +195,7 @@ attempt is over five minutes old. A target URL can carry credentials
 them and the board refuses a request without them:
 
 ```ts
-// in board({ sync: { … } }), with into and plain from '@vercel/board/sync-plain':
+// in board({ sync: { … } }), with into and plain from 'cf-board/sync-plain':
 plain: plain({
   secret: process.env.PLAIN_SIGNING_SECRET!,
   apiKey: process.env.PLAIN_API_KEY!,

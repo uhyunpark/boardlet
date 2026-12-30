@@ -1,4 +1,4 @@
-import type { BoardEventView, MessagesPage, ThreadsPage } from '@vercel/board'
+import type { BoardEventView, MessagesPage, ThreadsPage } from 'cf-board'
 import * as store from './store.ts'
 
 // How a channel's view loads: a page of its threads at a time, by latest activity, from the board's

@@ -11,9 +11,9 @@ verifies each event with Jira and forwards it, and the board keeps each issue in
 one thread:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { into } from '@vercel/board/sync'
-import { jira } from '@vercel/board/sync-jira'
+import { board } from 'cf-board'
+import { into } from 'cf-board/sync'
+import { jira } from 'cf-board/sync-jira'
 
 const team = board({
   sync: {
@@ -115,8 +115,8 @@ so that its issue has a thread. `sync.channel` is the connector's name, and
 `sync.event.raw` the webhook as Jira sent it.
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { jira } from '@vercel/board/sync-jira'
+import { board } from 'cf-board'
+import { jira } from 'cf-board/sync-jira'
 
 const team = board({
   sync: {

@@ -9,8 +9,8 @@ Each platform takes its app and a sync function. board calls the function for
 every event, in both directions, and the function decides what happens:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { slack } from '@vercel/board/sync-slack'
+import { board } from 'cf-board'
+import { slack } from 'cf-board/sync-slack'
 
 const team = board({
   sync: {
@@ -111,9 +111,9 @@ each one does: a sync function, or a board channel as a string.
 
 | Helper | From | Keys | A string means |
 | --- | --- | --- | --- |
-| `channels` | `@vercel/board/sync-slack`, `@vercel/board/sync` | Slack channels, by name (`'#prs'`) or ID | `mirror` |
-| `repos` | `@vercel/board/sync-github` | Repos (`'owner/repo'`), or `{ pulls, issues }` to route each | `into` |
-| `teams` | `@vercel/board/sync-linear` | Linear team keys (`'ENG'`) | `mirror` |
+| `channels` | `cf-board/sync-slack`, `cf-board/sync` | Slack channels, by name (`'#prs'`) or ID | `mirror` |
+| `repos` | `cf-board/sync-github` | Repos (`'owner/repo'`), or `{ pulls, issues }` to route each | `into` |
+| `teams` | `cf-board/sync-linear` | Linear team keys (`'ENG'`) | `mirror` |
 
 Each routes an event by its `channel`. A new root goes to every channel's
 function, with `channel` set to that one. A thread the board syncs in a channel
@@ -121,7 +121,7 @@ that isn't in the map (the map named it before, or one of its functions started
 the thread there) keeps syncing: both ways under `channels`, `numbers`, and
 `teams`, and in only under `repos`.
 
-The units are plain sync functions, from `@vercel/board/sync`:
+The units are plain sync functions, from `cf-board/sync`:
 
 | Unit | Does |
 | --- | --- |
@@ -214,10 +214,10 @@ Then, by kind:
 
 GitHub events also carry `subject: { type: 'pull_request' | 'issue', repo, number }`,
 comments and reactions included. The types are exported: `SlackEvent` from
-`@vercel/board/sync-slack`, `GitHubEvent` and `GitHubPayload` from
-`@vercel/board/sync-github`, `LinearEvent` from `@vercel/board/sync-linear`,
-`PlainEvent` from `@vercel/board/sync-plain`, and `ChatSdkEvent` from
-`@vercel/board/sync-chat-sdk`.
+`cf-board/sync-slack`, `GitHubEvent` and `GitHubPayload` from
+`cf-board/sync-github`, `LinearEvent` from `cf-board/sync-linear`,
+`PlainEvent` from `cf-board/sync-plain`, and `ChatSdkEvent` from
+`cf-board/sync-chat-sdk`.
 
 ## Permalinks
 

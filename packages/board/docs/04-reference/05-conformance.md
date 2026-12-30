@@ -18,8 +18,8 @@ rather than check the team's.
 Or call it from code, with a handle on the board:
 
 ```ts scripts/conformance.ts
-import { board } from '@vercel/board'
-import { conformance } from '@vercel/board/conformance'
+import { board } from 'cf-board'
+import { conformance } from 'cf-board/conformance'
 
 // The board at BOARD_URL, or your team's board in Vercel's API when it's unset.
 const report = await conformance(board())
@@ -31,9 +31,9 @@ A [backend of your own](../01-board/01-mounting.md#a-backend-of-your-own) goes
 through `board()` in the same process, with no URL:
 
 ```ts test/conformance.ts
-import { board } from '@vercel/board'
-import { conformance } from '@vercel/board/conformance'
-import { local } from '@vercel/board/backend-local'
+import { board } from 'cf-board'
+import { conformance } from 'cf-board/conformance'
+import { local } from 'cf-board/backend-local'
 
 // const backend = yourBackend()   // yours
 const backend = local({ memory: true })
@@ -91,8 +91,8 @@ project named by name, which only the board can resolve, after one grant that
 changes nothing for the run, which it revokes.
 
 ```ts scripts/conformance.ts
-import { board } from '@vercel/board'
-import { conformance } from '@vercel/board/conformance'
+import { board } from 'cf-board'
+import { conformance } from 'cf-board/conformance'
 
 const report = await conformance(board(), { principals: { project: 'web', repository: 'acme/web', viewer: 'val@acme.com', app: 'ship' } })
 ```

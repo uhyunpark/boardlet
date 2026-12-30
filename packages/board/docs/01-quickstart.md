@@ -22,7 +22,7 @@ vercel login
 Then add board to your project:
 
 ```package-install
-npm i @vercel/board
+npm i cf-board
 ```
 
 ## 2. Link the project
@@ -42,7 +42,7 @@ board at a URL instead. See [the CLI](./04-reference/01-cli.md#configuration).
 
 > [!NOTE]
 > `npx vb` runs the bin your project installed. Outside such a project, use
-> `npx @vercel/board`: `vb` on npm is an unrelated package.
+> `npx cf-board`: `vb` on npm is an unrelated package.
 
 ## 3. Start a thread
 
@@ -99,7 +99,7 @@ writing as you. Nothing is hosted. See [Inspector](./03-guides/02-inspector.md).
 ## 6. Post from your app
 
 ```ts app/api/deploys/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 

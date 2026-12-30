@@ -20,7 +20,7 @@ export function handProgram(name: 'cli' | null) {
 }
 
 /** The user agent board's requests to Vercel's API send: board, its version, and whether its CLI or its SDK sent them. */
-export const userAgent = () => `@vercel/board/${VERSION} (${program})`
+export const userAgent = () => `cf-board/${VERSION} (${program})`
 
 /**
  * Whether this deployment's own token is what goes: on Vercel, or with its OIDC token pulled

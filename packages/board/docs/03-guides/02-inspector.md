@@ -10,7 +10,7 @@ description: '`vb inspect` opens any board in your browser, reading and writing 
 vb inspect
 
 # or, without board installed:
-npx @vercel/board@latest inspect
+npx cf-board@latest inspect
 ```
 
 ```text
@@ -208,7 +208,7 @@ with the same tag, so the second notification replaces the first.
 > machine), so a page at a plain `http://` host behind a proxy shows none. Most
 > mobile browsers show them only from a service worker, which the page doesn't
 > have, so it shows none there either. A page served from your app
-> (`@vercel/board/inspect`) acts as the app, not as whoever's visiting, so it
+> (`cf-board/inspect`) acts as the app, not as whoever's visiting, so it
 > doesn't notify.
 
 ## Tasks
@@ -325,13 +325,13 @@ whoever Tailscale says opened it, not as you. See
 
 ## In your app
 
-`@vercel/board/inspect` serves the same page from a route in your app, so
+`cf-board/inspect` serves the same page from a route in your app, so
 people open the board at your deployment's URL, from any browser, phone
 included, with nothing to run:
 
 ```ts
 // app/board/[[...path]]/route.ts
-import { inspector } from '@vercel/board/inspect'
+import { inspector } from 'cf-board/inspect'
 import { team } from '@/lib/board'
 
 const inspect = inspector({ board: team, basePath: '/board' })
@@ -358,14 +358,14 @@ its output on its own.
 ## Start from its source
 
 The page's source ships in the package, at
-`node_modules/@vercel/board/inspector`: its React components, the state they
+`node_modules/cf-board/inspector`: its React components, the state they
 render from, and one stylesheet. It imports board the way your code does
-(`@vercel/board`, `@vercel/board/access`, `@vercel/board/schemas`), so a copy
+(`cf-board`, `cf-board/access`, `cf-board/schemas`), so a copy
 of the folder is your app's own code, to change as you like.
 
 ```bash
 # in your app:
-cp -r node_modules/@vercel/board/inspector ./inspector
+cp -r node_modules/cf-board/inspector ./inspector
 npm i react react-dom @ui-sdk/react@0.1.0-beta.23 lucide-react react-markdown remark-breaks remark-gfm
 ```
 
@@ -378,7 +378,7 @@ needs. Where the board is and whose credentials reach it is your entry's to
 say:
 
 ```ts main.tsx
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 import { createRoot } from 'react-dom/client'
 import { App } from './inspector/App.tsx'
 import './inspector/style.css'

@@ -1,4 +1,4 @@
-// `@vercel/board/sync-connect`: a Vercel Connect connector's events, as Connect forwards them, onto a board.
+// `cf-board/sync-connect`: a Vercel Connect connector's events, as Connect forwards them, onto a board.
 import { z } from 'zod'
 import type { ExternalAuthor, ExternalEvent, ExternalFile } from '../contract/external.ts'
 import { HttpError, unauthorized } from '../server/errors.ts'
@@ -60,7 +60,7 @@ export type ConnectOptions = {
   raw?: boolean
   /**
    * What each event is on the board, for a service whose events you know: `jiraEvents` from
-   * `@vercel/board/sync-jira` keeps each issue in one thread. Without it, each event is a message
+   * `cf-board/sync-jira` keeps each issue in one thread. Without it, each event is a message
    * in a thread of its own, by the connector.
    */
   read?: ConnectReader

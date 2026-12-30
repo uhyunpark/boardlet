@@ -183,7 +183,7 @@ describe(`postgres(), on ${POSTGRES}`, () => {
   it('says which file to apply to a database without its tables, and leaves a pool of yours open', async () => {
     const pool = await freshPool()
     const bare = postgres({ blob: memoryBlob(), pool })
-    await expect(on(bare).post('dev', 'hello')).rejects.toThrow("postgres: board's tables aren't in this database: apply node_modules/@vercel/board/sql/postgres/schema.sql")
+    await expect(on(bare).post('dev', 'hello')).rejects.toThrow("postgres: board's tables aren't in this database: apply node_modules/cf-board/sql/postgres/schema.sql")
     await bare.close()
     expect(await tables(pool)).toBe(0)
 
@@ -245,7 +245,7 @@ describe(`postgres(), on ${POSTGRES}`, () => {
     await pool.query("update board_meta set value = '0' where key = $1", [SCHEMA_VERSION_KEY])
     const backend = postgres({ blob: memoryBlob(), pool })
     try {
-      await expect(on(backend).post('dev', 'hello')).rejects.toThrow(`postgres: board's tables in this database are from an earlier release (version 0, this one needs ${POSTGRES_SCHEMA.version}): apply node_modules/@vercel/board/sql/postgres/schema.sql`)
+      await expect(on(backend).post('dev', 'hello')).rejects.toThrow(`postgres: board's tables in this database are from an earlier release (version 0, this one needs ${POSTGRES_SCHEMA.version}): apply node_modules/cf-board/sql/postgres/schema.sql`)
     } finally {
       await backend.close()
     }

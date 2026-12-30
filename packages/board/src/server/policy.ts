@@ -30,7 +30,7 @@ export type Decided = { pattern: string | null; over: string[]; level: Level | n
 /** Who may use a board, and what they may do: `board()`'s options for it. */
 export type PolicyOptions = {
   /**
-   * Who a request is: `oidcTokens()` from `@vercel/board/access` by default, which checks its bearer token
+   * Who a request is: `oidcTokens()` from `cf-board/access` by default, which checks its bearer token
    * for the board's URL (pass it `local` for `vb serve`'s, or test issuers). Or a host's own
    * verifier, `(request) => ({ id, kind, handle })`: who the request is in the board's ID scheme,
    * from its credential or its headers (a session cookie). It replaces the built-in one, so no

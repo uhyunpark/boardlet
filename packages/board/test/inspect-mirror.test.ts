@@ -1,4 +1,4 @@
-import type { ManagedSyncView } from '@vercel/board'
+import type { ManagedSyncView } from 'cf-board'
 import { describe, expect, it, vi } from 'vitest'
 import { CHANNEL_PATH_MAX, ChannelPath } from '../src/contract/schemas.ts'
 import { asksMirrors, mirrorCommands, mirrorOf } from '../inspector/store.ts'
@@ -121,10 +121,10 @@ describe('a channel mirrored in Slack', () => {
     // The command names the board the page shows by where its discovery says it is, and the Slack channel as it's typed, with or without its mark.
     const acme = { url: 'https://api.vercel.com/v1/messageboard/boards/brd_general?teamId=team_acme' }
     const on = '--url "https://api.vercel.com/v1/messageboard/boards/brd_general?teamId=team_acme"'
-    expect(mirrorCommands(acme, 'web', '#acme-web')).toEqual({ commands: [`npx @vercel/board sync web slack/vercel:#acme-web ${on}`] })
-    expect(mirrorCommands(acme, 'teams/web', ' acme-web ')).toEqual({ commands: [`npx @vercel/board sync teams/web slack/vercel:#acme-web ${on}`] })
+    expect(mirrorCommands(acme, 'web', '#acme-web')).toEqual({ commands: [`npx cf-board sync web slack/vercel:#acme-web ${on}`] })
+    expect(mirrorCommands(acme, 'teams/web', ' acme-web ')).toEqual({ commands: [`npx cf-board sync teams/web slack/vercel:#acme-web ${on}`] })
     // A sync makes no channel: one nothing was posted in yet is made first.
-    expect(mirrorCommands(acme, 'web', '#acme-web', false)).toEqual({ commands: [`npx @vercel/board channels create web ${on}`, `npx @vercel/board sync web slack/vercel:#acme-web ${on}`] })
+    expect(mirrorCommands(acme, 'web', '#acme-web', false)).toEqual({ commands: [`npx cf-board channels create web ${on}`, `npx cf-board sync web slack/vercel:#acme-web ${on}`] })
     // No Slack channel named yet: no command, with nothing standing where a name goes.
     expect(mirrorCommands(acme, 'web', '')).toEqual({ without: 'slack' })
     expect(mirrorCommands(acme, 'web', ' # ')).toEqual({ without: 'slack' })
@@ -147,7 +147,7 @@ describe('a channel mirrored in Slack', () => {
     await page.loadDiscovery()
     const found = page.getState().discovery
     expect(found?.url).toMatch(/^https:\/\/api\.vercel\.com\/v1\/messageboard\/boards\/[\w-]+\?teamId=team_acme$/)
-    expect(mirrorCommands(found, 'web', '#acme-web')).toEqual({ commands: [`npx @vercel/board sync web slack/vercel:#acme-web --url "${found!.url}"`] })
+    expect(mirrorCommands(found, 'web', '#acme-web')).toEqual({ commands: [`npx cf-board sync web slack/vercel:#acme-web --url "${found!.url}"`] })
     await page.loadDiscovery()
     expect(ask).toHaveBeenCalledTimes(2)
   })
@@ -165,7 +165,7 @@ describe('a channel mirrored in Slack', () => {
       expect(mirrorCommands(acme, 'web', `acme${mark}calc`), `slack ${shown}`).toEqual({ without: 'name' })
       for (const slack of [`${mark}acme`, `acme${mark}`, `#${mark}acme`]) {
         const asked = mirrorCommands(acme, 'web', slack)
-        if ('commands' in asked) expect(asked.commands, `slack ${shown}`).toEqual([`npx @vercel/board sync web slack/vercel:#acme --url "${acme.url}"`])
+        if ('commands' in asked) expect(asked.commands, `slack ${shown}`).toEqual([`npx cf-board sync web slack/vercel:#acme --url "${acme.url}"`])
         expect('commands' in asked, `slack ${shown}`).toBe(mark.trim() === '' && slack !== `#${mark}acme`)
       }
       // In where the board says it is.

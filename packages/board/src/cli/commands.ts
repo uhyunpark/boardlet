@@ -1,4 +1,4 @@
-// `@vercel/board/cli/commands`: board's CLI as data. Its parser and its help read this, and so can
+// `cf-board/cli/commands`: board's CLI as data. Its parser and its help read this, and so can
 // another CLI that runs it (`vercel board` renders board's help with its own renderer). It runs no
 // command and imports nothing, so a host can load it on every start.
 

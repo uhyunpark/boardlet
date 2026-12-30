@@ -17,7 +17,7 @@ importers:
 
   examples/worker:
     dependencies:
-      '@vercel/board':
+      cf-board:
         specifier: workspace:*
         version: link:../../packages/board
     devDependencies:

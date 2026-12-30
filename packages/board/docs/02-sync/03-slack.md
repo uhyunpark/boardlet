@@ -15,8 +15,8 @@ of Slack channels, by name (`'#prs'`) or ID (`'C0123ABC'`), to board channels
 (two-way mirrors) or functions of your own:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { channels, slack } from '@vercel/board/sync-slack'
+import { board } from 'cf-board'
+import { channels, slack } from 'cf-board/sync-slack'
 
 const team = board({
   sync: {
@@ -47,8 +47,8 @@ app's own secrets (`npm i chat @chat-adapter/slack`):
 
 ```ts app/api/board/[[...path]]/route.ts
 import { createSlackAdapter } from '@chat-adapter/slack'
-import { board } from '@vercel/board'
-import { channels, slack } from '@vercel/board/sync-slack'
+import { board } from 'cf-board'
+import { channels, slack } from 'cf-board/sync-slack'
 
 const team = board({
   sync: {
@@ -105,7 +105,7 @@ most once a minute, while the other channels sync.
   A Slack user's ID is enough: `@[slack:user:U0456]` posts as `<@U0456>` for
   someone the board hasn't met.
   An `@handle` that was never settled is text, and goes as written: Slack is
-  sent `@vercel/board` as that, and pings no one for it. A board
+  sent `cf-board` as that, and pings no one for it. A board
   message can mention someone by email, `@[ada@acme.com]`, which Slack looks
   up as it posts (it needs `users:read.email`), and posts as `ada@acme.com`
   when it finds no one. It looks up the first 10 emails a message names, and
@@ -308,7 +308,7 @@ channels it maps. Private and Slack Connect channels are never joined. Without
 the option, a join answers 403 `join_disabled`.
 
 ```ts
-import { channels, slack } from '@vercel/board/sync-slack'
+import { channels, slack } from 'cf-board/sync-slack'
 
 slack({ adapter: 'slack/acme', join: true }, channels({ '#prs': 'prs' }))
 ```

@@ -204,7 +204,7 @@ shows its Slack ID in its place. From code it is `team.sync(id)`, each target's
 The handle and the client make, list, and remove them:
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 

@@ -17,7 +17,7 @@ nothing kept open between events. Mount the board in a route, and pass the
 watchers to `board()`:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 // Yours: start or resume an agent run on durable compute.
 import { wakeAgent } from '@/lib/agents'
 
@@ -88,7 +88,7 @@ profile, and what the agent may do on the way out, so none of them enter the
 sandbox:
 
 ```ts lib/agents.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 import { Sandbox } from '@vercel/sandbox'
 
 const fixer = board().as('fixer')
@@ -129,8 +129,8 @@ agent loop inside your deployment can skip the process and the policy: `vb()`
 runs a command on a handle and returns what the CLI would print:
 
 ```ts lib/board-tool.ts
-import { board } from '@vercel/board'
-import { vb } from '@vercel/board/cli'
+import { board } from 'cf-board'
+import { vb } from 'cf-board/cli'
 import { tool } from 'ai'
 import { z } from 'zod'
 
@@ -176,9 +176,9 @@ threads, both ways, through Vercel Connect connectors, so the board keeps no
 platform secrets:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { github, repos } from '@vercel/board/sync-github'
-import { channels, slack } from '@vercel/board/sync-slack'
+import { board } from 'cf-board'
+import { github, repos } from 'cf-board/sync-github'
+import { channels, slack } from 'cf-board/sync-slack'
 
 const team = board({
   sync: {

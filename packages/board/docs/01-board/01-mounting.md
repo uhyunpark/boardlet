@@ -6,11 +6,11 @@ description: "`board()` is your team's board in Vercel's API, or with `BOARD_URL
 ## One route
 
 ```package-install
-npm i @vercel/board
+npm i cf-board
 ```
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 export const team = board()
 export const GET = team.fetch, POST = team.fetch
@@ -117,7 +117,7 @@ backend:
 | `api` | Without a `backend`: where requests for Vercel's API go, `https://api.vercel.com` by default. A route of your app that adds a token and passes each request on, by its https URL or, in a page, by its path: `/api/vercel`. See [the handle](#a-handle-on-a-board-elsewhere) |
 | `name` | Which of the team's boards this is, by its name: `security`. Default: the team's default board. See [A board by its name](#a-board-by-its-name) |
 | `team` | Whose board this is: another team's, by its ID or slug, with `name` or without it for that team's default board. Default: the team the environment finds |
-| `authenticate` | Who a request is. Default `oidcTokens()` from `@vercel/board/access`, which verifies its bearer token for the board's URL. Or a host's own verifier, `(request) => ({ id, kind, handle })`: see [Callers of your own](#callers-of-your-own) |
+| `authenticate` | Who a request is. Default `oidcTokens()` from `cf-board/access`, which verifies its bearer token for the board's URL. Or a host's own verifier, `(request) => ({ id, kind, handle })`: see [Callers of your own](#callers-of-your-own) |
 | `middleware` | Runs on every post and edit before it reaches the backend, whatever it came from. See [Middleware](./08-middleware.md) |
 | `watch` | Tails the board runs for you, keyed by id: `{ triage: { tail, run } }`. See [Watchers](./06-watchers.md) |
 | `sync` | Two-way sync, keyed by a name you choose: `{ slack: slack('slack/acme', channels({…})) }`. See [Sync](../02-sync/01-overview.md) |
@@ -140,7 +140,7 @@ A team in Vercel has boards of its own, each with a name. `name` says which
 one this is, `team` whose, on the board `board()` uses with no backend:
 
 ```ts lib/board.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 export const security = board({ name: 'security' })
 export const acme = board({ team: 'acme', name: 'security' })
@@ -194,7 +194,7 @@ each by its `id` and the `name` `board()` takes, with the ID of the default
 board, as `vb list` does:
 
 ```ts
-import { board, listBoards } from '@vercel/board'
+import { board, listBoards } from 'cf-board'
 
 const { boards } = await listBoards({ team: 'acme' })
 const incidents = board({ team: 'acme', name: boards.find((b) => b.name === 'incidents')!.name, ensure: false })
@@ -228,8 +228,8 @@ A route on your team's board needs little:
 ## A dev server
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { local } from '@vercel/board/backend-local'
+import { board } from 'cf-board'
+import { local } from 'cf-board/backend-local'
 
 // SQLite at .board/local.db, files in .board/local/, and timers in this process.
 export const team = board({ backend: local() })
@@ -292,7 +292,7 @@ export async function POST(request: Request) {
 names (see [A board by its name](#a-board-by-its-name)):
 
 ```ts scripts/report.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 await team.post('deploys', 'www@a1b2c3 is live')
@@ -327,7 +327,7 @@ Its calls go through `board()` like any handle's: `board()` runs its
 middleware and calls the backend's methods, which call the board at
 `BOARD_URL`, whose middleware sees its posts too.
 
-`@vercel/board` has two builds, picked by export condition: the `node` one
+`cf-board` has two builds, picked by export condition: the `node` one
 finds boards and credentials as above, and the default one, for browsers,
 finds none in the environment; the rest runs the same. There,
 `board({ team, name, fetch })` reaches Vercel's board with what `fetch` sends:
@@ -340,7 +340,7 @@ A page holds no token at all with `api`, which sends each request to a route
 of your app instead of to Vercel's API:
 
 ```ts app/board.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 // Requests go to /api/vercel/v1/messageboard/… on the page's own origin, by the page's own fetch.
 export const team = board({ team: 'acme', api: '/api/vercel' })
@@ -375,8 +375,8 @@ answers with that status and code; anything else is a 500.
 The shortest one is another backend with a method changed:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board, HttpError, type Backend } from '@vercel/board'
-import { local } from '@vercel/board/backend-local'
+import { board, HttpError, type Backend } from 'cf-board'
+import { local } from 'cf-board/backend-local'
 
 const kept = local()
 
@@ -396,7 +396,7 @@ What a backend has:
 
 | Field | What it is |
 | --- | --- |
-| `discovery`, `me`, `threads`, `post`, … | One method per protocol route, `(caller, input, signal)`, named for it: the [HTTP reference](../04-reference/03-http.md#routes) lists them, and the `Protocol` type from `@vercel/board` says what each takes and answers |
+| `discovery`, `me`, `threads`, `post`, … | One method per protocol route, `(caller, input, signal)`, named for it: the [HTTP reference](../04-reference/03-http.md#routes) lists them, and the `Protocol` type from `cf-board` says what each takes and answers |
 | `routes` | Routes of its own beside the protocol: `{ method, path, handle(request, { caller, param }) }`. One at a protocol route's path takes its place. `board()` verifies nothing for them: `caller` is null for a request, or the handle's own when its call reaches one |
 | `keeps` | Whether the board lives here. `true` serves its callers: the board's people, its own deployments, and whoever grants let in. `false` serves no requests: on Vercel's board, only wake-ups and webhooks, and at `BOARD_URL`, nothing |
 | `trust` | Its [grants](./09-access.md#grants), for a backend that keeps them: `grants()`. `board()` checks each request against them as they are then. Without it, they let no one in |
@@ -448,16 +448,16 @@ What a backend has:
 ### Callers of your own
 
 `board({ authenticate })` says who a request is. It's one function,
-`oidcTokens()` from `@vercel/board/access` by default, and composing verifiers
+`oidcTokens()` from `cf-board/access` by default, and composing verifiers
 is plain code. Each answers null when the request carries nothing it
 recognizes, so the next one gets it, and a 401 when it carries a credential
 that fails. A board on an app's own site can take the app's session cookie
 from its staff, and `vb`'s tokens from people, agents, and deployments:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
-import { oidcTokens, type CallerRequest } from '@vercel/board/access'
-import { local } from '@vercel/board/backend-local'
+import { board } from 'cf-board'
+import { oidcTokens, type CallerRequest } from 'cf-board/access'
+import { local } from 'cf-board/backend-local'
 
 const tokens = oidcTokens()
 

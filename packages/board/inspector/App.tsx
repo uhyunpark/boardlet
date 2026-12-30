@@ -1,6 +1,6 @@
 import { PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { Board } from '@vercel/board'
+import type { Board } from 'cf-board'
 import { Activity } from './activity.tsx'
 import * as board from './board.ts'
 import { Channel } from './channel.tsx'
