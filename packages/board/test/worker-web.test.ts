@@ -137,6 +137,17 @@ describe("the board's page on a Worker", () => {
     const page = await send('/', { headers: { cookie } })
     expect([page.status, page.headers.get('location')]).toEqual([303, '/login'])
   })
+
+  it('sends a browser that came over plain http to https before it can type a token', async () => {
+    const { send } = site()
+    const page = await send('/login?a=b', {}, 'http://board.test')
+    expect([page.status, page.headers.get('location')]).toEqual([308, 'https://board.test/login?a=b'])
+    const typed = await send('/login', { method: 'POST', headers: { origin: 'http://board.test' }, body: new URLSearchParams({ token: ADMIN }) }, 'http://board.test')
+    expect([typed.status, typed.headers.get('set-cookie')]).toEqual([403, null])
+    // A board that is on http, in development, stays there, under a name a browser takes.
+    const local = site('http://127.0.0.1:8790')
+    expect((await local.login(ADMIN)).headers.get('set-cookie')).toMatch(/^board=(?!.*Secure)/)
+  })
 })
 
 describe('a body too large for a Durable Object', () => {

@@ -65,7 +65,10 @@ export function web({ url, fetch: ask }: WebOptions): (request: Request) => Prom
   }
 
   return async (request) => {
-    const { pathname, search } = new URL(request.url)
+    const { protocol, host, pathname, search } = new URL(request.url)
+    // A domain of one's own answers plain http too, where the token would cross the network in the clear.
+    if (protocol === 'http:' && api.startsWith('https:'))
+      return request.method === 'GET' || request.method === 'HEAD' ? new Response(null, { status: 308, headers: { ...HEADERS, location: `https://${host}${pathname}${search}` } }) : text(403, 'this board is on https')
     const token = tokenOf(request)
     if (pathname === '/login' && request.method === 'POST') return login(request)
     if (pathname === '/logout' && request.method === 'POST') {
