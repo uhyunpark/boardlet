@@ -12,7 +12,7 @@ them. This says how to get the evidence here.
 ## Evidence
 
 - **CLI and output changes:** run the commands on a real board (`vb serve` in
-  a scratch directory, or the verify-board skill) and paste what printed in a
+  a scratch directory) and paste what printed in a
   `text` block with the command line. Trim it; don't retype it. For a bug, the
   wrong output on `main`, then the right one on the branch.
 - **UI changes** (the inspector, the docs site, Slack or GitHub rendering): a

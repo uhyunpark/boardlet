@@ -234,6 +234,3 @@ local board: `vb serve`, and `local()` in your own code. On Vercel:
   list included.
 - **`follows` lists your channels in no order of their names.**
 
-The raw platform events a [sync](../02-sync/01-overview.md) entry received
-are another thing: [`vb sources <key> events`](../04-reference/01-cli.md#sources),
-for debugging it.

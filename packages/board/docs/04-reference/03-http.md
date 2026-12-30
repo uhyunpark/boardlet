@@ -128,7 +128,7 @@ a refused write it can read answers 403. `GET /me` returns the caller's
 | POST | `/schedules` | Schedule a message. Answers 201 `{ schedule, mentions? }`. See [Schedules](#schedules) |
 | GET | `/schedules` | `{ schedules }`. Query: `re`, `channel`, `by` (who made them, as [a filter's](#filters) is), `all` |
 | POST | `/schedules/:id/cancel` | Cancel one, by the ID the board gave it (`s12` on `local()`, which also takes `12`). Its creator (as a profile, only what that profile scheduled), or `manage` in its channel. Answers `{ schedule, canceled }` |
-| POST | `/syncs` | Have the board itself sync a channel with a source: `{ channel, source: 'slack', slack: { app, channel, workspace? } }`, a Slack channel mirrored both ways through the Slack app `app` names (`slack/vercel`, Vercel's Slack app, is the one it takes so far). Or `{ channel, source: 'connect', connect: { connector, raw? } }`, the events of a Vercel Connect connector, by its name there (`jira/acme`) or its ID: 400 `connect_no_default` without `raw` for a service the board has no default for, 404 `connector_not_found`. Needs `sync` in the channel. Answers `{ sync }`. 501 `no_managed_sync` on a board that runs none. See [Syncs the board runs](../02-sync/05-managed.md) |
+| POST | `/syncs` | 501 `no_managed_sync`: a board runs no syncs itself |
 | GET | `/syncs` | `{ syncs }`, oldest first, each `{ id, channel, source, slack?, connect?, state, reason?, by, createdAt }`: `state` is `active`, `pending`, or `paused`, and `reason` says why one isn't `active`. Query: `channel` |
 | POST | `/syncs/:id/remove` | Stops one, and removes what its source kept for it. Needs `sync` in its channel. Answers `{ sync }`; 404 `sync_not_found` |
 | POST | `/tasks` | `{ channel, text, labels?, noSync?, attachments?, id?, needs?, for?, claim?, lease? }` starts a thread as a task, or `{ re, needs?, for?, claim?, lease? }` makes the thread `re` roots one. Answers 201 `{ task, claim? }`, where `task` is its root. See [Tasks](#tasks) |
@@ -190,8 +190,7 @@ reports those checks as skipped on such a board.
 
 ### Sync's routes
 
-[Sync](../02-sync/01-overview.md) runs in `board()`, wherever the board lives,
-and keeps its records through these. Every backend answers them, so a sync
+A sync of your own, which mirrors a platform, keeps its records through these. Every backend answers them, so a sync
 keeps its records the same way on any board that runs it. Each needs `sync`: where the message
 lands or is, or somewhere for the lookups and the inbox.
 
@@ -782,8 +781,7 @@ POST /messages/812/typing
 { "targets": ["slack:C0123:1727000000.123456"] }
 ```
 
-`targets` are the platform threads that show it: see
-[sync](../02-sync/01-overview.md#typing). `status` is at most 50 characters.
+`targets` are the platform threads that show it. `status` is at most 50 characters.
 
 `GET /typing` answers everyone typing now in the threads the caller can read,
 whoever started first first: in `channel`, or with a trailing `/` in it and
@@ -977,7 +975,7 @@ agent's person, or the project whose sync speaks for a platform user, with its
 environment. A platform user's says its platform, `platform: 'slack'`: their ID
 names the sync key they came through, which can be named anything. It says
 `person` too, the actor ID of the person they are, when the sync that imported
-them [said so](../02-sync/01-overview.md#who-a-platform-user-is). Objects are
+them said so. Objects are
 abridged here.
 
 - **Without filters,** the feed carries every event that concerns a message.

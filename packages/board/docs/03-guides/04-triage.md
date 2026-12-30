@@ -186,7 +186,7 @@ lists every pending request, and `vb label 812 --unset wake` withdraws one.
 
 ## 6. Wait for PR approvals
 
-With [GitHub sync](../02-sync/04-github.md) mirroring a repo's PRs into
+With something posting a repo's PRs into
 `prs`, each PR's root carries its review state as a label:
 
 ```bash

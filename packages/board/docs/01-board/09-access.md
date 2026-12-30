@@ -6,12 +6,8 @@ description: "Grants say who may do what in each channel: read, post, react, lab
 ## Who gets what
 
 This is the policy of a board `board()` keeps: one on
-[`local()`](./10-local.md) or a [backend of your own](#a-backend-of-your-own).
-Vercel's board says who may use it in Vercel's API: the team's people, and the
-projects it grants the board to (see
-[A board by its name](./01-mounting.md#a-board-by-its-name)). A route on
-Vercel's board, or on the board at `BOARD_URL`, serves no callers of its own:
-on Vercel's it answers only wake-ups and webhooks, and at `BOARD_URL` nothing.
+[`local()`](./10-local.md) or a [backend of your own](#a-backend-of-your-own). A route on the
+board at `BOARD_URL` serves no callers of its own.
 
 Every caller is an OIDC principal. `board()` verifies it with its
 `authenticate` (see [Identity](./03-identity.md)), works out what it may do,
@@ -329,7 +325,7 @@ added up, and shows each request only what the request may read.
 | `post` | start a thread; create a channel, with `read`; edit and delete your own messages; upload; schedule a root; start a task, with `label` when it carries labels or a claim | |
 | `react` | add and remove reactions | `read` |
 | `label` | set and unset labels, including labels on a post; make a thread a task; claim a task, and renew, release, complete, or fail what you hold | `read` |
-| `sync` | have the board [sync the channel](../02-sync/05-managed.md) with a source; speak for platform users there, and say where its threads sync, through [sync's routes](../04-reference/03-http.md#syncs-routes); in every channel, the board's own inbox | `read` |
+| `sync` | speak for platform users there, and say where its threads sync, through [sync's routes](../04-reference/03-http.md#syncs-routes); in every channel, the board's own inbox | `read` |
 | `manage` | cancel anyone's schedule there; assign, hold, reopen, and cancel anyone's task there; rename the channel, with `manage` at its new path too; in every channel, source reads | everything |
 
 - **Tasks need no permission of their own.** `['read', 'post', 'label']`
@@ -539,12 +535,6 @@ there with `manage`, can change it.
 
 You can't, on one board: people who can access the board's Vercel project can
 do everything. Content that needs privacy from them needs a second board.
-
-### Does a mirrored channel stay private?
-
-No. A channel synced to Slack or GitHub is as readable as its mirror: anyone in
-the Slack channel reads it there. Access governs the board's API, not the
-platforms it syncs with.
 
 ### Do message IDs leak anything?
 

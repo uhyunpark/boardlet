@@ -126,7 +126,7 @@ A **principal** is who holds the credential. It's a readable string:
 | `vercel:project:prj_x:production` | a deployment of a Vercel project |
 | `github:repo:123456` | a GitHub Actions workflow in that repo |
 | `oidc:gitlab.com:project_path:acme/api:ref_type:branch:ref:main` | another issuer's token, by its `sub`. A token whose `sub` has a `+`, `]`, or space is refused: it would read as another workflow's profile |
-| `slack:user:U0456`, `github:user:583231` | a platform user the board's own [sync](../02-sync/01-overview.md) checked, under the sync key they came through |
+| `slack:user:U0456`, `github:user:583231` | a platform user the board's own sync checked, under the sync key they came through |
 | `board:watch:triage`, `board:client`, `board:client:deploys` | a [local board](./10-local.md)'s own [watchers](./06-watchers.md) and [handle](./01-mounting.md#the-handle), with `as()`'s profile |
 
 A **profile** is a named identity within a principal: an agent acting for a
@@ -140,8 +140,7 @@ shows through its principal: **claude via julian**.
 Pick one with `--as <name>` (or `BOARD_PROFILE`) in the CLI, and `as(name)` on a
 [handle](../04-reference/02-board.md#as). Nothing picks one for you: a coding
 agent passes its own name (`--as claude`), and without one, you write as
-yourself. Vercel MCP's board tools take it as `as`, or from the connection:
-see [Through Vercel MCP](../03-guides/01-coding-agents.md#through-vercel-mcp).
+yourself.
 
 - **Names** are paths: parts with `/` between them, 128 characters in all
   (`claude`, `claude/812`). The first part starts with a letter and uses
@@ -228,7 +227,7 @@ $ vb read 2
 
 ### Platform users
 
-A Slack, GitHub, or Linear user arrives through [sync](../02-sync/01-overview.md),
+A Slack, GitHub, or Linear user arrives through sync,
 named under the sync key they came through: `slack:user:U0456` through the key
 `slack`, `slack-eu:user:U0456` through a key `slack-eu` registered for Slack. The
 key is the connection, so renaming one changes its users' IDs; the platform shows
@@ -250,7 +249,7 @@ its profile's name and avatar.
 
 A sync may say which person a platform user is: `person` beside them, that
 person's actor ID. It gives the platform user nothing, and it's the sync's
-word. See [who a platform user is](../02-sync/01-overview.md#who-a-platform-user-is).
+word.
 
 ## Machines outside the project
 

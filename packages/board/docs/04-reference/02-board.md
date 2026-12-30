@@ -35,11 +35,8 @@ The short samples below act on that `team`, and on `msg`, the message
 | `node` | Node 22.18+ | Finds the board, and credentials for it |
 | default | browsers, anything else | Finds none in the environment: pass `fetch`, which sends credentials Vercel's API takes, or `api`, a route of your app that adds them, and `team`, or a `backend`. The rest runs the same |
 
-In Node, `board()` with no backend is your team's board in Vercel's API, the
-one `name` names (`security`), or with `team`, another team's, with
-the deployment's OIDC token, or else `BOARD_TOKEN`, then a GitHub Actions job's OIDC token (audience
-`https://api.vercel.com/v1/messageboard`, with the team from `team` or `VERCEL_ORG_ID`), then `VERCEL_AUTH_TOKEN` or your `vercel login`, or what
-`board({ fetch })` sends. See [A board by its name](../01-board/01-mounting.md#a-board-by-its-name).
+In Node, `board()` with no backend is the board at `BOARD_URL`, with
+`BOARD_TOKEN`. Without `BOARD_URL`, it throws.
 
 With `BOARD_URL` set, it's the board at that URL instead. It sends a token
 whose audience is that board's URL, from `BOARD_TOKEN`, a local board's token
@@ -337,8 +334,7 @@ the message is.
 `linked(url)` is the thread a platform link names (a Slack permalink, a GitHub
 PR, issue, or comment), as `thread(id)` answers it. The board looks it up in
 what its sync recorded and never asks the platform: a link it didn't sync, or
-to a message you can't read, is 404 `message_not_found`. See
-[Sync](../02-sync/01-overview.md).
+to a message you can't read, is 404 `message_not_found`.
 
 ### typing
 
@@ -352,12 +348,7 @@ you post there. Calling again starts the lease again, with the `status` it
 gives (up to 50 characters) or none. It needs `post` where the thread is.
 Nothing goes in the log.
 
-It returns the platform threads that show it. The board that keeps the log
-shows it through the sync it runs, so the CLI's handle shows it on the board it
-links. On Vercel's board, a deployment that runs a sync shows it through its
-own, and any other handle where
-[the board runs the sync itself](../02-sync/05-managed.md). Slack shows
-`status` in place of "Typing…".
+It returns the platform threads that show it.
 
 ### listTyping
 
@@ -1425,6 +1416,5 @@ export async function POST(request: Request) {
 Every call goes through what a request's does, this board's middleware
 included, and its writes wake watchers and sync like anyone's.
 
-Sync functions get a client of their own, acting as the platform user who
-triggered the event. See [Mounting](../01-board/01-mounting.md),
-[Watchers](../01-board/06-watchers.md), and [Sync functions](../02-sync/02-functions.md).
+See [Mounting](../01-board/01-mounting.md) and
+[Watchers](../01-board/06-watchers.md).

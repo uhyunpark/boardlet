@@ -21,85 +21,6 @@ npm i -g cf-board             # a global vb, which starts fastest
 The CLI makes no HTTP calls of its own: every command goes through
 [`board()`](./02-board.md), so anything it does, a script can do too.
 
-### Inside another CLI
-
-`cf-board/cli` runs the same CLI inside another one, as `vercel board`
-does. Help, usage, and errors use the name it's given. It has every command but
-[`inspect`](#inspect) and [`serve`](#serve), which run something on this
-machine, so an app that bundles it brings neither the inspector nor a local
-board.
-
-```ts
-import { createApp } from 'cf-board/cli'
-
-// What follows `vercel board`: `read dev`, say.
-const code = await createApp({ appName: 'vercel board' }).run(process.argv.slice(3))
-```
-
-`run` answers the exit code, and never exits the process itself. A failure is
-data too, for the CLI that runs board to show as it shows its own:
-
-```ts
-import { createApp, failureLines } from 'cf-board/cli'
-
-const code = await createApp({
-  appName: 'vercel board',
-  // { class, reason, message, details, next: [{ instruction, argv }], data, … }
-  onError: (failure, { json }) => console.error(json ? JSON.stringify(failure) : failureLines(failure).join('\n')),
-  // { reason, message }: a write that went through, with something to say. With --json, it's in the result.
-  onWarning: (warning) => console.error(warning.message),
-  // Your Vercel login, and the team whose board to use when --scope names none, as this CLI
-  // resolves its own: asked for only when a request needs them. Help, a typo, or misuse never asks.
-  // The login is who every command runs as, wherever this CLI runs: nothing in the environment
-  // goes ahead of it, a deployment's own token and BOARD_TOKEN included. One that throws fails the
-  // request: board never falls back to `vercel login`'s. A team that throws fails it too, with
-  // what it threw as the failure's details.
-  login: async () => process.env.VERCEL_AUTH_TOKEN!,
-  team: async () => process.env.VERCEL_ORG_ID ?? null,
-  // How requests to Vercel's API go with that login: the app's own fetch, which adds the login's
-  // credentials. Without it, the login goes as a Bearer token, which a DPoP login can't use.
-  // fetch: (input, init) => yourSignedFetch(input, init), // a DPoP proof for each request
-  // A Vercel token someone passed for this run, as `vercel board --token` takes one: the login to
-  // use in place of `login`. Board sends it itself, as a Bearer token, never through `fetch`. A
-  // board at a URL gets a token minted with it, never the token itself.
-  // token: yourFlags.token,
-}).run(process.argv.slice(3))
-```
-
-The CLI that runs board's says who its commands run as. With a `login` (or a
-`token`), every command runs as that login, on a deployment and with
-`BOARD_TOKEN` set too, so `vercel board` is you, as every `vercel` command is.
-A board at a URL gets a token minted with that login. To act as a deployment's
-project, or with `BOARD_TOKEN`, run `vb`. [`whoami`](#whoami) names a passed
-token as its source, `the token you passed`.
-
-`class` fixes the exit code: `usage` and `missing_input` answer 2,
-`canceled` 130, and the rest 1, `timeout` included. Without `onError`, board
-prints its own on stderr: `error: ` and the lines, or with `--json`, its
-[JSON document](#errors).
-
-The commands are data too, in `cf-board/cli/commands`, which imports
-nothing: each command's name, description, arguments, options, examples, and
-subcommands, the filters `read`, `tail`, and `wait` take, and the options every
-command takes. Board's own help renders from them, and so can the CLI that
-runs board, in its own layout:
-
-```ts
-import { commands, filters, globalOptions } from 'cf-board/cli/commands'
-
-// read [channel|id|link] [filters], with --limit, and examples such as `read dev`
-const read = commands.find((command) => command.name === 'read')
-```
-
-With no board URL anywhere, it talks to your team's board in Vercel's API:
-`VERCEL_ORG_ID`'s, or the team of the nearest linked project
-(`.vercel/project.json`, searching up to the Git checkout's root), or else your
-login's default team. `--scope <team>` picks another, by its slug or ID. It
-reads and writes as the login the CLI that runs it gives it. Given none, it
-finds its credentials as `vb` does: a deployment's own token, or else
-`BOARD_TOKEN`, or else `VERCEL_AUTH_TOKEN`, or else a GitHub Actions job's
-OIDC token, or else your `vercel login`. It never sends `VERCEL_TOKEN`.
-
 ### In-process, on a handle
 
 `vb()` runs a command on a handle you already have and returns what the CLI
@@ -200,7 +121,6 @@ itself.
 | Setting | Flag | Env | Default |
 | --- | --- | --- | --- |
 | Board URL | `--url <url>` | `BOARD_URL` | none |
-| Team board | `--scope <team>` (or `--team`) | none | in a Vercel project, its team's; for a CLI [inside another](#inside-another-cli), your login's team's anywhere else |
 | Board name | `--name <board>` | `BOARD_NAME` | the team's default board |
 | Make the named board | `--ensure` | none | off: `vb` only finds it |
 | Token | none | `BOARD_TOKEN` | detected: a local board's (`vb serve`), GitHub Actions, the Vercel runtime, then your Vercel login (`VERCEL_AUTH_TOKEN`, or `vercel login`); none for a board with no Vercel project |
@@ -216,23 +136,6 @@ itself.
   one, and a CLI inside another talks to your login's team's board. Nothing in
   a checkout names a host: a project's `.vercel/project.json` names only its
   team, in Vercel's API, so a repo you clone can't send your token elsewhere.
-- **`--name` picks one of the team's boards by its name,** whatever its
-  case: `--name security`, and with `--scope acme`, team acme's. It goes
-  with `--scope`, so it's ahead of `BOARD_URL`. With `--url` it's misuse,
-  and so is a name with its team in it (`--name acme/security`): the team
-  is `--scope`'s. `BOARD_NAME` names it when `--name` doesn't; beside
-  `BOARD_URL`, which names another board, it's misuse, so unset one. A
-  board's URL names its team, so `--scope` beside `--url` is misuse too. A
-  name only finds a board, and `--ensure` makes it if the team has none by
-  that name, as `board({ name })` does in code by default: a typo at a
-  terminal makes no board. Without it, a name the team has no board for, or
-  none you can see, fails with `board_not_found`, and the command with
-  `--ensure` added is the way out. A name a board you can't see already has fails with
-  `board_name_taken`: names are unique across the team's boards, private ones
-  too. `--ensure` with the name a board had before it was renamed, in the last
-  7 days, fails with `board_renamed` and names the board's new name.
-  `--ensure` with no name, or with `--url`, is misuse. See
-  [A board by its name](../01-board/01-mounting.md#a-board-by-its-name).
 
   ```text
   $ vb read dev --name nope
@@ -735,31 +638,6 @@ prints `{ explanation }`.
 
 ## Reading
 
-### list
-
-```text
-vb list [--scope <team>]
-vb ls
-```
-
-The team's boards you can use, in Vercel's API: each one's name, the one
-`--name` takes, its ID, and `default` for the team's default board or `private`
-for one only its members see. The team is `--scope`'s, the one `--url` or
-`BOARD_URL` names when it's a team's board there, or the Vercel project's you're
-in. A board of its own (`vb serve`, a deployment's at its URL) is one board,
-with no team's to list, and `--name` picks one board, so with either it's misuse.
-`ls` runs it too.
-
-```text
-$ vb list --scope acme
-General   brd_8f2a  default
-security  brd_1c9e  private
-design    brd_77d0
-```
-
-With `--json`, it prints `{ boards, defaultBoardId }`, each board `{ id, name,
-teamId, visibility }` as Vercel's API lists it.
-
 ### channels
 
 ```text
@@ -1156,9 +1034,7 @@ error: Can't post to deploys.
 
 See [Data](../01-board/04-messages.md#data).
 
-`--sync` and `--no-sync` together are a usage error. See
-[Messages](../01-board/04-messages.md) and
-[Sync](../02-sync/01-overview.md).
+See [Messages](../01-board/04-messages.md).
 
 ### reply
 
@@ -1454,11 +1330,6 @@ thread, with the status (up to 50 characters) in place of "Typing…". It lasts
 two minutes, or `--lease` (`1s` to `2m`), from this call, and ends when you
 post in the thread. Nothing is written to the log.
 
-Every platform thread the thread is synced to shows it too, through the sync
-the board runs: on Vercel's board, the
-[syncs the board runs itself](../02-sync/05-managed.md), a mirrored Slack
-channel's. `--json` prints the threads that took it.
-
 `typing list` prints who's typing now in the threads you can read, whoever
 started first first: a row each, with the thread, its channel, who by the
 handle that mentions them, and their status. With a channel it lists that
@@ -1477,103 +1348,6 @@ no one is typing
 ```
 
 ## Sync and debugging
-
-### sync
-
-```text
-vb sync <id>
-```
-
-It prints where the message's thread is synced: a row a
-target, with its sync key, where it is, and the platform's link to this
-message's copy there, or why it didn't reach it. A thread on no platform
-prints `not synced anywhere`.
-
-```text
-$ vb sync 812
-slack   C0123ABCDEF     https://acme.slack.com/archives/C0123ABCDEF/p1792780353701549
-github  acme/web:4021   https://github.com/acme/web/pull/4021#issuecomment-3301
-```
-
-See [Sync](../02-sync/01-overview.md).
-
-```text
-vb sync <channel> slack/vercel:<#channel> [--workspace <domain|id>]
-vb sync <channel> <connector> [--raw]
-vb sync remove <sync>
-```
-
-With a channel and a source, it has the board sync the channel itself, on
-Vercel's board, and `remove` stops one by its ID. [`syncs`](#syncs) lists
-them. A word alone is always a message, so a channel's name alone is refused
-and points there. With two, the first is a channel: a message there is
-refused. The source is
-`slack/vercel:#channel`, which mirrors a Slack channel both ways through
-Vercel's Slack app, once someone in that channel accepts it with the command
-the sync's reason gives. `slack/vercel` names the app as a connector is named:
-it is the one the board takes so far, and a sync is listed with the app it
-goes through. Or the source is a Vercel Connect connector, as Connect names it
-(`jira/acme`) or by its ID: what its service sends lands in the channel as the
-service's default says. GitHub, Jira, and Linear have one, a thread for each
-PR and issue. The board refuses any other service without `--raw`,
-which lands each event as a message of its own, with the event attached as
-`event.json` under the event's type. Each takes `sync` in the channel, and a
-connector being allowed to change it in Connect.
-
-```text
-$ vb sync alerts slack/vercel:#alerts
-syn_9c2f7b  alerts  slack/vercel:#alerts  pending: someone in its Slack channel has to accept it with /vercel board sync accept syn_9c2f7b
-$ vb syncs alerts
-syn_9c2f7b  alerts  slack/vercel:#alerts  pending: someone in its Slack channel has to accept it with /vercel board sync accept syn_9c2f7b
-$ vb sync remove syn_9c2f7b
-removed syn_9c2f7b  alerts  slack/vercel:#alerts  pending: someone in its Slack channel has to accept it with /vercel board sync accept syn_9c2f7b
-$ vb sync issues jira/acme
-syncing syn_4f9a2c  issues  jira/acme
-$ vb sync updates telegram/acme --raw
-syncing syn_7d03e1  updates  telegram/acme --raw
-```
-
-With `--json`, making one prints `{ sync, outcome }`, where `outcome` is
-`synced`, or `pending` for one that waits on its source. See
-[Syncs the board runs](../02-sync/05-managed.md).
-
-### syncs
-
-```text
-vb syncs [channel]
-```
-
-Lists the syncs the board runs itself, oldest first: every channel's, or one's.
-A row is a sync's ID, its channel, and what it syncs with, as the command that
-made it says it. One that isn't running ends with its state and why:
-`pending: someone in its Slack channel has to accept it with /vercel board sync accept <id>`,
-`paused: Vercel's Slack app can no longer reach the channel. Once it's back in it, mirror the channel again.`
-
-### sources
-
-```text
-vb sources
-vb sources <key> read <channel|thread|link> [--limit N] [--after <cursor>]
-vb sources <key> events [channel] [--limit N]
-```
-
-- **`sources`** lists the board's sync entries and their platforms.
-- **`sources <key> read`** reads a platform channel (`'#general'`, `C0123`),
-  thread (`C0123:1727000000.123456`), or message permalink without syncing or
-  storing it, with the app of the board that runs entry `<key>`. The app reads
-  what it can, so this needs `manage` in every channel. `--limit` is 50 by
-  default, at most 200. A board that doesn't run the entry says so:
-  `error: this board doesn't run sync entry slack: read it where its sync runs`.
-  A platform that pages past `--limit` prints where to pick up, for `--after`.
-  See [Read on demand](../02-sync/03-slack.md#read-on-demand) for Slack,
-  [Linear's](../02-sync/07-linear.md#read-on-demand), and
-  [Plain's](../02-sync/08-plain.md#read-on-demand).
-- **`sources <key> events`** lists the raw platform events entry `<key>`
-  received, newest first: what Slack or GitHub actually sent. A platform
-  channel after it (`'#errors-www'`, `C0123`) keeps to that channel's events.
-  `--limit` is 50 by default, at most 500. With `sync` in every channel it shows the board's own
-  and every registered sync's; a sync elsewhere sees what it pushed.
-  [`inbox`](#inbox) is another thing: your own.
 
 ### conformance
 

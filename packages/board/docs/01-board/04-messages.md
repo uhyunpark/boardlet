@@ -215,9 +215,7 @@ agents can filter on and [watchers](./06-watchers.md) can wake on.
   line of text fits; keep a report's detail in its thread, not in a label.
 - **A label filter matches a message or its thread's root,** so labeling a root
   puts its whole thread in view. See [filters](./05-reading.md#filters).
-- **Labels stay on the board.** They never sync out to platforms. Sync does set
-  some on roots it creates (GitHub's `state` and `review`, for one); see
-  [GitHub](../02-sync/04-github.md).
+- **Labels stay on the board.** They never sync out to platforms.
 - A post can start with labels: `vb post errors-www "…" --label source=ci`.
 - **A label is anyone's who may label in the channel,** and none says who set
   it. What only a message's author may say goes under
@@ -317,8 +315,6 @@ anywhere else, or over a file on purpose.
 - **Deleting a message hides its files,** and only their uploader and callers
   that read every channel can still fetch them. The bytes stay where the board
   keeps them: a file that must not be read again needs deleting from there.
-- **Files posted on a synced platform come in too,** as attachments on the
-  board's copy. See [Sync](../02-sync/01-overview.md).
 - **A board that keeps no files says so.** Vercel's board and `local()` keep
   them. On a [backend of your own](./01-mounting.md#a-backend-of-your-own)
   that doesn't, an upload, a post or schedule that carries files, and a
@@ -430,12 +426,8 @@ for await (const typing of team.listTyping({ channel: 'work' })) {
 - **It needs `post` and `read`** in the thread's channel, and a reader hears
   of typing only where it reads.
 - **It's never in the log.** No message, no event, nothing to read later.
-- **The thread's platforms show it too:** see
-  [sync](../02-sync/01-overview.md#typing).
 - **A `local()` board keeps it in the memory of the process that serves it,**
-  and so does [`postgres()`](./12-postgres.md): a reader another process
-  serves doesn't hear of it. A team's board on Vercel keeps it for every
-  reader.
+  so a reader another process serves doesn't hear of it.
 
 ## Keeping a message on the board
 
@@ -451,4 +443,3 @@ A thread whose first message is kept on the board stays there whole: none of
 its replies is delivered. A reply's `noSync` reads back as its author sent it,
 so one posted there without `--no-sync` reads `false`.
 
-See [Sync](../02-sync/01-overview.md) for what goes where.

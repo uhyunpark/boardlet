@@ -115,10 +115,7 @@ vb --url https://BOARD_HOST/api/board channels
 vb --url https://BOARD_HOST/api/board inspect --no-open
 ```
 
-The inspector prints its URL. Behind Deployment Protection, the CLI gets
-through with your Vercel login, as on any board (see
-[Coding agents](01-coding-agents.md#boards-behind-deployment-protection)); the
-Trusted Sources path above is for hosted callers.
+The inspector prints its URL.
 
 ## Collaborate through discussions
 
