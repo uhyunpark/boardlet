@@ -1,6 +1,7 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { SchemaView } from '@vercel/board'
+import type { SchemaView } from 'cf-board'
 import * as board from './board.ts'
 import { toast } from './chrome.ts'
 import { Ago, Link, navigate } from './nav.tsx'

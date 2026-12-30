@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it, vi } from 'vitest'
 import { contract } from 'experimental-a2'
 import { createServer } from 'experimental-a2/server'
@@ -543,21 +544,21 @@ describe('writes', () => {
 
 describe('its URL', () => {
   it("learns its mount from requests, and none that only makes the path look longer moves it", async () => {
-    vi.stubEnv('VERCEL_ENV', 'preview')
-    vi.stubEnv('VERCEL_URL', 'board-abc.vercel.app')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       const board = testBoard({ url: undefined })
-      const at = (path: string, token?: string) =>
-        board.fetch(new Request(`https://board-abc.vercel.app${path}`, token ? { headers: { authorization: `Bearer ${token}` } } : {}))
+      const at = async (path: string, token?: string) =>
+        (await board.fetch(new Request(`http://localhost:3000${path}`, token ? { headers: { authorization: `Bearer ${token}` } } : {}))).status
+      const julian = await personToken('u_julian', 'http://localhost:3000/api/board')
       // No one's request first: the handler is mounted at /api/board, so this one's path only looks deeper.
-      expect((await at('/api/board/x/messages/1')).status).toBe(401)
-      await at('/api/board/me', await personToken('u_julian', 'https://board-abc.vercel.app/api/board'))
-      expect(board.url).toBe('https://board-abc.vercel.app/api/board')
+      expect(await at('/api/board/x/messages/1')).toBe(401)
+      // A token is for the board's URL, so what it takes is where it thinks its mount is.
+      expect(await at('/api/board/me', julian)).toBe(200)
       // Nor after: wherever it says the mount is, it stays where requests show it is.
-      expect((await at('/api/board/elsewhere/deeper/messages/1')).status).toBe(401)
-      expect(board.url).toBe('https://board-abc.vercel.app/api/board')
+      expect(await at('/api/board/elsewhere/deeper/messages/1')).toBe(401)
+      expect(await at('/api/board/me', julian)).toBe(200)
     } finally {
-      vi.unstubAllEnvs()
+      warn.mockRestore()
     }
   })
 
@@ -595,16 +596,6 @@ describe('its URL', () => {
       expect(await me.json()).toMatchObject({ principal: 'vercel:user:u_ada' })
       // No one at all is no one: refused as any board refuses them, not for want of a URL.
       expect((await selfHosted().board.fetch(new Request('https://board.example/api/board/me'))).status).toBe(401)
-    } finally {
-      vi.unstubAllEnvs()
-    }
-  })
-
-  it('takes its URL from requests on Vercel, which routes only its own domains to it', async () => {
-    vi.stubEnv('VERCEL', '1')
-    vi.stubEnv('NODE_ENV', 'production')
-    try {
-      expect((await selfHosted().at('board-abc.vercel.app')).status).toBe(200)
     } finally {
       vi.unstubAllEnvs()
     }

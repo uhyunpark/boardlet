@@ -1,6 +1,7 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { AtSign, Bell, BellRing, CircleDot, Ellipsis, MessageSquare, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { InboxItemView } from '@vercel/board'
+import type { InboxItemView } from 'cf-board'
 import * as board from './board.ts'
 import { Avatar } from './message.tsx'
 import { Ago, here, Link, navigate, useTypeToFocus, type Where } from './nav.tsx'

@@ -1,13 +1,13 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { routes, type Discovery, type EventsPage } from '../api/routes.ts'
 import type { Method, Protocol } from '../api/protocol.ts'
-import { BoardError, createBoardClient, refusalCode, type BoardClient, type ProfileOption } from '../client/client.ts'
+import { BoardError, createBoardClient, type BoardClient, type ProfileOption } from '../client/client.ts'
 import { DERIVED_ID, keyId } from '../client/ids.ts'
 import { ATTACHMENT_BYTES_MAX, type Attachment } from '../contract/schemas.ts'
 import { type Backend, type BoardBinding, type Caller, type ProtocolMethods, type SelfCaller } from './backend.ts'
 import { HttpError } from './errors.ts'
 import { METHODS } from './routing.ts'
 import { compileWatcher } from './watch-spec.ts'
-import { deployedOnVercel } from './registrant.ts'
 import { tailWatchers } from './tails.ts'
 import { PROTOCOL_ROUTES, withoutToken, type SandboxInput, type SandboxReach } from './sandbox.ts'
 import { formatProfileHeader } from '../contract/profile-header.ts'
@@ -17,26 +17,23 @@ import { contentRange } from './byte-range.ts'
 export type HttpOptions = {
   /**
    * How requests reach the board, with the credentials it recognizes. In Node it defaults to what
-   * `vb` uses: a token from `BOARD_TOKEN`, `vb serve`'s, GitHub Actions, Vercel, or `vercel login`,
-   * through Deployment Protection. In a browser, `fetch`, sending the page's own session (a cookie,
+   * `vb` uses: a token from `BOARD_TOKEN`, `vb serve`'s, or GitHub Actions. In a browser, `fetch`, sending the page's own session (a cookie,
    * say), which the board's `authenticate` recognizes.
    */
   fetch?: typeof fetch
 }
 
 /**
- * What finds a board and reaches it, in the Node build: the environment, its files, and
- * `vercel login`. A browser has none.
+ * What finds a board and reaches it, in the Node build: the environment and its files. A browser
+ * has none.
  */
 export type Environment = {
   /** The board the environment points at. Throws `no_board` when it points at none. */
   url(): string
-  /** The fetch for the board at `url` when none is given: the credentials `vb` uses, through Deployment Protection. */
+  /** The fetch for the board at `url` when none is given: the credentials `vb` uses. */
   fetch(url: string): typeof fetch
   /** The profile the environment names: `BOARD_PROFILE`, with `BOARD_AVATAR`. */
   profile(): ProfileOption
-  /** What a sandbox's requests to the board at `url` carry from this deployment: `token`, or its own OIDC token, and what gets them through Deployment Protection. */
-  sandbox(url: string, token: string | undefined): Promise<Record<string, string>>
 }
 
 /** A watcher's ID is the profile its writes are by: one part, as a registration takes it. */
@@ -95,9 +92,7 @@ function attachmentOf(id: string, response: Response): Protocol['attachment']['o
 /**
  * Another board that speaks the protocol, at `url` (in Node, the one the environment points at
  * by default): this board keeps nothing, and this deployment reads and writes that one as itself.
- * Its watchers' tails are registered there. The remote wakes it when one matches, with nothing in
- * the wake-up but a hash, and it pulls what matched with its own credentials, runs it, and acks
- * it. When it can't be woken (no https URL of its own: a dev server, say), it pulls on its own.
+ * Its watchers run in this process, as tails of that board (see `start`).
  */
 export function createHttp(url: string | undefined, options: HttpOptions, environment: Environment | null) {
   if (url !== undefined && !/^https?:\/\/[^/]/.test(url)) throw new Error(`http: ${url} isn't a URL: pass the board's, like https://board.example.com/api/board`)
@@ -225,9 +220,9 @@ export function createHttp(url: string | undefined, options: HttpOptions, enviro
         .catch(rethrow)
     if (response.ok) return response
     try {
-      const body = (await response.json()) as { error?: { code?: string; message?: string; hint?: unknown; saml?: unknown; invalidToken?: unknown } }
+      const body = (await response.json()) as { error?: { code?: string; message?: string; hint?: unknown } }
       if (body.error?.message)
-        throw new HttpError(response.status, refusalCode(response.status, body.error) ?? 'error', body.error.message, typeof body.error.hint === 'string' ? { hint: body.error.hint } : {})
+        throw new HttpError(response.status, body.error.code ?? 'error', body.error.message, typeof body.error.hint === 'string' ? { hint: body.error.hint } : {})
     } catch (error) {
       if (error instanceof HttpError) throw error
     }
@@ -257,20 +252,14 @@ export function createHttp(url: string | undefined, options: HttpOptions, enviro
   }
 
   let running: ReturnType<typeof tailWatchers> | null = null
-  /** Whether they won't run, or won't again: on Vercel, or once closed. */
+  /** Whether they won't run again: once closed. */
   let stopped = false
   /**
    * On first use, this board's watchers start following the board it uses, in this process, as
-   * `vb tail` does. Nothing wakes a board on http(). A deployment's function doesn't outlive its
-   * request, so on Vercel none run.
+   * `vb tail` does. Nothing wakes a board on http(), so they run only in a process that stays up.
    */
   function start() {
     if (running || stopped || Object.keys(tails).length === 0) return
-    if (deployedOnVercel()) {
-      stopped = true
-      console.error(`[board] watchers on a board that uses ${remote} run only in a process that stays up: on Vercel, none run`)
-      return
-    }
     running = tailWatchers({
       watchers: tails,
       events: async (query, signal) => (await call(own, 'events', query, signal)).json() as Promise<EventsPage>,
@@ -288,14 +277,13 @@ export function createHttp(url: string | undefined, options: HttpOptions, enviro
     keeps: false,
     settlesMentions: true,
     async sandbox({ profile, can, token }: SandboxInput): Promise<SandboxReach> {
-      const credential = environment ? await environment.sandbox(remote, token) : token === undefined ? withoutToken(remote) : { authorization: `Bearer ${token}` }
-      return { url: remote, headers: { ...credential, 'x-board-profile': formatProfileHeader(profile), 'x-board-can': can }, routes: PROTOCOL_ROUTES }
+      if (token === undefined) return withoutToken(remote)
+      return { url: remote, headers: { authorization: `Bearer ${token}`, 'x-board-profile': formatProfileHeader(profile), 'x-board-can': can }, routes: PROTOCOL_ROUTES }
     },
     bind(next: BoardBinding) {
       if (binding) throw new Error('http: this backend already serves a board: create one http() per board()')
       for (const [id, spec] of Object.entries(next.subscriptions)) {
-        // Sync runs where the board keeps its log: the board it uses' own config, or Vercel's board.
-        if (spec.kind === 'sync') throw new Error(`http: sync doesn't run on a board that uses ${remote}: sync from that board's own config`)
+        if (spec.kind === 'sync') throw new Error(`http: sync doesn't run on a board that uses ${remote}`)
         if (!WATCHER_ID.test(id)) throw new Error(`watch ${id}: ${WATCHER_ID_RULE}`)
         const { filters, all } = compileWatcher(id, spec)
         tails[id] = { filters, all }

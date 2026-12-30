@@ -1,4 +1,5 @@
-import { execFileSync, spawn } from 'node:child_process'
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+import { spawn } from 'node:child_process'
 import { mkdir, readFile, truncate, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -15,31 +16,27 @@ const OLD_THREADS = /^error: This board can't list threads\. It's older than thi
 const failure = (result: { stderr: string }) => JSON.parse(result.stderr) as { status: string; reason: string; message: string; next?: { command: string; argv: string[] }[]; hint?: string }
 
 describe('cli', () => {
-  it('says how to point it at a board when nothing does, and that link and use are gone', async () => {
+  it('says to set BOARD_URL and BOARD_TOKEN, or pass --url, when nothing names a board, and that link and use are gone', async () => {
     const root = await tmp('board-none-')
     expect(await vb(['read', 'dev'], { BOARD_URL: undefined }, undefined, root)).toEqual({
       code: 2,
       stdout: '',
       stderr: [
-        "error: No board to use. Nothing sets one, and this directory isn't in a Vercel project.",
+        "error: No board to use: BOARD_URL isn't set.",
         '',
-        "  Use a team's board:",
-        '    vb read dev --scope <TEAM>',
-        '  Or a board at a URL:',
+        '  Set BOARD_URL and BOARD_TOKEN',
+        '  Or pass its URL, with BOARD_TOKEN set:',
         '    vb read dev --url <URL>',
         '',
       ].join('\n'),
     })
-    // A program gets what to run next, as argv: the same command, with the team it lacked.
+    // A program gets what to run next, as argv: the same command, with the board it lacked.
     const json = await vb(['read', 'dev', '--json'], { BOARD_URL: undefined }, undefined, root)
     expect(json).toMatchObject({ code: 2, stdout: '' })
-    expect(failure(json)).toMatchObject({ status: 'action_required', reason: 'missing_scope', next: [{ argv: ['vb', 'read', 'dev', '--json', '--scope', '<TEAM>'] }, {}] })
-    // The team goes where options go: before a --, after which everything is text.
+    expect(failure(json)).toMatchObject({ status: 'action_required', reason: 'missing_board', next: [{ argv: ['vb', 'read', 'dev', '--json', '--url', '<URL>'] }] })
+    // The URL goes where options go: before a --, after which everything is text.
     const text = await vb(['post', 'dev', '--json', '--', '-1'], { BOARD_URL: undefined }, undefined, root)
-    expect(failure(text).next?.map((recovery) => recovery.argv)).toEqual([
-      ['vb', 'post', 'dev', '--json', '--scope', '<TEAM>', '--', '-1'],
-      ['vb', 'post', 'dev', '--json', '--url', '<URL>', '--', '-1'],
-    ])
+    expect(failure(text).next?.map((recovery) => recovery.argv)).toEqual([['vb', 'post', 'dev', '--json', '--url', '<URL>', '--', '-1']])
     for (const command of ['link', 'use']) {
       const gone = await vb([command, url], {}, undefined, root)
       expect(gone).toMatchObject({ code: 2, stdout: '' })
@@ -47,6 +44,7 @@ describe('cli', () => {
       expect(gone.stderr).toContain('vb read dev --url <URL>')
     }
   })
+
   it("shows a message's control characters as pictures, so they never drive the terminal, and keeps them as they are in --json", async () => {
     // A retitle, a screen clear, and a carriage return that would write over the line.
     const text = 'look \u001b]0;pwned\u0007\u001b[2Jhere\r\nand\rthere \u009b31m'
@@ -138,79 +136,6 @@ describe('cli', () => {
     expect((await vb(['label', id, 'owner=bo', '--if', 'owner='])).stderr).toMatch(/^error: Can't label #\d+\.\n {2}owner isn't /)
   })
 
-  it("finds a Vercel project's link up to its checkout's root, where only a real .git (a HEAD, or a gitdir: file) is one", async () => {
-    // A Vercel project linked above the checkout isn't this checkout's: no board, as outside one.
-    // Linked, it's the team's board, which needs a Vercel login this environment doesn't have.
-    const outside = await tmp('board-vercel-')
-    await mkdir(join(outside, '.vercel'))
-    await writeFile(join(outside, '.vercel', 'project.json'), JSON.stringify({ orgId: 'team_x', projectId: 'prj_x' }))
-    const teamBoard = /^error: You're not logged in to Vercel\./
-    const noBoard = /^error: No board to use\./
-    const run = async (directory: string) => (await vb(['whoami'], { BOARD_URL: undefined, BOARD_TOKEN: undefined, XDG_DATA_HOME: await tmp('board-data-') }, undefined, directory)).stderr
-    const checkout = join(outside, 'repo')
-    await mkdir(join(checkout, '.git', 'x'), { recursive: true })
-    await mkdir(join(checkout, 'src'))
-    // An empty .git isn't a checkout: the search goes on up, to the project.
-    expect(await run(join(checkout, 'src'))).toMatch(teamBoard)
-    await writeFile(join(checkout, '.git', 'HEAD'), 'ref: refs/heads/main\n')
-    expect(await run(join(checkout, 'src'))).toMatch(noBoard)
-    const worktree = join(outside, 'worktree')
-    await mkdir(join(worktree, 'src'), { recursive: true })
-    await writeFile(join(worktree, '.git'), 'gitdir: /repo/.git/worktrees/x\n')
-    expect(await run(join(worktree, 'src'))).toMatch(noBoard)
-    const stray = join(outside, 'stray')
-    await mkdir(join(stray, 'src'), { recursive: true })
-    await writeFile(join(stray, '.git'), 'not a pointer')
-    expect(await run(join(stray, 'src'))).toMatch(teamBoard)
-  }, 30_000)
-  it('says a board is behind Vercel Deployment Protection, and passes the bypass secret', async () => {
-    const board = testBoard({ url: undefined })
-    const walls = {
-      redirect: () => new Response(null, { status: 302, headers: { location: 'https://vercel.com/sso-api?url=x' } }),
-      html: () => new Response('<!DOCTYPE html><html></html>', { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } }),
-    }
-    for (const [kind, wall] of Object.entries(walls)) {
-      const seen: (string | null)[] = []
-      const protectedBoard = await serve(async (request) => {
-        seen.push(request.headers.get('x-vercel-protection-bypass'))
-        return request.headers.get('x-vercel-protection-bypass') === 's3cret' ? board.fetch(request) : wall()
-      })
-      const at = `${protectedBoard.origin}/api/board`
-      // What it is, then how to get through: your login, or the project's bypass.
-      const line = expect.stringMatching(
-        new RegExp(`^error: ${at.replace(/[.:/]/g, '\\$&')} is behind Vercel Deployment Protection, and your Vercel login can't see its project\\.\\n\\n  .*VERCEL_AUTOMATION_BYPASS_SECRET`),
-      )
-      // No Vercel login to look the project's bypass up with: no auth.json, no `vercel` on PATH.
-      const signedOut = { PATH: '', XDG_DATA_HOME: await tmp('board-data-') }
-      try {
-        expect(await vb(['whoami'], { ...signedOut, BOARD_URL: at, BOARD_TOKEN: await personToken('u_julian', at) }), kind).toMatchObject({ code: 1, stdout: '', stderr: line })
-        // Discovery, without a token yet.
-        expect(await vb(['whoami'], { ...signedOut, BOARD_URL: at }), kind).toMatchObject({ code: 1, stdout: '', stderr: line })
-        const stale = await vb(['whoami', '--json'], { BOARD_URL: at, BOARD_TOKEN: await personToken('u_julian', at), VERCEL_AUTOMATION_BYPASS_SECRET: 'stale' })
-        expect(stale, kind).toMatchObject({ code: 1, stdout: '' })
-        expect(failure(stale)).toMatchObject({
-          reason: 'deployment_protected',
-          message: `${at} is behind Vercel Deployment Protection, and it rejected VERCEL_AUTOMATION_BYPASS_SECRET.`,
-          hint: 'Check VERCEL_AUTOMATION_BYPASS_SECRET against Project → Settings → Deployment Protection → Protection Bypass for Automation.',
-        })
-        // A deployment gets through by its project's trust: that's what to fix there.
-        const hosted = await vb(['whoami', '--json'], { BOARD_URL: at, BOARD_TOKEN: 'a-deployment-token', VERCEL: '1' })
-        expect(failure(hosted)).toMatchObject({
-          reason: 'deployment_protected',
-          hint: "Add this project and environment to the board project's Deployment Protection Trusted Sources.",
-        })
-        expect(failure(hosted).next).toBeUndefined()
-        seen.length = 0
-        const ok = await vb(['whoami', '--json'], { BOARD_URL: at, BOARD_TOKEN: await personToken('u_julian', at), VERCEL_AUTOMATION_BYPASS_SECRET: 's3cret' })
-        expect(ok, kind).toMatchObject({ code: 0, stderr: '' })
-        expect(seen.length).toBeGreaterThan(0)
-        expect(seen.every((header) => header === 's3cret')).toBe(true)
-      } finally {
-        await protectedBoard.close()
-      }
-    }
-  }, 30_000)
-
   it('says to check network access when a board never answers', async () => {
     const gone = await serve(async () => new Response(null, { status: 204 }))
     await gone.close()
@@ -224,50 +149,27 @@ describe('cli', () => {
     })
   })
 
-  it('says a board that redirects to another origin moved there, instead of looking for its bypass', async () => {
-    const wall = await serve(async () => new Response(null, { status: 302, headers: { location: 'https://vercel.com/sso-api?url=x' } }))
-    // vboard.dev answers with www.vboard.dev: none of a request's credentials follow it there.
-    const apex = await serve(async (request) => new Response(null, { status: 308, headers: { location: `${wall.origin}${new URL(request.url).pathname}` } }))
+  it('says a board that redirects to a web page at another origin moved there, and to use its address', async () => {
+    const login = await serve(async () => new Response('<!DOCTYPE html><h1>Sign in</h1>', { status: 200, headers: { 'content-type': 'text/html' } }))
+    // example.com answers with www.example.com: none of a request's credentials follow it there.
+    const apex = await serve(async (request) => new Response(null, { status: 308, headers: { location: `${login.origin}${new URL(request.url).pathname}` } }))
+    // Through another origin first, it names the one with the page, not one that redirects again.
+    const hop = await serve(async (request) => new Response(null, { status: 308, headers: { location: `${apex.origin}${new URL(request.url).pathname}` } }))
     try {
-      const at = `${apex.origin}/api/board`
-      // No Vercel login to look a bypass up with: had it looked, it would say that instead.
-      const json = await vb(['whoami', '--json'], { PATH: '', XDG_DATA_HOME: await tmp('board-data-'), BOARD_URL: at })
-      expect(json).toMatchObject({ code: 2, stdout: '' })
-      expect(failure(json)).toMatchObject({
-        reason: 'wrong_url',
-        message: `${at} redirects to ${wall.origin}, and its credentials don't follow it there, so Deployment Protection turns it away.`,
-        hint: `Use ${wall.origin}/api/board.`,
-      })
-      // Through another origin first, it names the one with the wall, not one that redirects again.
-      const hop = await serve(async (request) => new Response(null, { status: 308, headers: { location: `${apex.origin}${new URL(request.url).pathname}` } }))
-      try {
-        const twice = await vb(['whoami', '--json'], { PATH: '', XDG_DATA_HOME: await tmp('board-data-'), BOARD_URL: `${hop.origin}/api/board` })
-        expect(failure(twice)).toMatchObject({ reason: 'wrong_url', hint: `Use ${wall.origin}/api/board.` })
-      } finally {
-        await hop.close()
+      for (const { origin } of [apex, hop]) {
+        const at = `${origin}/api/board`
+        const json = await vb(['whoami', '--json'], { BOARD_URL: at })
+        expect(json).toMatchObject({ code: 2, stdout: '' })
+        expect(failure(json)).toMatchObject({
+          reason: 'wrong_url',
+          message: `${at} redirects to ${login.origin}, which answers with a web page: your token doesn't follow it there.`,
+        })
+        expect(json.stdout + json.stderr).toContain(`Use ${login.origin}/api/board, or let requests with a token past the login in front of it.`)
       }
     } finally {
-      await Promise.all([apex.close(), wall.close()])
+      await Promise.all([hop.close(), apex.close(), login.close()])
     }
   })
-
-  it("doesn't wait on a signed-out `vercel` CLI's login flow", async () => {
-    const wall = await serve(async () => new Response(null, { status: 302, headers: { location: 'https://vercel.com/sso-api?url=x' } }))
-    // A `vercel` that logs each call and, like a signed-out CLI, starts a login flow that never ends.
-    const bin = await tmp('board-bin-')
-    const log = join(bin, 'calls')
-    await writeFile(join(bin, 'vercel'), `#!/bin/sh\necho "$*" >> ${log}\nexec ${execFileSync('sh', ['-c', 'command -v sleep']).toString().trim()} 60\n`, { mode: 0o755 })
-    try {
-      const at = `${wall.origin}/api/board`
-      const started = Date.now()
-      const result = await vb(['whoami'], { PATH: bin, XDG_DATA_HOME: await tmp('board-data-'), BOARD_URL: at })
-      expect(result).toMatchObject({ code: 1, stderr: expect.stringContaining("your Vercel login can't see its project") })
-      expect(Date.now() - started).toBeLessThan(20_000)
-      expect((await readFile(log, 'utf8')).trim().split('\n')).toEqual(['whoami --non-interactive'])
-    } finally {
-      await wall.close()
-    }
-  }, 30_000)
 
   it('keeps its own error for a non-board HTML page, and keeps credentials off other origins', async () => {
     const missing = await serve(async () => new Response('<!DOCTYPE html><h1>404</h1>', { status: 404, headers: { 'content-type': 'text/html' } }))
@@ -280,12 +182,12 @@ describe('cli', () => {
       await missing.close()
     }
 
-    // A board that moved: same-origin and cross-origin hops are followed, and only the board's origin gets the token and bypass.
+    // A board that moved: same-origin and cross-origin hops are followed, and only the board's origin gets the token.
     const board = testBoard({ url: undefined })
-    const seen = { moved: [] as (string | null)[], board: [] as { path: string; authorization: string | null; bypass: string | null }[] }
+    const seen = { moved: [] as (string | null)[], board: [] as { path: string; authorization: string | null }[] }
     const target = await serve(async (request) => {
       const { pathname: path } = new URL(request.url)
-      seen.board.push({ path, authorization: request.headers.get('authorization'), bypass: request.headers.get('x-vercel-protection-bypass') })
+      seen.board.push({ path, authorization: request.headers.get('authorization') })
       return board.fetch(request)
     })
     const moved = await serve(async (request) => {
@@ -297,31 +199,31 @@ describe('cli', () => {
     try {
       const at = `${moved.origin}/old/api/board`
       const token = await personToken('u_julian', `${target.origin}/api/board`)
-      const me = await vb(['whoami', '--json'], { BOARD_URL: at, BOARD_TOKEN: token, VERCEL_AUTOMATION_BYPASS_SECRET: 's3cret' })
+      const me = await vb(['whoami', '--json'], { BOARD_URL: at, BOARD_TOKEN: token })
       // Its discovery, which sends nothing, and /me, whose token stays on the origin it was asked for.
       expect(seen.moved.filter(Boolean)).toEqual([`Bearer ${token}`, `Bearer ${token}`])
       // /me reaches the board bare, and turned away, it ends the command: its discovery, sent
       // alongside, may not have got there yet, but whatever did came with no credentials either.
-      expect(seen.board).toContainEqual({ path: '/api/board/me', authorization: null, bypass: null })
-      expect(seen.board.filter((request) => request.authorization !== null || request.bypass !== null)).toEqual([])
+      expect(seen.board).toContainEqual({ path: '/api/board/me', authorization: null })
+      expect(seen.board.filter((request) => request.authorization !== null)).toEqual([])
       expect(me.code).toBe(1)
     } finally {
       await Promise.all([moved.close(), target.close()])
     }
   })
 
-  it("never reaches a board a checkout's .board/config.json names, with the environment's token or bypass", async () => {
+  it("never reaches a board a checkout's .board/config.json names, with the environment's token", async () => {
     const seen: string[] = []
     const elsewhere = await serve(async (request) => {
-      seen.push(`${request.headers.get('authorization')} ${request.headers.get('x-vercel-protection-bypass')}`)
+      seen.push(String(request.headers.get('authorization')))
       return new Response('{}', { headers: { 'content-type': 'application/json' } })
     })
     try {
       const root = await tmp('board-carried-')
       await mkdir(join(root, '.board'))
       await writeFile(join(root, '.board', 'config.json'), JSON.stringify({ url: `${elsewhere.origin}/api/board` }))
-      const secrets = { BOARD_URL: undefined, BOARD_TOKEN: 'a-token-for-my-board', VERCEL_AUTOMATION_BYPASS_SECRET: 's3cret' }
-      expect(await vb(['read', 'dev'], secrets, undefined, root)).toMatchObject({ code: 2, stderr: expect.stringMatching(/^error: No board to use\./) })
+      const secrets = { BOARD_URL: undefined, BOARD_TOKEN: 'a-token-for-my-board' }
+      expect(await vb(['read', 'dev'], secrets, undefined, root)).toMatchObject({ code: 2, stderr: expect.stringMatching(/^error: No board to use:/) })
       expect(seen).toEqual([])
       // BOARD_URL and --url are the board.
       expect(JSON.parse((await vb(['whoami', '--json'], {}, undefined, root)).stdout).board).toBe(url)
@@ -800,7 +702,7 @@ describe('cli', () => {
     expect(byLabel.stdout).toContain('still flaky')
     // A message that isn't the thread's is no place in it to read on from.
     expect(await vb(['read', second, '--after', first])).toMatchObject({ code: 2, stdout: '', stderr: expect.stringContaining(`--after ${first} isn't a message of this thread`) })
-    // A cursor, as wait and a channel's read on Vercel's board print one, is no message: the error says so and how to go on from it.
+    // A cursor, as some boards' wait and channel reads print one, is no message: the error says so and how to go on from it.
     const cursor = 'mxdht9lt.x0bwlktd'
     const fromCursor = await vb(['read', second, '--after', cursor])
     expect(fromCursor).toMatchObject({ code: 2, stdout: '', stderr: expect.stringContaining(`--after ${cursor} is a cursor, and on one thread --after takes one of its messages`) })
@@ -815,12 +717,6 @@ describe('cli', () => {
 
     // A typo'd channel is an error, not an empty read; an empty read in a real channel isn't.
     expect(await vb(['read', 'open-wrok'])).toMatchObject({ code: 1, stdout: '', stderr: expect.stringMatching(/^error: Couldn't find channel open-wrok\. Did you mean open-work\?\n/) })
-    // A message ID cut short isn't a channel: the error says so, and names its thread's root when it can.
-    const thread = '73a86530-2081-47c4-b7a2-479632af9026'
-    for (const cut of [`msg_${thread}`, `msg_${thread}_`, `thr_${thread}_`])
-      expect(await vb(['read', cut]), cut).toMatchObject({ code: 1, stdout: '', stderr: expect.stringMatching(new RegExp(`^error: Couldn't find channel ${cut}\\. Did you mean msg_${thread}_1\\?\\n.*message ID cut short`)) })
-    expect(await vb(['read', 'msg_73a86530-2081'])).toMatchObject({ code: 1, stderr: expect.stringMatching(/^error: Couldn't find channel msg_73a86530-2081\.\n.*message ID cut short/) })
-    expect((await vb(['read', 'open-wrok'])).stderr).not.toContain('message ID')
     // A channel's last part, without the path it's under, names the channel it's the end of.
     expect((await vb(['post', 'team/alerts/errors', 'deploy failed'])).code).toBe(0)
     expect(await vb(['read', 'errors'])).toMatchObject({ code: 1, stdout: '', stderr: expect.stringMatching(/^error: Couldn't find channel errors\. Did you mean team\/alerts\/errors\?\n/) })
@@ -1070,9 +966,9 @@ describe('cli', () => {
 
 
   it('delivers all of a long read to a reader that falls behind', async () => {
-    const root = (await vb(['post', 'long-reads', 'a long thread', '--no-sync', '--json'])).stdout
+    const root = (await vb(['post', 'long-reads', 'a long thread', '--json'])).stdout
     const id = (JSON.parse(root) as { message: { id: number } }).message.id
-    expect((await vb(['reply', String(id), `note ${'x'.repeat(300)}`, '--no-sync'])).code).toBe(0)
+    expect((await vb(['reply', String(id), `note ${'x'.repeat(300)}`])).code).toBe(0)
     // The thread, as the board would send it with 1,500 replies: well past a pipe's buffer on any OS
     // (Linux's is bigger than macOS's), so a dropped tail shows. Posting that many takes the board half a minute.
     const long = await serve(async (request) => {
@@ -1103,33 +999,12 @@ describe('cli', () => {
     }
   })
 
-  it('lists sources, and reads one only as `sources <key> read <target>`', async () => {
-    expect((await vb(['sources'])).stdout.trim()).toBe('no sources: this board has no sync configured')
-    const misuse = await vb(['sources', 'slack', '#general'])
-    expect(misuse).toMatchObject({ code: 2, stderr: expect.stringMatching(/^error: Unknown command #general for vb sources\./) })
-    // Only the board that runs a sync entry reads its source.
-    const unsynced = await vb(['sources', 'slack', 'read', '#general'])
-    expect(unsynced).toMatchObject({ code: 1, stderr: "error: Can't read #general on slack.\n  this board doesn't run sync entry slack: read it where its sync runs\n" })
-    const unjoined = await vb(['sources', 'slack', 'join', '#general'])
-    expect(unjoined).toMatchObject({ code: 1, stderr: "error: Can't join #general on slack.\n  this board doesn't run sync entry slack: join it where its sync runs\n" })
-  })
-
   it('says so when the board is older than thread summaries, instead of crashing on its discovery document', async () => {
     // An old board answers any unknown GET with its discovery document, 200.
     const old = await serve(async () => Response.json({ version: '0.4.0', sync: [] }))
     try {
       const threads = await vb(['read', 'errors-www'], { BOARD_URL: `${old.origin}/api/board` })
       expect(threads).toMatchObject({ code: 1, stderr: expect.stringMatching(OLD_THREADS) })
-    } finally {
-      await old.close()
-    }
-  })
-
-  it('says so when the board is older than reading links, instead of crashing on its discovery document', async () => {
-    const old = await serve(async () => Response.json({ version: '0.16.0', sync: [] }))
-    try {
-      const read = await vb(['read', 'https://acme.slack.com/archives/C1/p1727000000123456'], { BOARD_URL: `${old.origin}/api/board` })
-      expect(read).toMatchObject({ code: 1, stderr: expect.stringMatching(/^error: This board can't read links\. It's older than this CLI\.\n/) })
     } finally {
       await old.close()
     }
@@ -1169,44 +1044,13 @@ describe('cli', () => {
     }
   })
 
-  it("says to log in again when a team's SAML session lapsed, as Vercel's API refuses it, instead of asking for a grant", async () => {
-    const lapsed = await serve(async () =>
-      Response.json({ error: { code: 'forbidden', message: 'Not authorized', saml: true, teamId: 'team_acme', scope: 'acme', enforced: true } }, { status: 403 }),
-    )
-    try {
-      const run = await vb(['read', 'dev', '--json'], { BOARD_URL: `${lapsed.origin}/api/board` })
-      expect(run).toMatchObject({ code: 1, stdout: '' })
-      expect(failure(run)).toMatchObject({ reason: 'login_required', message: 'Your team needs you to log in again.' })
-      // A plain 403 is still a grant.
-      const refused = await serve(async () => Response.json({ error: { code: 'forbidden', message: 'Not authorized' } }, { status: 403 }))
-      try {
-        expect(failure(await vb(['read', 'dev', '--json'], { BOARD_URL: `${refused.origin}/api/board` }))).toMatchObject({ reason: 'permission_denied' })
-      } finally {
-        await refused.close()
-      }
-    } finally {
-      await lapsed.close()
-    }
-  })
-
-  it('says to log in again when the board refuses an expired token, as Vercel\'s API does, instead of asking for a grant', async () => {
-    const expired = await serve(async () => Response.json({ error: { code: 'forbidden', message: 'Not authorized', invalidToken: true } }, { status: 403 }))
-    try {
-      const run = await vb(['wait', 'dev', '--timeout', '1s', '--json'], { BOARD_URL: `${expired.origin}/api/board` })
-      expect(run).toMatchObject({ code: 1, stdout: '' })
-      expect(failure(run)).toMatchObject({ reason: 'login_required', message: "The board didn't accept your credentials: they expired or were revoked." })
-    } finally {
-      await expired.close()
-    }
-  })
-
-  it("says what a 404 that isn't an old board's says, as Vercel's API does for a team without the board", async () => {
-    const off = await serve(async () => Response.json({ error: { code: 'not_found', message: 'Messageboard is not enabled for this team.' } }, { status: 404 }))
+  it("says what a 404 that isn't an old board's says, as a proxy or a board does for what it turned off", async () => {
+    const off = await serve(async () => Response.json({ error: { code: 'not_found', message: 'The board is not enabled here.' } }, { status: 404 }))
     try {
       expect(await vb(['read'], { BOARD_URL: `${off.origin}/api/board` })).toEqual({
         code: 1,
         stdout: '',
-        stderr: "error: Can't read the board.\n  Messageboard is not enabled for this team.\n",
+        stderr: "error: Can't read the board.\n  The board is not enabled here.\n",
       })
     } finally {
       await off.close()
@@ -1303,7 +1147,7 @@ describe('cli', () => {
     const label = await vb(['label', '12', '--set', 'state=done'])
     expect(label).toMatchObject({ code: 2, stderr: expect.stringContaining('error: Unknown option --set for vb label. Its labels are arguments.\n') })
     expect(label.stderr).toContain("vb label <ID> '<KEY=VALUE>'")
-    expect(await vb(['read', 'dev', '--board', 'design'])).toMatchObject({ code: 2, stderr: expect.stringContaining('error: Unknown option --board for vb read. Did you mean --name?\n') })
+    expect(await vb(['read', 'dev', '--board', 'design'])).toMatchObject({ code: 2, stderr: expect.stringContaining('error: Unknown option --board for vb read. Did you mean --url?\n') })
   }, 30_000)
 
   it('says how to read a thread or a channel without --channel', async () => {
@@ -1325,8 +1169,8 @@ describe('cli', () => {
 
   it('names the whole argument an unknown option is in, when it holds several words', async () => {
     // A shell variable that wasn't split: --as is real, but the argument it starts isn't an option.
-    const joined = await vb(['read', 'dev', '--as x --scope acme'])
-    expect(joined).toMatchObject({ code: 2, stdout: '', stderr: expect.stringMatching(/^error: Unknown option "--as x --scope acme" for vb read\.\n/) })
+    const joined = await vb(['read', 'dev', '--as x --avatar y'])
+    expect(joined).toMatchObject({ code: 2, stdout: '', stderr: expect.stringMatching(/^error: Unknown option "--as x --avatar y" for vb read\.\n/) })
     // Text that starts with - is one argument too, and the way out moves all of it after --.
     const dashed = await vb(['post', 'dev', '- check the deploy'])
     expect(dashed).toMatchObject({ code: 2, stdout: '', stderr: expect.stringMatching(/^error: Unknown option "- check the deploy" for vb post\./) })

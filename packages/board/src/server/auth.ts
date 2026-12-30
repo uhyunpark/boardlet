@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { JWTVerifyGetKey } from 'jose'
 import type { PrincipalInput } from '../api/routes.ts'
 import { compileAccess, FULL_ACCESS, parseCan, writtenCan, type Access, type Can, type WrittenCan } from './access.ts'
@@ -164,7 +165,7 @@ export type StoredGrant = { id: string; principals: readonly GrantPrincipal[]; c
 
 /**
  * What a grant left without `can` gives: what Vercel's API gives a project it lets use a
- * board. Frozen all the way down: board reads it for every such grant, and @vercel/board/access
+ * board. Frozen all the way down: board reads it for every such grant, and cf-board/access
  * exports it, so code that imports it can't widen them.
  */
 export const DEFAULT_CAN: Can = Object.freeze({ '*': Object.freeze(['read', 'post', 'react', 'label'] as const) })

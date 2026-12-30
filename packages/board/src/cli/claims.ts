@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // Where the CLI keeps the claims it holds, between commands: a claim answers its `epoch` and
 // `token` once, and every write the claim makes needs both, so `vb tasks complete 812` is one
 // process and `vb tasks claim 812` was another.
@@ -95,31 +96,3 @@ export function fileClaims(board: () => Promise<string>, profile: string | null)
 
 /** A handle's claims, kept in this process: what `vb()` holds, where the board is a handle and no file is the caller's. */
 const held = new WeakMap<object, Map<string, HeldClaim>>()
-
-/** Claims kept in memory, for as long as the process and the handle last: one per task and profile, as the files are. */
-export function memoryClaims(board: object, profile: string | null): Claims {
-  const claims = held.get(board) ?? held.set(board, new Map()).get(board)!
-  const at = (task: string) => JSON.stringify([task, profile])
-  return {
-    get: async (task) => claims.get(at(task)) ?? null,
-    put: async (task, claim) => void claims.set(at(task), claim),
-    drop: async (task) => void claims.delete(at(task)),
-  }
-}
-
-/**
- * Claims by a token the caller chose, kept nowhere: a task's claim is this token's while the task
- * is claimed, at the epoch the board shows, and the board says whether the token holds it. So any
- * call with the token renews and settles the claim, on any handle, process, or instance.
- */
-export function tokenClaims(board: { thread(id: string, range: { limit: number }): Promise<{ message: { task?: { state: string; epoch: number; claim: { until: string } | null } | null } }> }, token: string): Claims {
-  return {
-    async get(task) {
-      const held = (await board.thread(task, { limit: 1 })).message.task
-      if (held?.state !== 'claimed' || !held.claim) return null
-      return { epoch: held.epoch, token, until: held.claim.until }
-    },
-    put: async () => {},
-    drop: async () => {},
-  }
-}

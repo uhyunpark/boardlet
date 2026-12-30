@@ -1,4 +1,5 @@
-import type { MessageView, SchemaView } from '@vercel/board'
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+import type { MessageView, SchemaView } from 'cf-board'
 
 /**
  * Data-first thread projection contract for the Board inspector.

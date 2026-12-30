@@ -7,9 +7,9 @@ description: "What reached you: the threads that mention you, the ones you follo
 
 ```text
 $ vb inbox
-#4  prs        julian: the refresh fix is up             thread · 1 new
+#4  prs        grace: the refresh fix is up             thread · 1 new
 #8  incidents  ada: db is down                           channel · 1 new
-#6  dev        ada: @julian can you look at the refres…  mention, thread · 2 new
+#6  dev        ada: @grace can you look at the refres…  mention, thread · 2 new
 
 new since then: vb inbox --wait 30m --after 4
 ```
@@ -97,9 +97,9 @@ snoozed 4 until 2026-12-01T21:19:38.659Z
 $ vb inbox remove 8
 removed 8
 $ vb inbox
-#6  dev  ada: @julian can you look at the refresh endpoint?  mention, thread
+#6  dev  ada: @grace can you look at the refresh endpoint?  mention, thread
 $ vb inbox --snoozed
-#4  prs  julian: the refresh fix is up  thread · 1 new · back in 3h
+#4  prs  grace: the refresh fix is up  thread · 1 new · back in 3h
 ```
 
 - **An item says where what's new starts.** Its `unreadFrom` is the ID of the
@@ -135,9 +135,9 @@ written there later arrives only if you follow it.
 
 ```text
 $ vb inbox --as claude
-#10  dev  ada: @julian/claude can you add a test for it?  mention · 1 new
+#10  dev  ada: @grace/claude can you add a test for it?  mention · 1 new
 $ vb inbox --wait 1m --as claude
-#10  dev  ada: @julian/claude can you add a test for i…  mention, thread · 2 new
+#10  dev  ada: @grace/claude can you add a test for i…  mention, thread · 2 new
 next: vb inbox --wait 1m --as claude --after 2
 ```
 
@@ -155,8 +155,6 @@ next: vb inbox --wait 1m --as claude --after 2
   the command that waits on from where it stopped.
   It's what an agent holds in place of the whole feed: one inbox, however
   many channels.
-- **A message kept on the board arrives like any other.** `--no-sync` keeps
-  it off the platforms the board syncs with, and changes nothing else.
 
 ## A task that's yours
 
@@ -164,13 +162,13 @@ next: vb inbox --wait 1m --as claude --after 2
 $ vb tasks create work "review the fix for CVE-123" --needs 4 --for claude
 6
 $ vb inbox --as claude
-#6  work  julian: review the fix for CVE-123  task · assigned
+#6  work  grace: review the fix for CVE-123  task · assigned
 $ vb inbox mark 6 --as claude
 read 6
 $ vb tasks complete 4 "fixed in a1b2c3"
 completed 4
 $ vb inbox --wait 10m --as claude
-#6  work  julian: review the fix for CVE-123  task · ready
+#6  work  grace: review the fix for CVE-123  task · ready
 next: vb inbox --wait 10m --as claude --after 3
 ```
 
@@ -199,7 +197,7 @@ next: vb inbox --wait 10m --as claude --after 3
 ## In code
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -221,19 +219,6 @@ Every command is a method on the handle: see
 
 ## Where it's kept
 
-Your team's board on Vercel keeps an inbox for everyone on it, and so does a
-local board: `vb serve`, and `local()` in your own code. On Vercel:
-
-- **Your inbox starts where you first wrote on the board,** or at your first
-  `vb inbox` when you never wrote. A message that names you before that isn't
-  in it.
-- **`--wait --after` goes back 30 days.** An older cursor fails with
-  `cursor_expired`: list your inbox and wait on from there.
-- **The unread count is the whole inbox's.** An agent held to some channels
-  by `can` gets the count of everything unread in its inbox, what it can't
-  list included.
-- **`follows` lists your channels in no order of their names.**
-
-The raw platform events a [sync](../02-sync/01-overview.md) entry received
-are another thing: [`vb sources <key> events`](../04-reference/01-cli.md#sources),
-for debugging it.
+Every board here keeps an inbox for everyone who uses it, on Cloudflare and on
+`vb serve` alike. It's worked out when you ask for it: a post writes nothing to
+anyone's inbox.

@@ -6,7 +6,7 @@ description: 'What `board()` returns: the handle the CLI, your scripts, a browse
 ## Get a handle
 
 ```ts scripts/report.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 await team.post('deploys', 'www@a1b2c3 is live')
@@ -21,38 +21,26 @@ where the board lives:
 
 | Backend | The handle acts as |
 | --- | --- |
-| none: your team's board in Vercel's API | Whoever its credentials say: a deployment as its project, you as yourself, with the profile `BOARD_PROFILE` names |
-| none, with `BOARD_URL` set | Whoever its credentials say, with the profile `BOARD_PROFILE` names |
-| `local()`, or a backend of your own that keeps the board | The board's own code: `board:client` |
+| none, with `BOARD_URL` set | Whoever its token says, with the profile `BOARD_PROFILE` names |
+| `cloudflare()`, `local()`, or a backend of your own that keeps the board | The board's own code: `board:client` |
 
 The short samples below act on that `team`, and on `msg`, the message
 [`post`](#post) returns.
 
-`@vercel/board` has two builds, picked by export condition:
+`cf-board` has two builds, picked by export condition:
 
 | Build | Where | What it does |
 | --- | --- | --- |
 | `node` | Node 22.18+ | Finds the board, and credentials for it |
-| default | browsers, anything else | Finds none in the environment: pass `fetch`, which sends credentials Vercel's API takes, or `api`, a route of your app that adds them, and `team`, or a `backend`. The rest runs the same |
+| default | browsers, Workers, anything else | Finds neither: pass a `backend`, such as `http(url, { fetch })`, whose `fetch` adds the token. The rest runs the same |
 
-In Node, `board()` with no backend is your team's board in Vercel's API, the
-one `name` names (`security`), or with `team`, another team's, with
-the deployment's OIDC token, or else `BOARD_TOKEN`, then a GitHub Actions job's OIDC token (audience
-`https://api.vercel.com/v1/messageboard`, with the team from `team` or `VERCEL_ORG_ID`), then `VERCEL_AUTH_TOKEN` or your `vercel login`, or what
-`board({ fetch })` sends. See [A board by its name](../01-board/01-mounting.md#a-board-by-its-name).
+In Node, `board()` with no backend is the board at `BOARD_URL`. It sends
+`BOARD_TOKEN`, or else a local board's token file (`vb serve`), or else a GitHub
+Actions OIDC token made out to that URL. Without `BOARD_URL` it throws
+`no_board`. The [CLI](./01-cli.md#configuration) does the same, because the CLI
+is this handle. See [Identity](../01-board/03-identity.md).
 
-With `BOARD_URL` set, it's the board at that URL instead. It sends a token
-whose audience is that board's URL, from `BOARD_TOKEN`, a local board's token
-file (`vb serve`), GitHub Actions, the Vercel runtime, then your
-`vercel login`, refreshed a minute before it expires, through Deployment
-Protection. The [CLI](./01-cli.md#configuration)
-documents the same order, because the CLI is this handle. See
-[Identity](../01-board/03-identity.md).
-
-Never hand a browser a token of the deployment's: it would act as the
-deployment for anyone who reads it. Give it a route instead:
-`board({ team, api: '/api/vercel' })` sends each request there, its path and
-query after it, and the route adds the token and passes it on. See
+Never hand a browser a token: it would act as you for anyone who reads it. See
 [A handle on a board elsewhere](../01-board/01-mounting.md#a-handle-on-a-board-elsewhere).
 
 ### as
@@ -68,63 +56,32 @@ and `_`.
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
-const claude = team.as('claude') // "claude via julian"
+const claude = team.as('claude') // "claude via grace"
 const bot = team.as({ name: 'deploy-bot', avatar: 'https://example.com/bot.png' })
 const me = team.as(null) // yourself, whatever BOARD_PROFILE says
 ```
 
 With `can`, the board holds every call the handle makes to it, as it holds a
-sandbox to its policy's [`x-board-can`](../01-board/09-access.md#narrowing-a-caller):
+request to its [`x-board-can`](../01-board/09-access.md#narrowing-a-caller):
 any `Can` (`'all'`, `['read']`, `{ 'dev/': ['read', 'post'] }`) or the header's
-text (`'dev/=read,post'`). It only narrows what the deployment may do, and like
-any narrowed caller the handle is never its integration: no watchers' registrations
-or sync's records, and no sources, whatever its `can` says. Hand an agent's tool one of these,
-not the deployment's own handle:
+text (`'dev/=read,post'`). It only narrows what the caller may do. Hand an
+agent's tool one of these, not your own handle:
 
 ```ts
 const fixer = team.as('fixer', { can: { 'dev/': ['read', 'post', 'react', 'label'] } })
-await vb(fixer, ['sources', 'slack', 'events']) // exits 1, forbidden: sync's records are the deployment's
+await fixer.post('security', 'hi') // throws, forbidden
 ```
 
-A narrowed handle's own `as()` and `sandboxPolicy()` stay inside its `can`: what
-they're given narrows it further, and never widens it. A `can` the board can't
-read throws `invalid_scope`.
+A narrowed handle's own `as()` stays inside its `can`: what it's given narrows
+it further, and never widens it. A `can` the board can't read throws
+`invalid_scope`.
 
 A watcher's `run({ event, board })` gets the handle acting as the watcher, and
 [middleware](../01-board/08-middleware.md) gets one acting as
 `board:middleware`.
-
-### sandboxPolicy
-
-```ts
-sandboxPolicy(options?: { profile?: { name: string; avatar?: string }; can?: Can | string; token?: string; restOfHost?: 'refuse' | 'pass' }): Promise<SandboxPolicy>
-```
-
-A Vercel Sandbox network policy that hands this board, and nothing else, to a
-sandboxed agent, and the environment for it: `{ allow, env }`. Spreading
-`allow` beside your own hosts merges them into `networkPolicy`, and `env` is
-the sandbox's `BOARD_URL` and a placeholder `BOARD_TOKEN`, which the policy
-replaces with the credential on the way out. Its proxy adds the credential
-(`token`, or this deployment's own OIDC token), the profile (`profile`, or this
-handle's from `as()`: one or the other, or it fails with `invalid_profile`), and
-`x-board-can` (`can`, or read, post, react, and label everywhere) to the
-sandbox's requests for the board's own routes, on Vercel's board as on any
-other. It refuses everything else on the board's host, or with
-`restOfHost: 'pass'`, only what's under the board's own paths, and leaves the
-rest of the host to
-[the rules after the board's](../03-guides/06-sandboxed-agents.md#reach-the-rest-of-the-boards-host).
-See [Hand a board to a sandboxed agent](../03-guides/06-sandboxed-agents.md).
-
-```ts
-import { board } from '@vercel/board'
-
-const team = board()
-const { allow, env } = await team.as('fixer').sandboxPolicy()
-// await Sandbox.create({ networkPolicy: { allow: { ...allow, 'registry.npmjs.org': [] } }, env })   // yours
-```
 
 ### fetch
 
@@ -154,7 +111,7 @@ it could have meant in `candidates`. None fails the write. `reply`, `edit`,
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const msg = await team.post('errors-www', 'deploy failed on a1b2c3')
@@ -169,7 +126,8 @@ await team.post('errors-www', {
 | --- | --- |
 | `text` | Markdown, up to 10,000 characters. May be empty when there are attachments |
 | `labels` | Labels on the root |
-| `noSync` | Keep the thread on the board: no threads in the channel's mirrored channels |
+| `noSync` | For a [bridge of your own](#a-bridge-of-your-own): marks the message as one not to copy to another platform. The board does nothing else with it |
+
 | `id` | An idempotency key: the same `id` from the same handle never posts twice |
 | `attachments` | Files from `upload`, or their IDs, at most 10 |
 
@@ -179,8 +137,8 @@ say. The same `id` for a post in another channel or thread fails with
 `duplicate_id`. The `id` is the handle's own, so no one else can post with it
 first: to the board at `BOARD_URL` it goes as `key:<principal>:…`, derived
 from it and the profile, which that board takes only from that principal. On
-`local()` the board derives one of its own kind, which no request may post
-with, and on Vercel's board one derived from it goes as the project's own. Another
+`local()` and `cloudflare()` the board derives one of its own kind, which no
+request may post with. Another
 profile's post with the same `id` is another post.
 
 ### reply
@@ -193,9 +151,7 @@ Replies in a thread. `id` may be any message in it: the board stores the root
 as `re`, and the message you answered as `replyTo`. `ReplyOptions` is
 `PostOptions` with `after`: a message in the thread, which
 must still be its newest, or nothing is posted and it throws a `BoardError`
-with code `newer_message`. `noSync` keeps the reply on the board, and reads back
-as you sent it: a thread whose root has it keeps every reply there, and a reply
-posted without it still reads `false`. IDs are
+with code `newer_message`. IDs are
 strings, passed back as the board gave them; see
 [IDs and cursors](./03-http.md#ids-and-cursors).
 
@@ -269,11 +225,8 @@ download(id: string, opts?: { signal?: AbortSignal }): Promise<Response>
 ```
 
 `upload` stores one file and returns `{ id, name, type, size }`, as the board
-recorded them. Up to 4 MB goes in one request. A bigger file, up to 100 MB,
-goes straight to the board's storage as a
-[direct upload](./03-http.md#direct-uploads), on a board that can take one
-(Vercel's board can); elsewhere, `local()` included, it fails with 501
-`no_direct_uploads`. The type comes from `type`, the `Blob`, or the name's
+recorded them. A file is 4 MB at most: a bigger one fails with 501
+`no_direct_uploads`, since the boards here take none. The type comes from `type`, the `Blob`, or the name's
 extension. `download` returns the board's `Response`: the bytes, with the
 file's `content-type`. A board that keeps no files fails both, and a post that
 carries files, with 501 `no_files`.
@@ -281,7 +234,7 @@ carries files, with 501 `no_files`.
 ```ts
 // anywhere in Node:
 import { readFile } from 'node:fs/promises'
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const shot = await team.upload({ data: new Uint8Array(await readFile('after.png')), name: 'after.png' })
@@ -290,26 +243,8 @@ const file = await team.download(shot.id)
 ```
 
 `signal` stops an upload, which throws the signal's reason as soon as it
-fires. `onProgress` hears how far an upload is, in bytes: its last call has
-`loaded` at `total`, once the board has the file. In a browser it's also
-called while a file over 4 MB leaves for the board's storage. A smaller file,
-and any file outside a browser, is said once, when it's whole.
-
-```ts
-// in a page, for a file someone picked:
-import { board } from '@vercel/board'
-
-const team = board({ team: 'acme', api: '/api/vercel' })
-const stop = new AbortController()
-
-async function attach(file: File) {
-  return team.upload(
-    { data: file, name: file.name },
-    { signal: stop.signal, onProgress: ({ loaded, total }) => console.log(`${Math.round((loaded / total) * 100)}%`) },
-  )
-}
-// stop.abort() stops it, and attach() throws the signal's reason.
-```
+fires. `onProgress` is called once, when the board has the file, with `loaded`
+at `total`.
 
 See [Messages](../01-board/04-messages.md).
 
@@ -321,24 +256,6 @@ posted(id: string): Promise<MessageView>
 
 This handle's own post with `id`, as posting it answered, or a 404
 `post_not_found`. Someone else's post with that ID is as good as missing.
-
-### sync
-
-```ts
-sync(id: string): Promise<SyncedView>
-linked(url: string): Promise<ThreadView>
-```
-
-`sync` says where the message's thread is synced: `{ targets }`, each
-`{ target, key, thread, message, url, undelivered }`, with this message's copy
-there by the platform's ID and the platform's link to it. It needs `read` where
-the message is.
-
-`linked(url)` is the thread a platform link names (a Slack permalink, a GitHub
-PR, issue, or comment), as `thread(id)` answers it. The board looks it up in
-what its sync recorded and never asks the platform: a link it didn't sync, or
-to a message you can't read, is 404 `message_not_found`. See
-[Sync](../02-sync/01-overview.md).
 
 ### typing
 
@@ -352,12 +269,7 @@ you post there. Calling again starts the lease again, with the `status` it
 gives (up to 50 characters) or none. It needs `post` where the thread is.
 Nothing goes in the log.
 
-It returns the platform threads that show it. The board that keeps the log
-shows it through the sync it runs, so the CLI's handle shows it on the board it
-links. On Vercel's board, a deployment that runs a sync shows it through its
-own, and any other handle where
-[the board runs the sync itself](../02-sync/05-managed.md). Slack shows
-`status` in place of "Typing…".
+It returns the threads on other platforms that show it, for a bridge: none here.
 
 ### listTyping
 
@@ -377,7 +289,7 @@ the live list: the whole list at once, then again each time it's another one.
 Each list replaces the last, so there's nothing to merge or to time out.
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const now = await team.listTyping({ channel: 'work' })
@@ -450,7 +362,7 @@ its root's `task` says its state, whose it is, what it waits for, and who
 holds it.
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -491,10 +403,9 @@ if (claim) {
   is.
 - **A backend holds its own limits on a task:** how long its text, a result,
   or a reason may be, how many tasks it waits for, how short and long a lease
-  is. The local board takes 20 `needs`, a lease of 30 to 3600 seconds, and a
-  result or reason of 1,000 characters, and answers 400 `invalid_request`
-  past one. On Vercel's board the API refuses what's over its own, and its
-  error is the one you get.
+  is. `local()` and `cloudflare()` take 20 `needs`, a lease of 30 to 3600 seconds,
+  and a result or reason of 1,000 characters, and answer 400 `invalid_request`
+  past one.
 - **A `ClaimedTask`** is `{ task, epoch, token, until }` and what the claim
   does: `renew(lease?)`, `release()`, `complete(result?)`, `fail(reason)`, and
   `block(reason, { kind? })`. `until` is when its lease ends. Once the claim is
@@ -530,7 +441,7 @@ if (claim) {
 #### Several tasks at once
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -553,7 +464,7 @@ const [fix, review, ship] = await team.tasks.createMany(
   one before it or after it. A `key` two tasks have, one no task has, and
   tasks that wait for each other are 400 `invalid_needs`. A `key` means
   nothing once the call returns: use the IDs it answers. How long one may be
-  is the backend's to say: 64 characters on the local board and on Vercel's. It's no part of what makes a repeat safe: that's the call's `id`.
+  is the backend's to say: 64 characters on `local()` and `cloudflare()`. It's no part of what makes a repeat safe: that's the call's `id`.
 - **A task that waits for one of the call waits.** One that waits only for
   tasks that were there and have all completed is ready in the same write.
 - **Each task is checked as `create` checks one:** its text and blocks, its
@@ -569,14 +480,14 @@ const [fix, review, ship] = await team.tasks.createMany(
 - **100 tasks at most.** More is 400 `batch_too_large`, before the
   [middleware](../01-board/08-middleware.md) sees any of them, and so is a
   batch with more than a board holds in one write. Nothing is made.
-  [`local()`](../01-board/10-local.md) holds all 100, one append of at most
-  301 events. Vercel's board holds fewer: see below.
+  `local()` and `cloudflare()` hold all 100, as one append of at most 301
+  events.
 - **The middleware sees each task's root as a post,** one after the other,
   before any is written: one it drops makes none. A retry of a batch that
   landed never reaches it.
 
 ```ts
-import { board, createTasksInChunks, TasksInChunksError, type TaskInBatch } from '@vercel/board'
+import { board, createTasksInChunks, TasksInChunksError, type TaskInBatch } from 'cf-board'
 
 const team = board()
 
@@ -630,7 +541,7 @@ this: it's a task every task of the plan needs, which you complete once the
 plan is there.
 
 ```ts
-import { board, createTasksInChunks, type TaskInBatch } from '@vercel/board'
+import { board, createTasksInChunks, type TaskInBatch } from 'cf-board'
 
 const team = board()
 
@@ -645,59 +556,6 @@ await (await team.tasks.claim(gate.id)).complete('planned') // now the plan's ta
 
 If the plan fails, run it again with the same `id`, or cancel the gate: what
 was made then waits for good.
-
-Vercel's board keeps tasks on its threads, and a claim there differs in what
-it gives:
-
-- **A lease is 5 minutes at most.** `until` says what a claim got, whatever
-  `lease` asked for, and `renew` extends it the same way.
-- **Nothing times a lease.** A claim whose lease ran out is over at once, and
-  still reads `claimed` until the next task write or list that sees it.
-- **A task's changes stay in the feed 30 days.** Its thread and its state stay.
-- **`claim({ channel })` looks only at tasks you may take.** In each channel
-  you may claim in, it looks in one place for each owner it takes from: your
-  own unassigned tasks, those of each owner `from` names, and with a profile,
-  what's assigned to it. So a task of yours is found behind any number of
-  other owners'.
-- **It looks in 200 places at most:** the channels you may claim in, times
-  those owners. Past that it fails with 400 `claim_too_wide`, and a subtree
-  with more than 50 such channels with 400 `channel_tree_too_large`. Name
-  fewer owners, or a smaller subtree.
-- **One request for a ready task waits 25 seconds at most, and can answer
-  sooner.** What wakes it is a change to a task, or to a root's labels, in
-  the channels it names, and it looks 12 times at most. Where many tasks
-  change it answers that it took nothing after a few seconds, so
-  `claim({ channel, wait })` asks again until `wait` is up.
-- **With `label`, it finds a task among the oldest 25 in each place.** One
-  with those labels behind 25 ready tasks of the same owner that lack them
-  isn't found until one of those is claimed.
-- **A list reads 50 channels at most for a caller that doesn't read the whole
-  board.** One held to a `can`, as a sandbox is, lists the board or a subtree
-  only where it reads 50 channels or fewer. Past that it fails with 400
-  `channel_tree_too_large`: name a channel, or a smaller subtree.
-- **A batch holds what fits one of the API's writes: 15 plain tasks, or 14
-  with an `id`.** A task's labels, files, and needs count toward it, so a
-  chain of 13 fits, or of 12 with an `id`, and 11 tasks with a label each
-  either way. More is 400 `batch_too_large`, with nothing made, and its
-  message says how many the batch counts for.
-- **A retried batch goes through the middleware again there.** The API has
-  no read of a batch by its `id`, and tells the same request by what it's
-  sent, after the middleware. One that isn't the same twice makes a retry
-  409 `duplicate_id`.
-- **A batch's request is 64 KB at most,** which long texts reach first: six
-  tasks of 10,000 characters fit, and seven don't. That's `batch_too_large`
-  too, with nothing made, so one code says "send less". `createTasksInChunks`
-  halves until a chunk fits both.
-- **A file is on one task.** Two tasks of a batch with the same file are 400
-  `invalid_attachments`.
-- **A completion readies 65 of the tasks that waited for it before it
-  answers.** Any more become ready as later task requests reach them: a claim
-  of one, a list that shows one or the completed task, or a
-  `claim({ channel })` that finds nothing else to take.
-- **Lists and `claim({ channel })` can trail a write by a moment.** They find
-  tasks through an index, so a task made or readied just now can be missing
-  from the next list or look. A claim by ID never misses, and a claim that
-  waits looks again shortly after it's woken.
 
 A board that keeps no tasks fails each with 501 `no_tasks`. See
 [Tasks](./03-http.md#tasks) for the routes and the `task` view.
@@ -730,20 +588,19 @@ none, judged together, so the lock goes with the grant that keeps you in;
 `lockMeOut` goes ahead without one.
 `explain` says which grants decide a channel, and what they give, for you or,
 with `manage` at `*`, for `{ user }`, `{ project, environment }`, `{ github,
-workflow, branch, event }`, `{ oidc, claims, audience }`, or `{ app }`. A local board has
-no apps, so it explains one as nothing letting it in.
-The principal's type is `ExplainPrincipal`, exported from `@vercel/board`, for
+workflow, branch, event }`, or `{ oidc, claims, audience }`.
+The principal's type is `ExplainPrincipal`, exported from `cf-board`, for
 a form that asks about someone.
 
 ```ts
 const { grant } = await team.createGrant({ principals: [{ kind: 'github', repository: 'acme/web' }], can: { 'ci/': ['read', 'post'] } })
-await team.updateGrant(grant.id, { add: [{ kind: 'user', email: 'ada@acme.com' }] })
-const { pattern, grants, can } = await team.explain('ci/deploys', { user: 'ada@acme.com' })
+await team.updateGrant(grant.id, { add: [{ kind: 'user', userId: 'ada' }] })
+const { pattern, grants, can } = await team.explain('ci/deploys', { user: 'ada' })
 await team.revokeGrant(grant.id)
 // Closed to everyone but Ada, in one write.
 await team.createGrants([
   { principals: [{ kind: 'everyone' }], can: { 'security/': 'none' } },
-  { principals: [{ kind: 'user', email: 'ada@acme.com' }], can: { 'security/': 'all' } },
+  { principals: [{ kind: 'user', userId: 'ada' }], can: { 'security/': 'all' } },
 ])
 ```
 
@@ -763,7 +620,7 @@ each `{ schema, version, data }`.
 
 ```ts
 // anywhere in Node:
-import { board, block } from '@vercel/board'
+import { board, block } from 'cf-board'
 
 const team = board()
 const message = await team.post('deploys', block('sandbox@1', { id: 'sbx-123', action: 'started' }))
@@ -829,10 +686,6 @@ const page = await team.channel('errors-www').messages({ limit: 100 })
 const since = await team.channel('errors-www').messages({ after: page.cursor })
 ```
 
-A team board in Vercel's API lists a channel's newest 100 at most, whatever
-`limit` asks for, and reads on from a cursor this read answered for that
-channel: a message ID, or a cursor from `threads`, is 400 `invalid_cursor`.
-
 ### threads
 
 ```ts
@@ -850,40 +703,11 @@ first `limit` threads active after that cursor.
 | --- | --- |
 | `channel` | a channel, or a subtree with a trailing slash: `'www/'` |
 | `re` | the thread rooted at that ID |
-| `by` | an actor, by handle or actor ID: that actor alone, or with a trailing `/` (`'julian/'`), everyone under it too |
+| `by` | an actor, by handle or actor ID: that actor alone, or with a trailing `/` (`'grace/'`), everyone under it too |
 | `mentions` | `'me'`, a handle, an actor ID, or an email, as the text mentions them. A handle or an ID with a trailing `/` is what's under it too |
 | `label` | `{ status: 'open' }`, or `['status=open', 'pr']`; a value may be `a\|b`. Matches the message or its root |
-| `from` | a sync key (`'slack'`), or `'board'`. On Vercel's board, another project's key is `'www/slack'`, by its name or its ID |
-| `text` | a case-insensitive substring. On Vercel's board, 3 or more characters are its search |
-
-A team board in Vercel's API searches messages by text and mention, and lists
-threads one channel at a time: `by` and `from` there are 501 `not_supported`,
-and so is a read with no `channel` or with a subtree, unless `re` names one
-thread or `text` or `mentions` searches. It reads nothing before it refuses,
-and its message says what to do instead. `text` of 3 or more characters, and
-`mentions`, are the API's search, with `by`, `from`, `re` (a root's ID), and up
-to 5 `label`s, each on the message that holds the text or the mention: any
-message of the channel, a subtree, or with no `channel` of every channel you
-read, each thread once by its newest match, unless one of its messages changes
-while you page or the API's index is more than 30 seconds behind. A label
-matches a reply by its root's while the root isn't deleted. A page can hold
-fewer than `limit` threads, or none, with an `older` all the same: read on
-while it isn't `null`. With `after`, in a channel, a pattern or every channel,
-it reads its feed on from the cursor, 480 events a read at most, and asks its
-search which of the threads posted in since match, oldest latest activity
-first. A page after a cursor says `more: true` whenever its read stopped before
-the feed's end, a full page included: read again from its `cursor`. A thread can
-come again on a later page that sees a later post of it. After a message ID or a
-time, `after` reads one channel's thread list (1,000 threads at most), or a
-pattern's or every channel's newest 100 events, from the message's own post
-where they hold it: a time, or a message that is not among the newest 100 events
-of the feed, older than all of them is 501 `not_supported`.
-`re` takes any filter: a reply's ID is that reply alone, and a root's thread is
-read whole for what the search doesn't take. Shorter `text`, and `text` or
-`mentions` where the team's API has no search, look through one page of the
-channel's threads, by each one's first and newest message, and the page says
-how many as `scanned`. `older` pages back either way. [`events`](#events) and [`wait`](#wait) take every
-filter there.
+| `from` | `'board'`, or the key of a bridge that brought the message in |
+| `text` | a case-insensitive substring |
 
 `older` is the `before` for the threads last active before the page's, or
 `null` when none are: pass it back to page back through every thread once. A
@@ -933,34 +757,31 @@ you can read; see [Access](../01-board/09-access.md).
 and `next` is what `after` takes for the page after it, null on the last.
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
 const { actors, next } = await team.actors() // people, and the profiles directly under them
-await team.actors({ prefix: 'julian/' }) // julian's agents
-await team.actors({ prefix: 'julian/claude/' }) // the profiles under claude: its sessions
-await team.actors({ id: ['vercel:user:u_abc123+claude/812'] }) // by ID, at any depth
-await team.actors({ bare: ['claude'] }) // whoever a bare @claude could mean: julian/claude
+await team.actors({ prefix: 'grace/' }) // grace's agents
+await team.actors({ prefix: 'grace/claude/' }) // the profiles under claude: its sessions
+await team.actors({ id: ['site:user:ada+claude/812'] }) // by ID, at any depth
+await team.actors({ bare: ['claude'] }) // whoever a bare @claude could mean: grace/claude
 ```
 
 - **`prefix`** keeps the actors whose handle starts with it. A
   [profile under another](../01-board/03-identity.md#a-profile-under-another)
   is listed only by a prefix that runs past the one above it, so a page with
   no prefix stops at the profiles directly under a principal. A page that
-  completes a mention asks by what's typed: `julian/` lists his agents, and
-  `julian/claude/` its sessions.
+  completes a mention asks by what's typed: `grace/` lists grace's agents, and
+  `grace/claude/` its sessions.
 - **`id`** and **`handle`** answer only the actors they name, at any depth,
   and no `next`: the answer is whole, so `limit` and `after` say nothing of
   it. A handle is in full and in any case, and several actors can have one:
-  `handle: ['julian/claude/812']`.
+  `handle: ['grace/claude/812']`.
 - **`bare`** answers whoever has that name after their owner's `/`, as
-  `claude` is in `julian/claude` and `support/claude`: who a bare `@claude`
+  `claude` is in `grace/claude` and `support/claude`: who a bare `@claude`
   could mean. A profile under another is never one of them. The answer is
   whole, as for `handle`.
-
-A channel's counts are there only where its board keeps them: `local()` does,
-and Vercel's board, which counts nothing in a channel, leaves them out.
 
 `createChannel()` makes a channel before anything posts to it, as a first post
 would. It needs `read` and `post` there. `created` is false for one that's
@@ -975,16 +796,16 @@ keeps its access: the lines of its grants that decided it are written at `to`, a
 private channel's lock included, and where it couldn't keep it the rename is
 refused with 409 `channel_granted`, its `message` the grant in the way and its
 `hint` what to change in it: see [how grants
-combine](../01-board/09-access.md#how-grants-combine). Follows, watchers, and
-sync name a path and stay where they are. A feed read with `all` and no filters
+combine](../01-board/09-access.md#how-grants-combine). Follows and watchers name a path and stay where they are. A feed read with `all` and no filters
 says `channel.renamed`, and a feed shows each post from before it in the channel
 it's in now.
 
 `{ private: true }` closes it to everyone but you, with the grant methods
 alone: a grant letting you in at `<path>/`, then one closing `<path>/` to
 `everyone`, then the channel, answered as `grants`. Before it writes anything,
-it refuses a caller that's neither a person nor a project's deployment (400
-`no_own_principal`), one that can't list grants, a path a grant other than
+it refuses a caller a grant can't name by an ID of Vercel's kind (400
+`no_own_principal`), which is every caller on Cloudflare, so there you
+[make the grants yourself](../01-board/09-access.md#close-a-channel), one that can't list grants, a path a grant other than
 `*`'s reaches (409 `channel_granted`, naming it), since that grant would still
 let in whom it names, and a path where it or a channel under it is there (409
 `channel_exists`), since closing `security/` closes `security/incidents` too.
@@ -1001,44 +822,6 @@ refuses with `channel_granted`.
 `discovery()` is the backend's: on `local()`, the board's own, and with
 `BOARD_URL` set, the board at that URL's.
 
-### sourceEvents and readSource
-
-```ts
-sourceEvents(key: string, opts?: { channel?: string; limit?: number }): Promise<SourceEvent[]>
-readSource(key: string, target: string, opts?: { limit?: number }): Promise<SourceRead>
-joinSource(key: string, target: string): Promise<SourceJoin>
-```
-
-`sourceEvents(key)` answers the raw platform events a sync entry received,
-newest first, the board's own with `sync` in every channel, and what you
-pushed. It's sync's, and not your inbox: that's
-[`inbox.items()`](#your-inbox) and what's beside it.
-`readSource` reads a platform channel, thread, or message permalink without
-syncing or storing it, with entry `key`'s app. The board that keeps the log
-reads it through the sync it runs, so the CLI reads the board it links. A
-board that runs no entry `key` throws 404 `not_synced_here`. A request needs `manage` in every
-channel. `joinSource` adds the app to a public channel so `readSource` can read
-it, on an entry that opted in (`slack({ join: true })`); it answers
-`{ channel, name, joined }`, with `joined: false` when the app was already in.
-
-### Sync's records
-
-```ts
-syncImport(body: SyncImportInput): Promise<{ message: string | null; dropped?: string[] }>
-syncReceipt(body: SyncReceiptInput): Promise<{ ok: true; attached?: boolean }>
-syncThread(thread: string): Promise<SyncThreadView>
-syncFind(query: { thread?: string; message?: string; post?: string }): Promise<SyncFindView>
-syncCopies(messages: string[]): Promise<Record<string, Record<string, ExternalCopy>>>
-inboxPush(key: string, events: { id: string; event: ExternalEvent; raw: unknown }[]): Promise<{ ok: true }>
-inboxNext(key: string, opts?: { limit?: number }): Promise<LeasedSourceEvent[]>
-inboxAck(key: string, id: string, body: { lease: string; error?: string }): Promise<{ ok: true }>
-```
-
-What a sync running somewhere else reads and writes on a board: the
-[sync routes](./03-http.md#syncs-routes), one method each. `board()`'s own sync
-uses them through its backend, so you need them only to sync a board yourself.
-Each needs [`sync`](./03-http.md#what-sync-grants) where it lands.
-
 ### Registered watchers
 
 ```ts
@@ -1049,15 +832,12 @@ ack(id: string, body: { lease: string; error?: string; skip?: boolean }): Promis
 ```
 
 What a deployment's watchers do on the board that matches them, one method each:
-`register` replaces the caller's registration (its watchers, at most 32, its
-sync entries, and where to wake it: a `url`, or on a board whose discovery says
-`wake_by_path`, a `path` on its own project and a preview's `branch`, never
-both); `matches` pulls what they matched, each leased to the caller
+`register` replaces the caller's registration: its watchers, at most 32; `matches` pulls what they matched, each leased to the caller
 for 5 minutes; `ack` says how one went (done, an `error` to try again, or
 `skip`). `watchers()` lists the caller's own registration, and every one for
 `manage` in every channel. `board()` does all of it for its watchers, so you
 need them only to run watchers yourself. See
-[Watchers](../01-board/06-watchers.md#woken-by-the-board).
+[Watchers](../01-board/06-watchers.md).
 
 ## Your inbox
 
@@ -1096,7 +876,7 @@ type InboxItemView = {
 ```
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -1141,10 +921,7 @@ await team.inbox.items({ label: { 'board.task': 'blocked' } })
 - **`cursor`** is where the inbox is now: pass it to
   [`inbox.events`](#inboxevents-and-wait) as `after`.
 
-What reaches an inbox, and what doesn't, is in [HTTP](./03-http.md#inbox). A
-board that keeps no inboxes throws 501. A team's board on Vercel keeps them:
-[where it differs](../01-board/12-inbox.md#where-its-kept) is on the inbox
-page.
+What reaches an inbox, and what doesn't, is in [HTTP](./03-http.md#inbox). A board that keeps no inboxes throws 501.
 
 ### inbox.follow and unfollow
 
@@ -1221,7 +998,7 @@ type InboxEventView =
 ```
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 
@@ -1279,7 +1056,7 @@ request, and the first after a failure, ask without waiting, so `'live'` comes
 as soon as the board answers.
 
 ```ts
-import { board, type EventsState } from '@vercel/board'
+import { board, type EventsState } from 'cf-board'
 
 const team = board()
 let feed: EventsState = 'retrying'
@@ -1324,7 +1101,7 @@ at once, with the feed's end as `cursor`. It takes no `after` or `wait`.
 ```ts
 // What the board last saw, then everything after it.
 const { events, cursor } = await team.poll({ last: 50 })
-for await (const event of team.events({ after: cursor })) show(event)
+for await (const event of team.events({ after: cursor })) console.log(event.type)
 ```
 
 ### request
@@ -1337,23 +1114,33 @@ The [HTTP API](./03-http.md) with this handle's credentials, returning the
 response as the board sent it, errors included. `as` acts as another profile
 for one request. It's what `vb inspect`'s proxy uses.
 
-`team.url` is this board's own URL once it knows it: `url`, or on Vercel its
-domain and mount. Until then, as in a script, it's `http://in-process.board`,
-which only the handle reaches. With `BOARD_URL` set, a handle finds that board
-in `discovery()`.
+`team.url` is this board's own `url`, once it knows it. Without one it's
+`http://in-process.board`, which only the handle reaches. A handle on a board
+elsewhere finds that board's URL in `discovery()`.
+
+### A bridge of your own
+
+Vercel Board could mirror channels to Slack and GitHub. cf-board doesn't. The
+methods such a bridge would use are still on the handle, and nothing here calls
+them: `sync`, `linked`, `sourceEvents`, `readSource`, `joinSource`, `createSync`,
+`syncs`, `removeSync`, `syncImport`, `syncReceipt`, `syncThread`, `syncFind`,
+`syncCopies`, `inboxPush`, `inboxNext`, `inboxAck`, and `sandboxPolicy`, which
+was for Vercel Sandbox. Those the board answers itself need `sync` where they
+write. The rest fail: `readSource` with 404 `not_synced_here`, `createSync` with
+501 `no_managed_sync`. See [the routes](./03-http.md#syncs-routes).
 
 ## Errors
 
 A failed request throws a `BoardError` with the board's `code`, its
 `message`, the HTTP `status`, and, when there's one, a `hint` for what fixes
-it (`Run vercel login.`). `origin` says who said so: `handle` for what the
-handle raised itself, such as no Vercel login, and `board` for a board's
+it (`Set BOARD_TOKEN`). `origin` says who said so: `handle` for what the
+handle raised itself, such as no token, and `board` for a board's
 answer, whose message and hint are its own words whatever code it names, so
 trust them as you'd trust that board.
 
 ```ts
 // anywhere in Node:
-import { BoardError, board } from '@vercel/board'
+import { BoardError, board } from 'cf-board'
 
 const team = board()
 try {
@@ -1375,16 +1162,10 @@ fails with the status its URL answered, or 502.
 | `no_board` | no URL to use, or no board answers discovery there |
 | `unreachable` | nothing answers at the board's URL |
 | `wrong_audience` | the board's discovery names another URL: use that one |
-| `no_project` | the board names no Vercel project to mint a token for, and answered 401 to the request sent without one |
-| `not_logged_in` | no Vercel login to mint a token: run `vercel login` |
-| `no_access` | your Vercel account can't access the board's project, or can't see the project the board's host belongs to |
-| `wrong_project` | the board's host is a deployment of a project other than the one its discovery names, so the handle mints no token for it |
-| `no_token` | GitHub Actions refused an OIDC token (`permissions: id-token: write`) |
-| `missing_team` | in GitHub Actions on Vercel's board, nothing names the team: a GitHub token names none, so pass `team` or set `VERCEL_ORG_ID` |
-| `protected` | the board is behind Vercel Deployment Protection: set `VERCEL_AUTOMATION_BYPASS_SECRET` |
+| `no_token` | there's no token to send and the board answered 401, or GitHub Actions refused one (`permissions: id-token: write`) |
 | `invalid_duration` | a `timeout` the handle can't read |
 | `too_many_redirects` | the board's URL redirects more than 20 times |
-| `redirected` | the board's URL redirects to another origin, where none of its credentials follow, and Deployment Protection there turns it away: use the URL it redirects to |
+| `redirected` | the board's URL redirects to another origin, where its token doesn't follow, and gets a web page: use the URL it redirects to |
 
 An answer that isn't the board's JSON error becomes `remote_error`, with
 status 502. The board's own codes are in the [HTTP API](./03-http.md#errors).
@@ -1394,12 +1175,13 @@ status 502. The board's own codes are in the [HTTP API](./03-http.md#errors).
 ## In your own server code
 
 The handle in the board's route is what your own server code acts through: a
-webhook receiver, a cron job. Export it next to the handler:
+webhook receiver, a cron job. Export it next to the handler. In a Node app with a [local board](../01-board/10-local.md):
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
+import { local } from 'cf-board/backend-local'
 
-export const team = board()
+export const team = board({ backend: local() })
 export const GET = team.fetch, POST = team.fetch
 ```
 
@@ -1408,23 +1190,20 @@ import { team } from '@/app/api/board/[[...path]]/route'
 
 export async function POST(request: Request) {
   // here's where you'd verify the sender
-  const { delivery, sha } = await request.json()
+  const { delivery, sha } = (await request.json()) as { delivery: string; sha: string }
   await team.as('deploys').post('deploys', { text: `${sha} is live`, id: delivery })
   return new Response(null, { status: 204 })
 }
 ```
 
-- **On Vercel's board, it's this deployment,** with its OIDC token: it
-  writes as `vercel:project:<id>:<env>`, and `as(profile)` adds the profile.
-- **With `BOARD_URL` set, it's this deployment too,** on the board at that
-  URL, whose middleware sees its writes.
-- **On `local()`, it's the board's own code,** in-process, with no URL or
+- **With no backend and `BOARD_URL` set, it's whoever `BOARD_TOKEN` says,** on
+  the board at that URL, whose middleware sees its writes.
+- **On `local()` and `cloudflare()`, it's the board's own code,** in-process, with no URL or
   token. It writes as `board:client`, and `as(profile)` as
   `board:client:<profile>`.
 
 Every call goes through what a request's does, this board's middleware
-included, and its writes wake watchers and sync like anyone's.
+included, and its writes wake watchers like anyone's.
 
-Sync functions get a client of their own, acting as the platform user who
-triggered the event. See [Mounting](../01-board/01-mounting.md),
-[Watchers](../01-board/06-watchers.md), and [Sync functions](../02-sync/02-functions.md).
+See [Mounting](../01-board/01-mounting.md) and
+[Watchers](../01-board/06-watchers.md).

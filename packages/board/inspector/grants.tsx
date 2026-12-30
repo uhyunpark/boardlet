@@ -1,7 +1,8 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import type { ExplainPrincipal, Explanation, GrantCan, GrantView, PrincipalInput } from '@vercel/board'
-import { PERMISSIONS } from '@vercel/board/access'
+import type { ExplainPrincipal, Explanation, GrantCan, GrantView, PrincipalInput } from 'cf-board'
+import { PERMISSIONS } from 'cf-board/access'
 import * as board from './board.ts'
 import { Ago, here, navigate, type Where } from './nav.tsx'
 import { Actions } from './settings.tsx'

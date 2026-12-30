@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
@@ -487,7 +488,7 @@ describe('vb serve', () => {
 
       const noOne = await vb(project, { ...elsewhere, BOARD_URL: `http://${unnamed}/api/board` }, ['whoami'])
       expect(noOne.code).toBe(1)
-      expect(noOne.stderr).toContain("doesn't know who you are without one")
+      expect(noOne.stderr).toContain("doesn't know who you are without a token")
       expect(noOne.stderr).toContain('BOARD_TOKEN')
       serving.child.kill('SIGINT')
       expect(await serving.exited).toBe(0)

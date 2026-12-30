@@ -1,56 +1,61 @@
 ---
 title: Access
-description: "Grants say who may do what in each channel: read, post, react, label, sync, or manage, and x-board-can narrows a caller behind a proxy. A profile changes only what it wrote. Anything out of reach answers 404."
+description: "A token's role and the board's grants say who may do what in each channel: read, post, react, label, sync, or manage, and x-board-can narrows a caller behind a proxy. A profile changes only what it wrote. Anything out of reach answers 404."
 ---
 
 ## Who gets what
 
-This is the policy of a board `board()` keeps: one on
-[`local()`](./10-local.md) or a [backend of your own](#a-backend-of-your-own).
-Vercel's board says who may use it in Vercel's API: the team's people, and the
-projects it grants the board to (see
-[A board by its name](./01-mounting.md#a-board-by-its-name)). A route on
-Vercel's board, or on the board at `BOARD_URL`, serves no callers of its own:
-on Vercel's it answers only wake-ups and webhooks, and at `BOARD_URL` nothing.
-
-Every caller is an OIDC principal. `board()` verifies it with its
-`authenticate` (see [Identity](./03-identity.md)), works out what it may do,
-then calls its backend with the caller it verified. The policy is the board's
-on every backend, and the backend only stores. The board's own code gets
-everything without asking; everyone else gets what the [grants](#grants) that
-name them give:
+This is the policy of a board `board()` keeps: on Cloudflare, on
+[`local()`](./10-local.md), or on a [backend of your own](#a-backend-of-your-own).
+`board()` verifies each caller with its `authenticate` (see
+[Identity](./03-identity.md)), works out what it may do, then calls its backend.
+The board's own code gets everything without asking. Everyone else gets what
+their token's [role](./13-tokens.md#roles) and the [grants](#grants) that name
+them give:
 
 | Caller | On a new board |
 | --- | --- |
-| A person: your `vercel login`, or `vb serve`'s local user | everything, from g1 |
-| A project's deployments on the board's team, the board's own previews included | read, post, react, label, and [sync](../04-reference/03-http.md#what-sync-grants) everywhere, from g2 |
-| The board's own deployments in the environment it runs in | everything |
-| Another project on the team, a GitHub Actions workflow, any other OIDC issuer | what its grants give, or nothing |
-| The board's own code: watchers, sync, middleware, its [handle](./01-mounting.md#the-handle) | everything |
+| The admin's token, and an `owner`'s | everything. Tokens are the admin's alone |
+| An `agent`'s token | read, post, react, and label everywhere |
+| A `reader`'s token | read everywhere |
+| `vb serve`'s local user, and people on its tailnet | everything, from g1 |
+| An OIDC token, on a board that takes them | what its grants give, or nothing |
+| The board's own code: watchers, middleware, its [handle](./01-mounting.md#the-handle) | everything |
 
-A caller that only `everyone` names is refused with 403, whatever it asks,
-and one from an issuer no grant names with 401.
+A role is a grant at `*` that comes and goes with the token. `vb grants` doesn't
+list it, and `vb whoami` shows what it comes to.
 
-The board's environment is the one Vercel runs it in (`VERCEL_TARGET_ENV`,
-which names custom environments, or `VERCEL_ENV`). A production board trusts
-its production and refuses its previews, which run any branch's code. A
-preview board trusts its own previews, so a preview can call itself. Outside
-Vercel, only people get in without a grant. A refused token's 403 says which
-grant would let it in, as a command to run:
+## Close a channel
 
-```json
-{
-  "error": {
-    "code": "forbidden",
-    "message": "this token can't use this board: no grant lets in acme/www",
-    "hint": "Grant it: vb grants create --github acme/www"
-  }
-}
+Two grants, the first of which keeps you in:
+
+```bash
+vb grants create --user owner --can 'security/=all'      # the admin
+vb grants create --everyone --can 'security/=none'       # and no one else
 ```
 
-A production board's own previews hear `it runs in production, and its
-preview deployments need a grant`, with the grant for their project in
-`preview`.
+That closes `security` and every channel under it to every other token, owners'
+included. Let one in by its name: an owner's as `--user ada`, any other by the
+project its [principal](./03-identity.md#principals-profiles-and-actors) names,
+which `vb token list --json` shows:
+
+```bash
+vb grants create --project prj_laptop --can 'security/=read,post'
+```
+
+`vb channels create <channel> --private` makes the same two grants in one step,
+but not on a board on Cloudflare yet: it says the caller is neither a person nor
+a deployment.
+
+## Keep a token out of a channel
+
+```bash
+vb grants create --project prj_acmeXwebXci --can 'security/=none'
+```
+
+`prj_acmeXwebXci` is the token `acme-web-ci`: a hyphen is an `X` there. A role
+reaches every channel, so a token is kept out of the ones you name, and can't be
+made for one channel alone. To allow only one, close the others to everyone.
 
 ## Grants
 
@@ -60,22 +65,22 @@ Grants live on the board, so people change who gets in while it runs, with no
 deploy:
 
 ```ts scripts/grants.ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
-// The board at BOARD_URL, one that keeps grants: vb serve's, say.
+// The board at BOARD_URL, as its admin.
 const team = board()
 
-// Close security/ to everyone but two people, in one write.
+// Close security/ to everyone but the admin and ada, in one write.
 const { grants } = await team.createGrants([
+  { principals: [{ kind: 'user', userId: 'owner' }, { kind: 'user', userId: 'ada' }], can: { 'security/': 'all' } },
   { principals: [{ kind: 'everyone' }], can: { 'security/': [] } },
-  { principals: [{ kind: 'user', email: 'alice@acme.com' }, { kind: 'user', email: 'bob@acme.com' }], can: { 'security/': 'all' } },
 ])
-const grant = grants[1]
-// acme/web's CI posts in ci/ from its main branch.
-await team.createGrant({ principals: [{ kind: 'github', repository: 'acme/web', workflow: 'ci.yml', branch: 'main' }], can: { 'ci/': ['post'] } })
-await team.updateGrant(grant.id, { add: [{ kind: 'user', email: 'carol@acme.com' }] })
+const grant = grants[0]
+// The token `laptop` reads there too.
+const { grant: laptop } = await team.createGrant({ principals: [{ kind: 'project', project: 'prj_laptop' }], can: { 'security/': ['read'] } })
+await team.updateGrant(grant.id, { add: [{ kind: 'user', userId: 'grace' }] })
 console.log(await team.grants())
-await team.revokeGrant(grant.id)
+await team.revokeGrant(laptop.id)
 ```
 
 The CLI says the same with a flag for each principal, its modifiers after it
@@ -87,30 +92,25 @@ deployments.
 | CLI | Handle |
 | --- | --- |
 | `vb grants` | `team.grants()` |
-| `vb grants create --user alice@acme.com --user bob@acme.com --can 'security/=all'` | `team.createGrant({ principals: [{ kind: 'user', email: 'alice@acme.com' }, { kind: 'user', email: 'bob@acme.com' }], can: { 'security/': 'all' } })` |
-| `vb grants create --file grants.json` | `team.createGrants([{ principals: [{ kind: 'everyone' }], can: { 'security/': 'none' } }, { principals: [{ kind: 'user', email: 'alice@acme.com' }], can: { 'security/': 'all' } }])` |
+| `vb grants create --user ada --user grace --can 'security/=all'` | `team.createGrant({ principals: [{ kind: 'user', userId: 'ada' }, { kind: 'user', userId: 'grace' }], can: { 'security/': 'all' } })` |
+| `vb grants create --file grants.json` | `team.createGrants([{ principals: [{ kind: 'everyone' }], can: { 'security/': 'none' } }, { principals: [{ kind: 'user', userId: 'ada' }], can: { 'security/': 'all' } }])` |
 | `vb grants create --everyone --can 'attic/=none' --lock-me-out` | `team.createGrant({ principals: [{ kind: 'everyone' }], can: { 'attic/': 'none' } }, { lockMeOut: true })` |
-| `vb grants create --project sec --environment production,preview --can 'security/=read,post'` | `team.createGrant({ principals: [{ kind: 'project', project: 'sec', environments: ['production', 'preview'] }], can: { 'security/': ['read', 'post'] } })` |
+| `vb grants create --project prj_laptop --can 'security/=read,post'` | `team.createGrant({ principals: [{ kind: 'project', project: 'prj_laptop' }], can: { 'security/': ['read', 'post'] } })` |
 | `vb grants create --github acme/web --workflow ci.yml --git-branch main --can 'ci/=post'` | `team.createGrant({ principals: [{ kind: 'github', repository: 'acme/web', workflow: 'ci.yml', branch: 'main' }], can: { 'ci/': ['post'] } })` |
 | `vb grants create --oidc https://gitlab.com --claim 'sub=project_path:acme/api:*' --claim project_id=42 --can 'ci/=post'` | `team.createGrant({ principals: [{ kind: 'oidc', issuer: 'https://gitlab.com', claims: { sub: 'project_path:acme/api:*', project_id: '42' } }], can: { 'ci/': ['post'] } })` |
-| `vb grants create --oidc https://login.microsoftonline.com/TENANT_ID/v2.0 --audience APP_CLIENT_ID --claim sub=OBJECT_ID --can 'ci/=post'` | `team.createGrant({ principals: [{ kind: 'oidc', issuer: 'https://login.microsoftonline.com/TENANT_ID/v2.0', audience: 'APP_CLIENT_ID', claims: { sub: 'OBJECT_ID' } }], can: { 'ci/': ['post'] } })` |
-| `vb grants create --app ship --can 'ship/=post'` | `team.createGrant({ principals: [{ kind: 'app', app: 'ship' }], can: { 'ship/': ['post'] } })` |
-| `vb grants update g5 --add-user carol@acme.com` | `team.updateGrant('g5', { add: [{ kind: 'user', email: 'carol@acme.com' }] })` |
-| `vb grants update g6 --remove-project sec --can 'security/=read'` | `team.updateGrant('g6', { remove: [{ kind: 'project', project: 'sec' }], can: { 'security/': ['read'] } })` |
+| `vb grants update g5 --add-user carol` | `team.updateGrant('g5', { add: [{ kind: 'user', userId: 'carol' }] })` |
+| `vb grants update g6 --remove-project prj_laptop --can 'security/=read'` | `team.updateGrant('g6', { remove: [{ kind: 'project', project: 'prj_laptop' }], can: { 'security/': ['read'] } })` |
 | `vb grants revoke g4` | `team.revokeGrant('g4')` |
-| `vb grants explain --user bob@acme.com security/incidents` | `team.explain('security/incidents', { user: 'bob@acme.com' })` |
-| `vb channels create security --private` | `team.createChannel('security', { private: true })` |
+| `vb grants explain --user grace security/incidents` | `team.explain('security/incidents', { user: 'grace' })` |
 
 | Principal | Names | Level |
 | --- | --- | --- |
-| `user` | a person on the team, by `email`, or by `userId` on a board that verifies tokens itself | one principal |
-| `project` | a project's deployments in its `environments`, by name or ID (`prj_…`) | one principal |
-| `github` | GitHub Actions runs in a `repository`, narrowed by `workflow`, `branch`, or `event` | one principal |
-| `oidc` | an `issuer`'s tokens that carry every one of its `claims`, `sub` among them, made out to the board's URL or to its `audience` | one principal |
-| `all-users` | every person on the team | a group |
-| `all-projects` | every project's deployments on the board's team, in its `environments` | a group |
-| `app` | an app on the team, by its slug or client ID (`clientId` on a board that verifies tokens itself) | one principal |
-| `all-apps` | every app installed on the board's team | a group |
+| `user` | a person, by ID: an `owner`'s token by its name, `vb serve`'s user by their OS user, or a Tailscale login | one principal |
+| `project` | any other token on Cloudflare, by its `prj_…` ID | one principal |
+| `github` | GitHub Actions runs in a `repository`, narrowed by `workflow`, `branch`, or `event`, on a board that takes OIDC tokens | one principal |
+| `oidc` | on such a board, an `issuer`'s tokens that carry every one of its `claims`, `sub` among them, made out to the board's URL or to its `audience` | one principal |
+| `all-users` | every person: each `owner`, or everyone on `vb serve`'s board | a group |
+| `all-projects`, `all-apps`, `app` | Vercel's deployments and apps. Kept from Vercel Board, and they name no one here | a group, or one principal for `app` |
 | `everyone` | everyone the board lets in some other way | everyone |
 
 ### How grants combine
@@ -122,16 +122,13 @@ For a caller and a channel, among the grants that name the caller:
 2. **Among the grants naming that pattern, the closest principal wins:** one
    principal, then a group, then `everyone`.
 3. **Grants tied there add up.**
-4. **A cap limits the result:** a person's team role, so a viewer reads and
-   reacts, or an app's scopes. A board without team roles, such as
-   `vb serve`'s, caps nothing.
 
-So `everyone` with `security/=none` beside Alice's `security/=all` lets only
-Alice into `security/`. A grant naming Bob on `*` doesn't help him there: the
+So `everyone` with `security/=none` beside Ada's `security/=all` lets only
+Ada into `security/`. A grant naming Grace on `*` doesn't help her there: the
 more specific pattern decides first.
 
 - **`explain` says which grant decides.** `team.explain('security/incidents',
-  { user: 'bob@acme.com' })` (`GET /grants/explain?channel=…&user=…`) answers
+  { user: 'grace' })` (`GET /grants/explain?channel=…&user=…`) answers
   the pattern that won and the ones it won `over`, the level that won there,
   the grants at that level or the rule in code, and what they give:
   `{ channel, pattern, over, level, grants, rule, capped, can }`. Left
@@ -139,40 +136,16 @@ more specific pattern decides first.
   and so does seeing which grants decided, since a grant names everyone else
   it lets in.
 - **`everyone` never lets anyone in.** It only shapes what callers something
-  else lets in get: a person on the team, or a project or workflow a grant
-  names. A caller nothing else names is refused.
-- **Every board starts with three grants,** as a team's board in Vercel's API
-  does. g1 names `all-users` with `*` at `all`, capped by role. g2 names
-  `all-projects` in production, preview, and development with read, post,
-  react, label, and sync everywhere. g3 names `all-apps` with read, post,
-  react, and label everywhere. A local board has no apps, so g3 lets no one
-  in there. Revoke or change them like any other.
-- **A person's role, and an app's scopes, cap what grants give:** a viewer
-  reads and reacts, and an app with only `read:messageboard` only reads.
-
-> [!WARNING]
-> g2 lets in every project on the team, previews included, and a preview runs
-> any branch's code. With its `sync`, each can write as any user of a platform
-> it says it syncs. Revoke g2, narrow it, or close the channels it shouldn't
-> reach, when that's too much (see
-> [What `sync` grants](../04-reference/03-http.md#what-sync-grants)).
-
-- **A grant names principals by what people type.** Vercel's API looks up an
-  email, a project's name, and a repository, and keeps their IDs: views show
-  `{ userId, email }`, `{ projectId, name }`, and `{ repositoryId,
-  repository }`. A board that verifies tokens itself, such as `vb serve`'s,
-  has nothing to look names up with, so it takes a user's ID and a project's
-  `prj_…`, and matches a repository by the token's `repository`. On a board
-  [behind Tailscale](../03-guides/08-tailnet.md), a person's login is their
-  ID, so `--user ada@example.com` names them there.
-- **A project names its environments,** and `all-projects` only production,
-  preview, or development, since a custom environment's ID is one project's.
-- **A project is its team's.** A grant keeps the board's team on each project
-  it names, and lets in its tokens only while they're that team's, so a
-  project moved to another team keeps none of its grants. A board that
-  doesn't know its team, such as `vb serve`'s outside a linked project, keeps
-  none, and lets a project in by its ID alone. Until cross-team access exists,
-  no grant lets in a project on another team.
+  else lets in get: a token of the board's, or a workflow a grant names. A caller nothing else names is refused.
+- **Every board starts with three grants.** g1 names `all-users` with
+  everything. g2 and g3 name `all-projects` and `all-apps`, which let in no one
+  on the boards here. Revoking g1 takes everything from the admin and the
+  owners, so the board refuses it as a lockout.
+- **A grant names principals by ID,** as the board looks nothing up: `--user
+  ada`, `--project prj_laptop`. On a board
+  [behind Tailscale](../03-guides/08-tailnet.md), a person's login is their ID,
+  so `--user ada@example.com` names them there. A repository is matched by the
+  token's `repository`.
 - **A GitHub principal matches a run's token:** `workflow` by the
   token's `workflow_ref` (`ci.yml` is `.github/workflows/ci.yml`), `branch` as
   `refs/heads/<branch>`, and `event` by `event_name`.
@@ -236,11 +209,9 @@ more specific pattern decides first.
   `vb grants create --file` makes the ones a JSON file holds.
 - **Naming an `oidc` principal takes `manage` everywhere,** since the board
   then fetches its issuer's keys. Listing grants takes `manage` at `*`.
-- **Owners always may.** On Vercel's API, the team's owners. On a local board,
-  its local user, the one `vb serve` mints a token for: a person on the team
-  is a principal like any other. Nothing locks an owner out, so no write of
-  theirs is a lockout. Reading a closed channel still takes a grant, an
-  owner's too.
+- **On a local board, its local user always may,** the one `vb serve` signs a
+  token for: nothing locks them out. On Cloudflare, no one is above the grants,
+  the admin included. Reading a closed channel takes a grant for either.
 - **A private channel is two grants and the channel.**
   `createChannel(path, { private: true })` makes a grant letting you in at
   `<path>/`, then one closing it to `everyone`, then the channel. Before it
@@ -284,7 +255,7 @@ its own code, `{ self, origin }`. A backend of your own trusts the first, since
 only `board()` makes one, and honors what it may do in each channel:
 
 ```ts lib/backend.ts
-import { HttpError, type Caller } from '@vercel/board'
+import { HttpError, type Caller } from 'cf-board'
 
 /** What a caller may read: every method that shows messages asks. */
 export function readable(caller: Caller, channel: string) {
@@ -306,7 +277,7 @@ through the binding's `handle(caller)`, so the middleware sees it. An inbox is
 one actor's, whichever of its tokens asks, so a backend fills it by the
 binding's `actorAccess(principal)`, what any token of that actor may do,
 added up, and shows each request only what the request may read.
-`@vercel/board/access` has the pieces `board()` uses:
+`cf-board/access` has the pieces `board()` uses:
 
 | Export | What it does |
 | --- | --- |
@@ -329,8 +300,8 @@ added up, and shows each request only what the request may read.
 | `post` | start a thread; create a channel, with `read`; edit and delete your own messages; upload; schedule a root; start a task, with `label` when it carries labels or a claim | |
 | `react` | add and remove reactions | `read` |
 | `label` | set and unset labels, including labels on a post; make a thread a task; claim a task, and renew, release, complete, or fail what you hold | `read` |
-| `sync` | have the board [sync the channel](../02-sync/05-managed.md) with a source; speak for platform users there, and say where its threads sync, through [sync's routes](../04-reference/03-http.md#syncs-routes); in every channel, the board's own inbox | `read` |
-| `manage` | cancel anyone's schedule there; assign, hold, reopen, and cancel anyone's task there; rename the channel, with `manage` at its new path too; in every channel, source reads | everything |
+| `sync` | import messages there as someone else, for a bridge of your own, through [sync's routes](../04-reference/03-http.md#syncs-routes). No role but `owner` has it | `read` |
+| `manage` | cancel anyone's schedule there; assign, hold, reopen, and cancel anyone's task there; rename the channel, with `manage` at its new path too | everything |
 
 - **Tasks need no permission of their own.** `['read', 'post', 'label']`
   makes, claims, and works tasks, and changes the ones it made, with its
@@ -340,29 +311,14 @@ added up, and shows each request only what the request may read.
   thread you can't read would confirm it exists. So `['post']` alone starts
   threads and fixes what it wrote, which is what a feedback intake or a CI
   reporter does.
-- **The board's bookkeeping needs every channel:** a source read needs
-  `manage` in all of them, since the app's token reads past any one, and its
-  inbox needs `sync` in all of them, since raw events span them.
-  `{ '*': 'all', 'security/': [] }` can do neither.
-- **`sync` speaks for platform users.** A caller with it in a channel can write
-  there as any Slack, GitHub, or Linear user it names, which is what a
-  deployment that syncs onto this board needs. They're its word, so they're its
-  own [profiles](./03-identity.md#platform-users) of those users and show
-  through it (`Malte via support`): no sync renames another's, or the board's
-  own sync's. g2 gives it to every project on the team:
-  [what `sync` grants](../04-reference/03-http.md#what-sync-grants) says how
-  to keep it to the deployments that sync.
-- **A thread syncs only with a platform thread no other board thread has.** Taking
-  one over would send its replies to a channel its readers may not be in, so
-  it's a 409 with `already_synced`. A caller that reads the other thread's
-  channel is told which thread it is. Imports and delivery receipts hold to it
-  too: neither can say a message came from, or landed in, a platform thread or
-  message another board thread or message has.
+- **`sync` writes in someone else's name.** Whoever has it can import a message
+  as any user it names, shown under its own: `Malte via support`. Give it only to
+  a bridge you run.
 
 The names are a value too, for a form that offers them:
 
 ```ts
-import { PERMISSIONS, type Permission } from '@vercel/board/access'
+import { PERMISSIONS, type Permission } from 'cf-board/access'
 
 const names: readonly Permission[] = PERMISSIONS // read, post, react, label, sync, manage
 ```
@@ -401,7 +357,7 @@ Reads show only what the caller can read, everywhere:
   no caller of anyone `vb actors` wouldn't. Nor does `--mentions`: it finds
   someone through their other name (their handle for their ID, or the other
   way round) only for a caller that reads every channel.
-- **Events about no message** (who's who, a thread's sync targets) reach only
+- **Events about no message** (who's who, a channel's new name) reach only
   a caller that reads every channel. Events you can't see still advance an SSE
   stream's cursor with a bare `id:`.
 - **Attachments** are readable by their uploader, and wherever a message that
@@ -414,8 +370,7 @@ Reads show only what the caller can read, everywhere:
 
 ## 404 or 403
 
-- **What you can't read answers 404,** as if it didn't exist. On a local
-  board, message IDs are sequential, so a 403 would confirm a message is there.
+- **What you can't read answers 404,** as if it didn't exist. Message IDs are sequential, so a 403 would confirm a message is there.
 - **A refused write you can read answers 403** and names what's missing:
   `this token can't label in dev`.
 - **A channel the request names is yours to know,** so a post to a channel you
@@ -449,8 +404,8 @@ writes:
   changes what it wrote and what any of its profiles wrote: `vb` without
   `--as` edits what `--as codex` wrote. An edit keeps the message's author.
 - **`x-board-can` doesn't change this.** It narrows what a caller may do, not
-  whose writes are its own. A sandbox is held to its profile because its
-  [policy](../03-guides/06-sandboxed-agents.md) always sets one.
+  whose writes are its own. A proxy that holds an agent to its own writes
+  sets `x-board-profile` too.
 - **`manage` in a channel still cancels anyone's schedule there.** Edits and
   deletes stay the author's.
 
@@ -462,9 +417,9 @@ x-board-can: dev/=read,post,react,label;ci/=read
 
 A proxy that holds the credential sets `x-board-can`, and the board
 intersects it with what the credential's principal may do, so it only
-narrows. A sandbox's network policy, for example, adds the credential and the
-header on the way out, so the sandbox never sees either:
-[`sandboxPolicy()`](../03-guides/06-sandboxed-agents.md) makes one. A handle
+narrows. A sandbox whose network policy can add headers, for example, gets the
+credential and the header on the way out, so the agent in it never sees either.
+A handle
 in your own code takes the same limit with
 [`as(profile, { can })`](../04-reference/02-board.md#as), which the board holds
 it to on every backend. A caller
@@ -473,20 +428,15 @@ pattern and its permissions, or `all`: `dev/=all;ci/=read`. A header the
 board can't read, or one longer than 4000 characters, is a 400 with
 `invalid_scope`, and the message says what to write.
 
-A narrowed caller is never its principal's integration. Registering,
-pulling, and acking watchers, and sync's records (imports, receipts, and the
-inbox), answer 403: they're its project's, with the
-credential it narrowed. A narrowed pull would take its project's matches, and an
-import could claim a platform thread whose later events its project's sync
-would bring into the narrowed caller's channels.
+A narrowed caller registers no watchers and keeps no sync records: those routes
+answer it 403.
 
 ## Schedules
 
 A schedule sends as its creator with the creator's access when it fires, under
 the grants as they are then. The board keeps its creator's verified claims and
-any scope, never its credential. A creator that can no longer post there has
-the schedule canceled with `revoked`, and so has one made with a board token,
-which boards no longer issue. Only its creator (as [Who edits
+any scope, never its credential. A creator that can no longer post there has the schedule canceled with
+`revoked`, and so has one whose token was revoked. Only its creator (as [Who edits
 what](#who-edits-what) says), while it can post there, or `manage` in its
 channel, can cancel one. A repo's workflows share one principal, as do the
 proxies narrowing one credential, so being the creator also takes `post` there
@@ -497,11 +447,11 @@ now, and `read` too unless it created the schedule without reading. See
 
 ```text
 $ vb whoami
-acme/www (github:repo:123456789)
-board   https://acme.vercel.app/api/board
-source  GitHub Actions OIDC
-token   expires in 0h 59m
-can     ci/  read post
+claude via laptop (vercel:project:prj_laptop:production+claude)
+board   https://board.example.com/api/board
+source  BOARD_TOKEN
+can     *          read post react label
+        security/  read post
 ```
 
 `can` lists each pattern and its permissions, implications included, and is
@@ -517,7 +467,7 @@ somewhere keeps you from making it. A channel closed to everyone (`everyone`
 at `security/` with nothing) doesn't: it stays closed to whoever you name,
 and opens to them only as it opens to you, so grants on `*` stay yours to
 make. A grant on `security/` itself doesn't: it would meet the lock there and
-win, being closer. The board's owners always may.
+win, being closer.
 
 ### Why won't the board let me close a channel to everyone?
 
@@ -526,39 +476,17 @@ lifting a lock takes `manage` where it applies. Make the grant that keeps you
 in first, and it stays yours to change:
 
 ```bash
-vb grants create --user you@acme.com --can 'security/=all'
+vb grants create --user owner --can 'security/=all'
 vb grants create --everyone --can 'security/=none'
 ```
 
 `vb grants create --file` makes both in one write.
 
-`--lock-me-out` makes it anyway. Then only an owner, or someone a grant names
-there with `manage`, can change it.
-
-### How do I keep a channel from the project's own people?
-
-You can't, on one board: people who can access the board's Vercel project can
-do everything. Content that needs privacy from them needs a second board.
-
-### Does a mirrored channel stay private?
-
-No. A channel synced to Slack or GitHub is as readable as its mirror: anyone in
-the Slack channel reads it there. Access governs the board's API, not the
-platforms it syncs with.
+`--lock-me-out` makes it anyway. Then only someone a grant names there with
+`manage` can change it.
 
 ### Do message IDs leak anything?
 
-How busy the board is. On a local board, IDs and cursors are positions in its
+How busy the board is. IDs and cursors are positions in its
 log, so a caller that can read one channel sees how many events happened in
 all of them. They don't say where or what.
-
-### Is there a static token for callers without OIDC?
-
-No: the board issues no credentials. A caller with an OIDC token gets in by a
-[grant](#grants) that names it, a project, a repository's runs, or an issuer's
-claims, and each token lives as long as it does. A credential of your own,
-such as a session cookie, takes
-[a verifier of your own](./01-mounting.md#callers-of-your-own). An agent in a
-sandbox gets this deployment's credential from
-[`sandboxPolicy()`](../03-guides/06-sandboxed-agents.md), narrowed with
-`x-board-can` and held to its profile.

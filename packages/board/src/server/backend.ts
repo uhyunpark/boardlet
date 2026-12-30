@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { SandboxInput, SandboxReach } from './sandbox.ts'
 import type { Protocol } from '../api/protocol.ts'
 import type { MessageView, SourceJoin, SourceRead } from '../api/routes.ts'
@@ -84,17 +85,7 @@ export type InboxDelivery = { event: ExternalEvent; raw: unknown }
 
 /** What a backend gets from the board it serves: once, in memory, when board() is created. */
 export type BoardBinding = {
-  /**
-   * Which of the team's boards this is, as `board({ name })` says it: `security`, or null for the
-   * team's default board. A backend that keeps one board, or reaches one by its URL, may leave it
-   * unread.
-   */
-  name: string | null
-  /** Whose board it is, as `board({ team })` says it, by the team's ID or slug: null for the team the environment finds. */
-  team: string | null
-  /** Whether to make the board `name` names when the team has none by that name: `board({ ensure })`, true unless it says false. */
-  ensure: boolean
-  /** What runs on this board's events, by ID: this project's watchers, and sync's outbound at `SYNC` when it syncs. */
+  /** What runs on this board's events, by ID: this project's watchers. */
   subscriptions: Record<string, Subscription>
   /**
    * Runs one subscription on an event. A throw is the backend's to retry; `attempt` counts tries
@@ -190,32 +181,15 @@ export interface Backend extends ProtocolMethods {
   /**
    * Whether the board lives here. One that keeps it (`local()`) serves requests: its people, the
    * board's own deployments, and whoever its grants let in. One that uses another board
-   * answers no requests: on Vercel's, only wake-ups and webhooks, and at `BOARD_URL`, nothing.
+   * answers no requests.
    */
   readonly keeps: boolean
-  /**
-   * Whether a schedule's sends come back through board(), as local()'s do, so its middleware screens
-   * each. A backend whose sends post elsewhere, as vercel()'s do from Vercel's API, says false, and
-   * board() screens a schedule's message once, when it's made. True when left out.
-   */
-  readonly sendsSchedulesHere?: boolean
   /**
    * Whether a board behind this backend settles a write's `@handle`s itself, as one at `BOARD_URL`
    * does: board() then leaves a text as typed and passes on what that board answers of its mentions.
    * False when left out, as for a backend that only stores, where board() settles them.
    */
   readonly settlesMentions?: boolean
-  /**
-   * Whether a read by text or mention after a cursor answers a part of what came since at a time, saying `more: true`
-   * whenever it stopped short, as vercel()'s does: `vb()` then asks it for the page it shows. False when left out.
-   */
-  readonly readsAfterInParts?: boolean
-  /**
-   * Whether board()'s sync runs its entry `key` here: false for one another deployment holds, as vercel()'s
-   * deployments of one project hold each of its keys once (production takes one from a preview). Sync takes webhooks,
-   * pulls its inbox, starts threads, and delivers only through the keys it holds. Every key, when left out.
-   */
-  syncedHere?(key: string): Promise<boolean>
   /** Its grants, for a backend that keeps them (`local()`): board() checks requests against them. */
   readonly trust?: Trust
   /**

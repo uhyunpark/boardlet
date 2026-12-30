@@ -1,5 +1,6 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import type { MessageView } from '@vercel/board'
+import type { MessageView } from 'cf-board'
 import * as board from './board.ts'
 import { setEditing } from './chrome.ts'
 import { Composer } from './composer.tsx'
@@ -7,7 +8,6 @@ import { Feed } from './feed.tsx'
 import { FilterChips, FilterControls, type Filters } from './filters.tsx'
 import { FollowToggle } from './inbox.tsx'
 import { Messages, Pendings, type RowOptions } from './message.tsx'
-import { Mirror } from './mirror.tsx'
 import { useTypeToFocus } from './nav.tsx'
 import { byWritten, channelRows, channelThreads, filtering, lastOwn, listingOf, matches, mentionables, type State } from './store.ts'
 import { Header, type KnownLabels } from './ui.tsx'
@@ -50,7 +50,6 @@ export function Channel(props: { channel: string; state: State; options: RowOpti
         live={state.live}
         lead={props.lead}
       >
-        <Mirror channel={channel} state={state} />
         <FollowToggle what={{ channel }} state={state} />
         <FilterControls filters={props.filters} />
       </Header>
@@ -69,7 +68,7 @@ export function Channel(props: { channel: string; state: State; options: RowOpti
         known={props.known}
         people={mentionables(state)}
         tasks={{ state }}
-        onSend={({ text, noSync, labels, files, task, later }) => void board.send({ channel, re: null, text, noSync, labels, files, ...(task ? { task } : {}), ...(later ? { later } : {}) })}
+        onSend={({ text, labels, files, task, later }) => void board.send({ channel, re: null, text, labels, files, ...(task ? { task } : {}), ...(later ? { later } : {}) })}
         onEditLast={() => {
           const mine = lastOwn(roots, state.me!.actor)
           if (mine) setEditing(mine.id)

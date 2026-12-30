@@ -1,9 +1,10 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { Braces, Check, ChevronDown, ChevronRight, Copy } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
-import type { BlockView, SchemaView } from '@vercel/board'
+import type { BlockView, SchemaView } from 'cf-board'
 import * as board from './board.ts'
 import { collectionPreview, collectionSummary, escapedString, formatString, hasEscapes, isCollapsibleToken, jsonCopyText, looksLikeMarkdown, readableStringParts, structuredString, tokenParts } from './json-value.ts'
 import { Link } from './nav.tsx'

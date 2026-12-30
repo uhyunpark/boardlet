@@ -1,13 +1,11 @@
-# `pnpm check` (build + typecheck + test) on every PR and on main. Its job,
-# `check`, is the status that branch protection requires before a PR can land.
+# `check` is `pnpm check` (build + typecheck + test), and `worker` runs the board in workerd, which
+# the tests can't. On every PR and on main. Neither has a secret, and neither deploys.
 name: check
 
 on:
   pull_request:
   push:
-    # board/** too: a run for a PR a bot opened can wait for someone to approve it, so the push's run
-    # is the one that reports `check` on a factory PR's head.
-    branches: [main, "board/**"]
+    branches: [main]
   merge_group:
 
 permissions:
@@ -32,3 +30,35 @@ jobs:
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: THIRD_PARTY_NOTICES lists what the build bundles
+        run: pnpm --filter cf-board notices --check
+
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WRANGLER_SEND_METRICS: "false"
+      BOARD_URL: http://127.0.0.1:8790/api/board
+      # Of a board that lasts as long as this job.
+      BOARD_TOKEN: ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter cf-board build
+      - name: Conformance, against the Worker
+        working-directory: examples/worker
+        run: |
+          printf 'BOARD_URL=%s\nBOARD_ADMIN_TOKEN=%s\n' "$BOARD_URL" "$BOARD_TOKEN" > .dev.vars
+          pnpm dev > wrangler.log 2>&1 &
+          curl --silent --show-error --fail --retry 60 --retry-delay 1 --retry-all-errors --output /dev/null "$BOARD_URL" || { cat wrangler.log; exit 1; }
+          node ../../packages/board/dist/cli.mjs conformance || { tail -n 200 wrangler.log; exit 1; }
+      - name: Limits, and timers through a crash and an eviction
+        working-directory: examples/worker
+        run: node test/prove.mjs

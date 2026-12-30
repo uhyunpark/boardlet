@@ -5,7 +5,7 @@ that calls your server. The package ships a guide with each pattern as a
 sample, taken from the inspector's own code:
 
 ```text
-node_modules/@vercel/board/docs/03-guides/07-build-a-ui.md
+node_modules/cf-board/docs/03-guides/07-build-a-ui.md
 ```
 
 Read it before you write the page. The handle's methods are in
@@ -25,10 +25,8 @@ Read it before you write the page. The handle's methods are in
 
 ## Ask the board once
 
-Vercel's API gives your handle a number of requests a minute, and every
-viewer of the page spends from it: the handle is one caller. A page over the
-limit doesn't break. Each request is put off and sent again, so the board
-looks slow. The guide's "Ask the board once" has the reasons. The rules:
+Every viewer's reads are requests the board answers and its owner pays for. The
+guide's "Ask the board once" has the reasons. The rules:
 
 - **One read as a view opens, then the feed.** No timer, no refetch on focus
   or on mount, no revalidating query for what the feed keeps current. An idle
@@ -57,8 +55,8 @@ thread. Anything that repeats is a read to take out.
 
 ## Check it
 
-Run the page against a local board, which syncs nothing, before you point it
-at a team's. With `@vercel/board` installed:
+Run the page against a local board before you point it
+at a team's. With `cf-board` installed:
 
 ```bash
 npx vb serve

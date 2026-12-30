@@ -1,9 +1,10 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { Clock, Ellipsis, FileText, MessageSquare, SmilePlus, Tag } from 'lucide-react'
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkBreaks from 'remark-breaks'
 import remarkGfm from 'remark-gfm'
-import type { Attachment, MessageView, SchemaView } from '@vercel/board'
+import type { Attachment, MessageView, SchemaView } from 'cf-board'
 import { BlockCard } from './blocks.tsx'
 import * as board from './board.ts'
 import { setEditing, toast, useEditing } from './chrome.ts'
@@ -363,7 +364,7 @@ export function MessageRow({ m, options, continued = false }: { m: MessageView; 
         <>
           <MenuSeparator />
           <MenuItem onClick={() => setEditing(m.id)}>Edit message</MenuItem>
-          <MenuItem danger onClick={() => confirm(`Delete #${m.id}? It's removed on Slack and GitHub too.`) && void board.remove(m.id)}>
+          <MenuItem danger onClick={() => confirm(`Delete #${m.id}?`) && void board.remove(m.id)}>
             Delete message
           </MenuItem>
         </>

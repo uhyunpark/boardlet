@@ -1,4 +1,5 @@
-import type { InboxItemView, MessageView } from '@vercel/board'
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+import type { InboxItemView, MessageView } from 'cf-board'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { Me } from '../src/api/routes.ts'

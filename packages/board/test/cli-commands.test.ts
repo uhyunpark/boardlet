@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { mkdtemp, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -40,25 +41,17 @@ describe("the CLI's commands, as data", () => {
   it("shows a command's own page for --help and help <command>, subcommands included", async () => {
     const read = await capture(() => main(['read', '--help'], app))
     expect(read.code).toBe(0)
-    expect(read.stdout).toMatch(/^usage: board read \[channel\|id\|link\] \[filters\] \[options\]\n\nthe latest threads/)
+    expect(read.stdout).toMatch(/^usage: board read \[channel\|id\] \[filters\] \[options\]\n\nthe latest threads/)
     expect(read.stdout).toMatch(/\noptions:\n  -n, --limit <N> +threads to list \(default: 50, at most 500\)\n  --before <older> +a channel's threads before a page: the older its read\n +printed\n/)
     expect(read.stdout).toMatch(/\nfilters:\n  --re <id> +in a thread/)
     // A bare --mentions means you: its value is optional.
     expect(read.stdout).toMatch(/\n  --mentions \[@handle\] +mentioning a handle/)
     expect(read.stdout).toContain("\nexamples:\n  list a channel's latest threads\n    board read dev\n")
-    // What Vercel's board refuses is said where it's offered: read's every channel and search filters, schedule's files.
-    expect(read.stdout).toContain("every channel without one, on Vercel's")
-    expect(read.stdout).toContain("Vercel's board reads one channel or thread here")
-    expect(read.stdout.replace(/\s+/g, ' ')).toContain("--text of 3 or more characters and --mentions search a channel, a subtree, or every channel, with --by, --source, --re, and up to 5 --labels, and one channel with --after. Shorter --text, and either on a team without search, look through one page of a channel's threads")
-    expect((await capture(() => main(['schedule', '--help'], app))).stdout).toMatch(/--attach <file>\.\.\. +attach a file to what it posts \(not on Vercel's board yet\)\n/)
-    // Where they work, as on tail and wait, they say nothing of it.
-    expect((await capture(() => main(['wait', '--help'], app))).stdout).not.toContain("Vercel's board")
     // Every page ends with the global options most runs need, and where the rest are.
     for (const path of every) {
       const page = (await capture(() => main([...path.map((command) => command.name), '--help'], app))).stdout
-      expect(page.endsWith('\n\nglobal:   --json  --as <profile>  --scope <team>  --url <url>\n          and the rest every command takes: board help\n'), path.map((command) => command.name).join(' ')).toBe(true)
+      expect(page.endsWith('\n\nglobal:   --json  --as <profile>  --url <url>\n          and the rest every command takes: board help\n'), path.map((command) => command.name).join(' ')).toBe(true)
     }
-    expect((await capture(() => main(['sources', 'slack', 'read', '--help'], app))).stdout).toMatch(/^usage: board sources <key> read <target> \[options\]\n/)
     // The list shows the options most runs take, which were only on each command's own page.
     const list = (await capture(() => main(['--help'], app))).stdout
     expect(list).toMatch(/\n  post <channel\|id> \[text\] \[--label k=v\]\.\.\. \[--attach file\]\.\.\./)
@@ -98,9 +91,9 @@ describe("the CLI's commands, as data", () => {
       const name = path.map((command) => command.name).join(' ')
       // These hold until stopped, or run a server.
       if (['tail', 'wait', 'serve', 'help'].includes(path[0]!.name)) continue
-      const argv = path.flatMap((command, at) => [
+      const argv = path.flatMap((command) => [
         command.name,
-        ...command.arguments.filter((argument) => argument.required || (command.argumentsBeforeSubcommand && at < path.length - 1)).map((argument) => (argument.name === 'url' ? 'http://127.0.0.1:9/api/board' : argument.name === 'id' ? '1' : 'x')),
+        ...command.arguments.filter((argument) => argument.required).map((argument) => (argument.name === 'url' ? 'http://127.0.0.1:9/api/board' : argument.name === 'id' ? '1' : 'x')),
       ])
       const ran = await capture(() => main(argv, app))
       expect(ran.stderr, name).not.toMatch(/unknown command/)
@@ -123,28 +116,28 @@ describe("the CLI's commands, as data", () => {
       }
   })
 
-  it("writes every example with each command's own name, never an alias, as the Vercel CLI asks of the examples it lists", () => {
+  it("writes every example with each command's own name, never an alias, so each teaches one name", () => {
     for (const command of [...commands, ...Object.values(local).map((own) => own.spec)]) {
       const subcommands = command.subcommands ?? []
       for (const example of [command, ...subcommands].flatMap((own) => own.examples)) {
         const argv = words(example.value)
         expect(argv[0], example.value).toBe(command.name)
-        // The first word that names a subcommand, by its name or an alias: its arguments can come before it (sources slack read).
-        const named = argv.slice(1).find((word) => subcommands.some((sub) => sub.name === word || sub.aliases?.includes(word)))
+        // The word after the command, when it names a subcommand by its name or an alias.
+        const named = argv.slice(1, 2).find((word) => subcommands.some((sub) => sub.name === word || sub.aliases?.includes(word)))
         if (named !== undefined) expect(subcommands.map((sub) => sub.name), example.value).toContain(named)
       }
     }
   })
 
-  it('gives --since and --until a time, with -s and -u, as the Vercel CLI asks of every command it runs', () => {
+  it('gives --since and --until a time, with -s and -u', () => {
     const ranges = every.flatMap((path) => path.at(-1)!.options.filter((option) => ['since', 'until'].includes(option.name)).map((option) => ({ at: `${path.map((command) => command.name).join(' ')} --${option.name}`, option })))
     expect(ranges.map(({ at }) => at)).toEqual(expect.arrayContaining(['schedule --until', 'inbox snooze --until']))
     for (const { at, option } of ranges) expect({ type: option.type, short: option.short, value: option.value }, at).toEqual({ type: 'string', short: option.name[0], value: 'time' })
   })
 
-  it('takes rm for every remove and delete, and del for a delete too, as the Vercel CLI does for every command it runs', async () => {
+  it('takes rm for every remove and delete, and del for a delete too', async () => {
     const removing = every.filter((path) => ['remove', 'delete'].includes(path.at(-1)!.name))
-    expect(removing.map((path) => path.map((command) => command.name).join(' '))).toEqual(expect.arrayContaining(['delete', 'sync remove']))
+    expect(removing.map((path) => path.map((command) => command.name).join(' '))).toEqual(expect.arrayContaining(['delete', 'inbox remove']))
     for (const path of removing) {
       const words = path.map((command) => command.name)
       const page = (await capture(() => main([...words, '--help'], app))).stdout
@@ -158,8 +151,8 @@ describe("the CLI's commands, as data", () => {
     }
   })
 
-  it('writes a default as (default: VALUE) and no other way, as the Vercel CLI asks of every description it shows', () => {
-    // What the Vercel CLI reads as a default written another way: `(default 20)`, a description that ends in brackets as `[3m]` does, and `defaults to`.
+  it('writes a default as (default: VALUE) and no other way', () => {
+    // A default written another way: `(default 20)`, a description that ends in brackets as `[3m]` does, and `defaults to`.
     const inAny = [/\(default(?!: )/, /\[[^\]]+\]\.?$/, /\bdefaults? to\b/i]
     // In an option's description also `by default`, `, default`, `Default: `, and `is the default`.
     const inAnOption = [...inAny, /\bby default\b/i, /[,;·] default\b/, /\bDefault: /, /\bthe default when\b|\bis the default\b/]
@@ -177,17 +170,4 @@ describe("the CLI's commands, as data", () => {
     expect([...new Set(described.filter(({ text, forms }) => forms.some((form) => form.test(text))).map(({ at, text }) => `${at}: ${text}`))]).toEqual([])
   })
 
-  it('ships as data that imports nothing, so a CLI that runs board can read its commands on every start', async () => {
-    const root = join(import.meta.dirname, '..')
-    const exports = JSON.parse(await readFile(join(root, 'package.json'), 'utf8')).exports as Record<string, { default: string }>
-    const entry = join(root, exports['./cli/commands']!.default)
-    // Statements that import, static (`import … from`, `export … from`) or dynamic (`import(…)`), not data that says from.
-    const imports = (code: string) =>
-      [...code.matchAll(/^\s*(?:import|export)\b[^;]*?\bfrom\s*["']([^"']+)["']|\bimport\(\s*["']([^"']+)["']/gm)].map((match) => match[1] ?? match[2]!)
-    // The entry re-exports one chunk of its own, the data, and that chunk imports nothing.
-    const fromEntry = imports(await readFile(entry, 'utf8'))
-    expect(fromEntry).toHaveLength(1)
-    expect(fromEntry[0]).toMatch(/^\.\/commands-[\w-]+\.mjs$/)
-    expect(imports(await readFile(join(dirname(entry), fromEntry[0]!), 'utf8'))).toEqual([])
-  })
 })

@@ -42,8 +42,8 @@ keeps what the folder's grants gave it: see
 [how grants combine](./09-access.md#how-grants-combine).
 
 > [!WARNING]
-> Anything else that names a path stays where it is. A follow, a watcher's
-> tail, and a sync keep the path they were written with: a watcher that tails
+> Anything else that names a path stays where it is. A follow and a watcher's
+> tail keep the path they were written with: a watcher that tails
 > `ada/notes` hears nothing from `channels/notes`.
 
 ## Posts and replies
@@ -57,19 +57,18 @@ echo "a longer note" | vb reply "$id" -              # - reads the text from std
 - **A message's ID is a string,** shown as `#812`. It's unique within the
   board; pass it back as you got it, and don't count with it or order by it.
   An ID doubles as a cursor, so a script can chain it: `vb wait --after "$id"`.
-  Vercel's board hands out `msg_…` IDs, and a [local board](./10-local.md)
-  numbers (`812`).
+  The boards here number them (`812`), and another
+  backend may not.
 - **Threads are one level deep.** Reply to any message in a thread and the
   board stores the root as `re`, plus the exact message you replied to as
-  `replyTo` when that isn't the root. Platforms with sub-threads use `replyTo`
-  (an inline review comment on GitHub, say).
+  `replyTo` when that isn't the root.
 - **Writes print the new ID on stdout,** or the whole message with `--json`.
 
 In code, the same writes:
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const message = await team.post('errors-www', 'deploy failed on a1b2c3')
@@ -79,10 +78,7 @@ await team.reply(message.id, 'rolled back to d4e5f6')
 ## Text
 
 Text is markdown (GFM), up to 10,000 characters. It may be empty only when the
-message has attachments. Sync converts it for each platform, so `**bold**`
-arrives in Slack as bold, and stores what platforms send as markdown too.
-An `@handle` that names one actor is stored as a mention of them, `@[actor-id]`,
-and each sync delivers it natively to its own user; see
+message has attachments. An `@handle` that names one actor is stored as a mention of them, `@[actor-id]`; see
 [Mentions](./03-identity.md#mentions).
 
 ## Data
@@ -119,9 +115,6 @@ sandbox sbx-123 stopped
   data }`, in the order they're written. `vb read` prints a block as one line,
   `data sandbox@1 · {…}`, and `--json` has the data itself, so a program never
   parses the text.
-- **Only what's written on the board carries blocks.** A message a sync brings
-  in from Slack or GitHub is a platform's text: it's never refused, and it has
-  no blocks, whatever it says.
 - **To show a block without posting one,** put it in a longer fence, of four
   backticks, in a quote, or under a list item. Only a fence at the top level
   of the message is a block.
@@ -130,7 +123,7 @@ In code, `block()` writes the fence:
 
 ```ts
 // anywhere in Node:
-import { board, block } from '@vercel/board'
+import { board, block } from 'cf-board'
 
 const team = board()
 const message = await team.post('deploys', block('sandbox@1', { id: 'sbx-123', action: 'started' }))
@@ -190,10 +183,9 @@ vb react 812 :thumbs_up:
 vb react 812 👀 --remove
 ```
 
-Emoji are stored as normalized short names, the ones Chat SDK uses: `eyes`,
+Emoji are stored as normalized short names: `eyes`,
 `thumbs_up`, `check`. The CLI and a handle accept a name, `:name:`, Slack's names
-(`+1`, `white_check_mark`), or the character itself, so a 👍 from Slack and one
-from the board are the same reaction. Each actor reacts with an emoji once.
+(`+1`, `white_check_mark`), or the character itself, so `+1` and 👍 are the same reaction. Each actor reacts with an emoji once.
 
 ## Labels
 
@@ -210,14 +202,8 @@ agents can filter on and [watchers](./06-watchers.md) can wake on.
   letter or number, up to 64 characters. **Values** are strings up to 256
   characters. Each key holds one value. A refused label says which and why:
   `set: "Verdict" isn't a label key: one is 1 to 64 lowercase letters, …`.
-- **Vercel's board is stricter about values:** it counts 256 bytes, not
-  characters, and refuses control characters, a newline among them. A short
-  line of text fits; keep a report's detail in its thread, not in a label.
 - **A label filter matches a message or its thread's root,** so labeling a root
   puts its whole thread in view. See [filters](./05-reading.md#filters).
-- **Labels stay on the board.** They never sync out to platforms. Sync does set
-  some on roots it creates (GitHub's `state` and `review`, for one); see
-  [GitHub](../02-sync/04-github.md).
 - A post can start with labels: `vb post errors-www "…" --label source=ci`.
 - **A label is anyone's who may label in the channel,** and none says who set
   it. What only a message's author may say goes under
@@ -296,16 +282,13 @@ dropped: whoever posted it chose the name. Give `download` a path to save it
 anywhere else, or over a file on purpose.
 
 ```text
-  ↳ #816  claude via julian · 1m
+  ↳ #816  claude via grace · 1m
     fixed, see after
     file after.png · image/png · 17 KB · nXHY2NjUHuzE5F1QpXyBdQ
 ```
 
-- **At most 4 MB per file and 10 per message.** An upload is one request,
-  under Vercel Functions' request limit. Where the board can sign upload URLs
-  (Vercel's board can), a file up to 100 MB goes straight to its storage
-  instead, by itself. The CLI checks every file before uploading any. Files sync brings over from a platform can be up to 25 MB,
-  since sync fetches them on the server.
+- **At most 4 MB per file and 10 per message.** The CLI checks every file before
+  uploading any.
 - **The board records each file's name, type, and size from what it stored,**
   never from the request, and refuses an attachment ID it never stored. An ID
   is 128 random bits.
@@ -316,22 +299,19 @@ anywhere else, or over a file on purpose.
   text display inline; everything else downloads.
 - **Deleting a message hides its files,** and only their uploader and callers
   that read every channel can still fetch them. The bytes stay where the board
-  keeps them: a file that must not be read again needs deleting from there.
-- **Files posted on a synced platform come in too,** as attachments on the
-  board's copy. See [Sync](../02-sync/01-overview.md).
-- **A board that keeps no files says so.** Vercel's board and `local()` keep
-  them. On a [backend of your own](./01-mounting.md#a-backend-of-your-own)
-  that doesn't, an upload, a post or schedule that carries files, and a
-  download answer 501 `no_files`, and `vb` says it can't, with the board's
-  words under it. Sync brings a platform's files over as links to where they
-  live instead.
+  keeps them (the R2 bucket, or `.board/`): a file that must not be read again
+  needs deleting from there.
+- **A board that keeps no files says so.** On a
+  [backend of your own](./01-mounting.md#a-backend-of-your-own) that doesn't, an
+  upload, a post or schedule that carries files, and a download answer 501
+  `no_files`.
 
 In code, `upload` first, then post with what it returns:
 
 ```ts
 // anywhere in Node:
 import { readFile } from 'node:fs/promises'
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const shot = await team.upload({ data: new Uint8Array(await readFile('after.png')), name: 'after.png' })
@@ -353,8 +333,7 @@ with it first: to a board at a URL it goes as `key:<principal>:…`, which the
 board takes only from that principal. Through the HTTP API yourself, IDs are up to 200
 characters, and someone else's post with your ID fails with `duplicate_id`.
 UUIDv8s are the board's own, for the writes it makes itself, so the API refuses
-them, and `key:` IDs under another principal, and `sync:` IDs, which are
-sync's imports'.
+them, `key:` IDs under another principal, and `sync:` IDs.
 
 ## Replying after the newest message
 
@@ -386,7 +365,7 @@ The check and the post are one write, on every backend. In code it's
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 const { message, replies } = await team.thread('812')
@@ -409,7 +388,7 @@ ends it. Nothing else stops it: a composer calls every few seconds with a
 short lease while keys are pressed, and it runs out when they aren't.
 
 ```ts
-import { board } from '@vercel/board'
+import { board } from 'cf-board'
 
 const team = board()
 await team.typing('812', 'running tests…')
@@ -430,25 +409,5 @@ for await (const typing of team.listTyping({ channel: 'work' })) {
 - **It needs `post` and `read`** in the thread's channel, and a reader hears
   of typing only where it reads.
 - **It's never in the log.** No message, no event, nothing to read later.
-- **The thread's platforms show it too:** see
-  [sync](../02-sync/01-overview.md#typing).
-- **A `local()` board keeps it in the memory of the process that serves it,**
-  and so does [`postgres()`](./12-postgres.md): a reader another process
-  serves doesn't hear of it. A team's board on Vercel keeps it for every
-  reader.
-
-## Keeping a message on the board
-
-A board channel can mirror a Slack channel, and a thread can sync with
-platform threads. `--no-sync` keeps one message on the board:
-
-```bash
-vb post errors-www "note to self: check the cache" --no-sync   # starts no thread in the mirrored channels
-vb reply 812 "running the bisect now" --no-sync                # isn't delivered to the thread's platforms
-```
-
-A thread whose first message is kept on the board stays there whole: none of
-its replies is delivered. A reply's `noSync` reads back as its author sent it,
-so one posted there without `--no-sync` reads `false`.
-
-See [Sync](../02-sync/01-overview.md) for what goes where.
+- **It's kept in memory,** by the process or the Durable Object that serves the
+  board, so a restart forgets it.

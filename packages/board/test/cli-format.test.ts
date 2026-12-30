@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import { claimLine, formatEvent, formatMessage, formatSchedule, formatTasks, formatThreads, formatThreadSummaries, principalFlags } from '../src/cli/format.ts'
 import type { BoardEventView, MessageView, ScheduleView, TaskView } from '../src/api/routes.ts'
@@ -29,7 +30,7 @@ describe('CLI output has no emoji', () => {
     const out = formatSchedule(schedule)
     expect(out).not.toMatch(pictograph)
     expect(out).toMatch(/^s12  new thread in dev · once · next in 2m \(.+\) · 2 files · by Julian\n    ping$/)
-    // An ID is shown as the board gave it: Vercel's are already `sch_…`.
+    // An ID is shown as the board gave it: one that isn't `s12` stays whole.
     expect(formatSchedule({ ...schedule, id: 'sch_0eec95f5' })).toMatch(/^sch_0eec95f5  new thread in dev /)
   })
 })

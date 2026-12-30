@@ -1,5 +1,6 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // What a caller may do by a board's grants: plain data in, accesses out, with no I/O, so a board
-// and Vercel's API decide the same way. `@vercel/board/access` exports it.
+// and Vercel's API decide the same way. `cf-board/access` exports it.
 import { combine, compileAccess, decide, union, type Access, type Can, type Level, type Matched, type Permission, type WrittenCan } from './access.ts'
 import type { GrantPrincipal } from './auth.ts'
 

@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // The standalone `board` CLI's own commands, which run something on this machine: `inspect`, the
 // board in your browser, and `serve`, a `local()` board. An app that embeds board's CLI leaves them
 // out, so it never loads the inspector or a local board.
@@ -8,6 +9,7 @@ import { createInspector } from '../inspect/server.ts'
 import { option } from './commands.ts'
 import { allowedHosts, stopped } from './inspect.ts'
 import type { Command, CommandContext } from './main.ts'
+import { token } from './token.ts'
 
 /** Keeps the local board's log (`.board/`) out of the project's Git. */
 async function ignoreLog(root: string) {
@@ -42,7 +44,7 @@ const serve: Command = {
   spec: {
     name: 'serve',
     description:
-      "run a board on this machine (127.0.0.1:4100, no sync) and open the inspector: other commands reach it with --url or BOARD_URL. Its log lives in .board/, and you're local:user:<your OS user>",
+      "run a board on this machine (127.0.0.1:4100) and open the inspector: other commands reach it with --url or BOARD_URL. Its log lives in .board/, and you're local:user:<your OS user>",
     arguments: [],
     options: [
       option('port', 'the port to listen on (default: 4100)'),
@@ -102,4 +104,4 @@ const serve: Command = {
 }
 
 /** The commands only the standalone `board` has, in the order its help lists them. */
-export const local: Record<string, Command> = { inspect, serve }
+export const local: Record<string, Command> = { inspect, serve, token }

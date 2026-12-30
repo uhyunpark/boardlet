@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { beforeEach, describe, expect, it } from 'vitest'
 import { personToken } from './harness.ts'
 import { createBoardClient } from '../src/client/client.ts'
@@ -282,16 +283,8 @@ describe('vb inbox', () => {
     expect((await vb(['inbox', 'follow', 'dev', 'ops'])).code).toBe(2)
   })
 
-  it("leaves a sync entry's raw events to `sources <key> events`: a word that's none of its verbs exits 2 and names it", async () => {
-    expect(await vb(['inbox', 'slack', '#errors', '--limit', '5'])).toEqual({
-      code: 2,
-      stdout: '',
-      stderr: "error: Unknown command slack for vb inbox.\n\n  For a sync entry's raw events:\n    vb sources slack events '#errors' --limit 5\n  See how to use it:\n    vb inbox --help\n",
-    })
-    // A slip of one of its verbs is said as that: no sync entry is meant.
+  it("says a word that's none of its verbs exits 2, and names the verb a slip meant", async () => {
+    expect(await vb(['inbox', 'slack', '#errors', '--limit', '5'])).toEqual({ code: 2, stdout: '', stderr: 'error: Unknown command slack for vb inbox.\n\n  See how to use it:\n    vb inbox --help\n' })
     expect(await vb(['inbox', 'marc', '6'])).toEqual({ code: 2, stdout: '', stderr: 'error: Unknown command marc for vb inbox. Did you mean mark?\n\n  See how to use it:\n    vb inbox --help\n' })
-    // This board syncs nothing, so the key has no events: the command is there, and says so.
-    expect(said(await vb(['sources', 'slack', 'events']))).toBe('no events')
-    expect(JSON.parse(said(await vb(['sources', 'slack', 'events', '--json'])))).toEqual({ events: [] })
   })
 })

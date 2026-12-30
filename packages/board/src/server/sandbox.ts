@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // A Vercel Sandbox network policy that hands one board, and nothing else, to a sandboxed agent: the
 // sandbox's proxy adds the credential and who the agent is to its requests for the board, so neither
 // enters the sandbox. The types are the parts of `@vercel/sandbox`'s `NetworkPolicy` it uses, so board
@@ -56,8 +57,7 @@ export type SandboxPolicyOptions = {
    */
   can?: Can | string
   /**
-   * The credential its requests carry. Without one, this deployment's own Vercel OIDC token, for the
-   * board's URL, which dies with the function's own: hand the sandbox a new policy before it does.
+   * The credential its requests carry: one the board takes, such as its BOARD_TOKEN. Required.
    */
   token?: string
   /**

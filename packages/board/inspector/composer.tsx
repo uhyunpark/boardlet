@@ -1,7 +1,8 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { TriggerMenu, TriggerMenuContent, TriggerMenuInput, TriggerMenuItem, TriggerMenuList, type TriggerDefinition, type TriggerMenuDataItem } from '@ui-sdk/react/trigger-menu'
-import { Clock, CloudOff, FileText, ListTodo, Paperclip, Tag, X } from 'lucide-react'
+import { Clock, FileText, ListTodo, Paperclip, Tag, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ScheduleTiming } from '@vercel/board'
+import type { ScheduleTiming } from 'cf-board'
 import { toast } from './chrome.ts'
 import { withPicked } from './mentions.ts'
 import { Avatar } from './message.tsx'
@@ -54,7 +55,6 @@ const LIST_ITEM = /^(\s*)([-*]|\d+\.)\s(.*)$/
 
 export type Send = {
   text: string
-  noSync: boolean
   channel: string
   labels: Record<string, string>
   files: File[]
@@ -95,7 +95,6 @@ export function Composer(props: {
   const [assignee, setAssignee] = useState('')
   const tasking = props.tasks
   const asTask = tasking !== undefined && task
-  const [noSync, setNoSync] = useState(false)
   const [labels, setLabels] = useState<Record<string, string>>({})
   const [labelsOpen, setLabelsOpen] = useState(false)
   const [files, setFiles] = useState<File[]>([])
@@ -160,7 +159,6 @@ export function Composer(props: {
     const me = tasking?.state.me
     props.onSend({
       text: withPicked(text.trim(), picked.current),
-      noSync,
       channel: target,
       labels,
       files,
@@ -389,15 +387,6 @@ export function Composer(props: {
               }
             />
           </Panel>
-          <button
-            className={`tool${noSync ? ' on' : ''}`}
-            aria-pressed={noSync}
-            title={noSync ? 'Board only: this message stays off Slack and GitHub' : 'Syncs to Slack and GitHub (click to keep it on the board)'}
-            onClick={() => setNoSync(!noSync)}
-          >
-            <CloudOff size={14} />
-            {noSync && <span className="tool-label">Board only</span>}
-          </button>
           {tasking && !tasking.always && (
             <button
               className={`tool${task ? ' on' : ''}`}

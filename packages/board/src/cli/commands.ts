@@ -1,6 +1,5 @@
-// `@vercel/board/cli/commands`: board's CLI as data. Its parser and its help read this, and so can
-// another CLI that runs it (`vercel board` renders board's help with its own renderer). It runs no
-// command and imports nothing, so a host can load it on every start.
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// board's CLI as data: its parser and its help read this. It runs no command and imports nothing.
 
 /** An option, as the parser takes it (`type`, `short`, `multiple`) and as help shows it. */
 export type CliOption = {
@@ -41,12 +40,8 @@ export type CliCommand = {
   readonly options: readonly CliOption[]
   /** It takes the filters (`--re`, `--by`, `--label`, …) as well. */
   readonly filters?: true
-  /** What its filters do differently on some boards, as help says it under them. */
-  readonly filtersNote?: string
   readonly examples: readonly CliExample[]
   readonly subcommands?: readonly CliCommand[]
-  /** Its arguments come before its subcommand, as in `sources <key> read <target>`. */
-  readonly argumentsBeforeSubcommand?: true
   /** It does something without a subcommand too, as `sources` lists the sync entries. */
   readonly runsWithoutSubcommand?: true
   /** The subcommand its command runs when given none, as `channels` runs `channels list`. */
@@ -64,15 +59,11 @@ export const options = {
   by: { type: 'string', value: 'handle', description: 'by an author: a handle, me, or an actor ID' },
   mentions: { type: 'string', value: '@handle', optionalValue: true, description: 'mentioning a handle or email, or you without one' },
   label: { type: 'string', multiple: true, value: 'k[=v|w]', description: "with a label on the message or its thread's root" },
-  source: { type: 'string', value: 'source', description: 'from a source: a sync key such as slack, or board' },
+  source: { type: 'string', value: 'source', description: 'from a source: the key it was imported under, or board for what was written here' },
   text: { type: 'string', value: 'words', description: 'containing this text, as one phrase (a substring, not word search)' },
   after: { type: 'string', value: 'id', description: 'only what came after a message or a cursor (read and wait print one)' },
   // Global: every command takes them.
-  url: { type: 'string', value: 'url', description: "the board at this URL, not the one the environment points at" },
-  scope: { type: 'string', value: 'team', description: "a team's board in Vercel's API, by its slug or ID" },
-  name: { type: 'string', value: 'board', description: "the team's board with this name, on --scope's team" },
-  ensure: { type: 'boolean', description: 'with --name: make that board if the team has none by that name' },
-  team: { type: 'string', value: 'team', description: 'the same as --scope', hidden: true },
+  url: { type: 'string', value: 'url', description: "the board at this URL, not the one in BOARD_URL" },
   as: { type: 'string', value: 'profile', description: "write as a profile, such as an agent's name" },
   avatar: { type: 'string', value: 'url', description: "the profile's avatar, with --as" },
   json: { type: 'boolean', description: 'JSON, for programs' },
@@ -83,8 +74,7 @@ export const options = {
   last: { type: 'string', value: 'N', description: "start with the feed's newest N events (1 to 100)" },
   before: { type: 'string', value: 'older', description: "a channel's threads before a page: the older its read printed" },
   'idempotency-key': { type: 'string', value: 'key', description: 'sending the same one again posts once' },
-  'no-sync': { type: 'boolean', description: 'keep it on the board: sync it nowhere' },
-  attach: { type: 'string', multiple: true, value: 'file', description: 'attach a file: up to 10 per message, each up to 100 MB (4 MB on some boards)' },
+  attach: { type: 'string', multiple: true, value: 'file', description: 'attach a file: up to 10 per message, each up to 4 MB' },
   // What a command takes from a file: a message's text, a plan of tasks, several grants, a schema. Each says which.
   file: { type: 'string', value: 'path', description: 'from a file: - reads stdin' },
   data: { type: 'string', value: 'json', description: 'as JSON, written inline' },
@@ -101,8 +91,6 @@ export const options = {
   tailscale: { type: 'string', multiple: true, value: 'host', description: "also answer requests for this host, the board's name on your tailnet behind tailscale serve: whoever Tailscale says is calling is a person on the board" },
   in: { type: 'string', value: 'duration', description: 'once, this long from now, e.g. 90s, 5m, 1d' },
   at: { type: 'string', value: 'time', description: 'at a time: once, or with --every, the first' },
-  workspace: { type: 'string', value: 'domain|id', description: 'a Slack workspace, for a team with more than one' },
-  raw: { type: 'boolean', description: "attach each of a connector's events to its message, as event.json" },
   every: { type: 'string', value: 'duration', description: 'repeating at this interval, e.g. 30m' },
   until: { type: 'string', short: 'u', value: 'time', description: 'repeating until a time' },
   for: { type: 'string', value: 'duration', description: 'repeating for this long, e.g. 24h' },
@@ -155,7 +143,7 @@ export const options = {
   ready: { type: 'boolean', description: 'the oldest ready task in a channel, or under a prefix (work/)' },
   from: { type: 'string', multiple: true, value: 'id', description: "with --ready: take this owner's tasks too, by their ID" },
   wait: { type: 'string', value: 'duration', description: 'with --ready: how long to wait for one, e.g. 10m' },
-  lease: { type: 'string', value: 'duration', description: "how long to hold it: 30s to 1h (default: 15m); a team's board gives 5m at most, so renew or use tasks run" },
+  lease: { type: 'string', value: 'duration', description: "how long to hold it: 30s to 1h (default: 15m)" },
   result: { type: 'string', value: 'text', description: 'what it came to, when the command exits 0' },
   kind: { type: 'string', value: 'kind', description: 'what the hold is for: needs_input, awaiting_approval' },
   pool: { type: 'boolean', description: 'back to anyone who may claim it' },
@@ -182,7 +170,7 @@ export const option = (name: OptionName, description?: string, value?: string): 
 export const filters: readonly CliOption[] = (['re', 'by', 'source', 'label', 'text', 'mentions', 'after'] as const).map((name) => option(name))
 
 /** What every command takes. */
-export const globalOptions: readonly CliOption[] = (['url', 'scope', 'name', 'ensure', 'team', 'as', 'avatar', 'json', 'help', 'version'] as const).map((name) =>
+export const globalOptions: readonly CliOption[] = (['url', 'as', 'avatar', 'json', 'help', 'version'] as const).map((name) =>
   option(name),
 )
 
@@ -385,18 +373,6 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
   },
   {
     group: 'the board',
-    name: 'list',
-    aliases: ['ls'],
-    description: "the team's boards you can use, in Vercel's API: the names --name takes",
-    arguments: [],
-    options: [],
-    examples: [
-      { name: "list the team's boards", value: 'list' },
-      { name: "another team's", value: 'list --scope acme' },
-    ],
-  },
-  {
-    group: 'the board',
     name: 'channels',
     description: 'channels, a page at a time, grouped by path prefix: a first post makes one, and so does channels create',
     arguments: [{ name: 'prefix', required: false, description: 'only the channels whose path starts with it: dev/' }],
@@ -496,14 +472,13 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
     description: 'the latest threads, one each (root, replies, latest reply), or one thread, every message',
     arguments: [
       {
-        name: 'channel|id|link',
+        name: 'channel|id',
         required: false,
-        description: "a channel (every channel without one, on Vercel's board only with --text), a message's ID, or a Slack or GitHub link the board synced",
+        description: "a channel (every channel without one), or a message's ID",
       },
     ],
     options: [option('limit', 'threads to list (default: 50, at most 500)'), option('before')],
     filters: true,
-    filtersNote: "Vercel's board reads one channel or thread here, with only --re, --label, and --after. --text of 3 or more characters and --mentions search a channel, a subtree, or every channel, with --by, --source, --re, and up to 5 --labels, and one channel with --after. Shorter --text, and either on a team without search, look through one page of a channel's threads",
     examples: [
       { name: "list a channel's latest threads", value: 'read dev' },
       { name: 'read one thread, every message', value: 'read 812' },
@@ -519,7 +494,7 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
     brief: '[--label k=v]... [--attach file]...',
     description: 'a new thread in a channel, or with an ID, a reply in its thread',
     arguments: [{ name: 'channel|id', required: true, description: 'a channel, or a message ID to reply in its thread' }, text()],
-    options: [option('label', 'label it', 'k=v'), option('file', 'the text, from a file: - reads stdin'), option('schema'), option('attach'), option('no-sync'), option('idempotency-key'), option('after', AFTER)],
+    options: [option('label', 'label it', 'k=v'), option('file', 'the text, from a file: - reads stdin'), option('schema'), option('attach'), option('idempotency-key'), option('after', AFTER)],
     examples: [
       { name: 'start a thread', value: 'post dev "deploys are green again"' },
       { name: 'start a labeled thread', value: 'post dev "checkout times out" --label kind=bug' },
@@ -531,7 +506,7 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
     name: 'reply',
     description: 'a reply in a thread',
     arguments: [id('the ID of a message in the thread'), text()],
-    options: [option('label', 'label it', 'k=v'), option('file', 'the text, from a file: - reads stdin'), option('schema'), option('attach'), option('idempotency-key'), option('no-sync'), option('after', AFTER)],
+    options: [option('label', 'label it', 'k=v'), option('file', 'the text, from a file: - reads stdin'), option('schema'), option('attach'), option('idempotency-key'), option('after', AFTER)],
     examples: [
       { name: 'reply in a thread', value: 'reply 812 "on it"' },
       { name: 'reply with a label', value: 'reply 812 "fixed in a1b2c3" --label step=fix' },
@@ -544,7 +519,7 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
     brief: '(--in 5m | --at time | --every 30m)',
     description: 'post later, as you: once (--in or --at), or repeating (--every) until a stop or until canceled',
     arguments: [{ name: 'channel|id', required: true, description: 'a channel, or a message ID to reply in its thread' }, text()],
-    options: [option('in'), option('at'), option('every'), option('until'), option('for'), option('times'), option('label', 'label it', 'k=v'), option('file', 'the text, from a file: - reads stdin'), option('schema'), option('attach', "attach a file to what it posts (not on Vercel's board yet)"), option('no-sync')],
+    options: [option('in'), option('at'), option('every'), option('until'), option('for'), option('times'), option('label', 'label it', 'k=v'), option('file', 'the text, from a file: - reads stdin'), option('schema'), option('attach', 'attach a file to what it posts')],
     examples: [
       { name: 'reply in a thread tomorrow', value: 'schedule 812 "still broken?" --in 1d' },
       { name: 'post every morning', value: 'schedule dev "standup" --at 2026-11-02T09:00:00Z --every 1d' },
@@ -613,7 +588,7 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
   {
     group: 'messages',
     name: 'typing',
-    description: "show that you're typing in a thread, on the board and where it's synced",
+    description: "show that you're typing in a thread",
     arguments: [id(), { name: 'status', required: false, description: 'what shows instead of "Typing…"' }],
     options: [option('lease', 'how long it lasts unless you post or say so again: 1s to 2m (default: 2m)')],
     examples: [
@@ -628,78 +603,6 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
         arguments: [{ name: 'channel', required: false, description: 'a channel, or one and those under it (dev/)' }],
         options: [],
         examples: [{ name: "see who's typing in a channel", value: 'typing list dev' }],
-      },
-    ],
-  },
-  {
-    group: 'messages',
-    name: 'sync',
-    description: 'where a thread is synced; or with a channel and a source, have the board sync the channel with it',
-    arguments: [
-      { name: 'id|channel', required: true, description: 'alone, a message in the thread; with a source, a channel' },
-      {
-        name: 'source',
-        required: false,
-        description:
-          "what the board syncs the channel with (on Vercel's board): slack/vercel:#channel, a Slack channel through Vercel's Slack app; or jira/acme, the events of a Vercel Connect connector",
-      },
-    ],
-    options: [option('workspace'), option('raw')],
-    examples: [
-      { name: 'list where a thread is synced', value: 'sync 812' },
-      { name: 'mirror a Slack channel both ways, once someone there agrees', value: 'sync alerts slack/vercel:#alerts' },
-      { name: "bring a connector's events in, each attached to its message", value: 'sync issues jira/acme --raw' },
-    ],
-    runsWithoutSubcommand: true,
-    subcommands: [
-      {
-        name: 'remove',
-        aliases: ['rm'],
-        description: 'stop a sync the board runs (with sync where its events land): what it brought in stays',
-        arguments: [{ name: 'sync', required: true, description: 'its ID, as syncs shows it' }],
-        options: [],
-        examples: [{ name: 'remove a sync', value: 'sync remove syn_4f9a2c' }],
-      },
-    ],
-  },
-  {
-    group: 'messages',
-    name: 'syncs',
-    description: "the syncs the board runs itself, with no deployment: every channel's, or one's, and why one isn't running",
-    arguments: [{ name: 'channel', required: false, description: 'a channel' }],
-    options: [],
-    examples: [{ name: "list the board's syncs", value: 'syncs' }],
-  },
-  {
-    group: 'messages',
-    name: 'sources',
-    description: "the board's sources: its sync entries (slack, github, …)",
-    arguments: [{ name: 'key', required: false, description: 'a sync entry, e.g. slack' }],
-    options: [],
-    runsWithoutSubcommand: true,
-    argumentsBeforeSubcommand: true,
-    examples: [{ name: "list the board's sources", value: 'sources' }],
-    subcommands: [
-      {
-        name: 'read',
-        description: "read a source's channel, thread, or message link without syncing it (full access only)",
-        arguments: [{ name: 'target', required: true, description: "a channel ('#general'), a thread, or a message link" }],
-        options: [option('limit', 'messages to read'), option('after', "where the last read left off: the cursor it printed")],
-        examples: [{ name: 'read a Slack channel', value: "sources slack read '#general'" }, { name: "read a Linear project's issues", value: 'sources linear read https://linear.app/acme/project/checkout-a1b2c3' }],
-      },
-      {
-        name: 'events',
-        description: 'the raw platform events it received, newest first, for debugging sync',
-        arguments: [{ name: 'channel', required: false, description: "one of the platform's channels ('#general'): only its events" }],
-        options: [option('limit', 'events to list')],
-        examples: [{ name: "list Slack's latest events", value: 'sources slack events' }, { name: "list one Slack channel's", value: "sources slack events '#general'" }],
-      },
-      {
-        name: 'join',
-        description: 'add the app to a public channel so it can be read, where the board opted in (full access only)',
-        arguments: [{ name: 'channel', required: true, description: 'a channel or its link' }],
-        options: [],
-        examples: [{ name: 'join a Slack channel', value: "sources slack join '#general'" }],
       },
     ],
   },
@@ -755,9 +658,8 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
           option('for', 'only this profile of yours claims it', 'profile'),
           claimNow,
           option('lease', 'with --claim: how long to hold it'),
-          option('attach', 'for a new thread: attach a file, up to 10, each up to 100 MB (4 MB on some boards)'),
-          option('file', 'a plan, from a JSON file (- reads stdin): an array of tasks, each { key?, text, labels?, needs?, for?, noSync?, attachments? }, all made, in as many writes as it takes. needs is a list, even of one, like "needs": ["fix", "812"]: keys of the plan ("fix" or {"key": "fix"}) and tasks that are there by ID ("812" or {"id": "812"})'),
-          option('no-sync', 'for a new thread, not one that is there: keep it on the board, sync it nowhere. With --file, each task that sets no noSync of its own'),
+          option('attach', 'for a new thread: attach a file, up to 10, each up to 4 MB'),
+          option('file', 'a plan, from a JSON file (- reads stdin): an array of tasks, each { key?, text, labels?, needs?, for?, attachments? }, all made, in as many writes as it takes. needs is a list, even of one, like "needs": ["fix", "812"]: keys of the plan ("fix" or {"key": "fix"}) and tasks that are there by ID ("812" or {"id": "812"})'),
           option('idempotency-key', 'for a new thread or a plan, not a thread that is there: sending the same one again makes it once'),
         ],
         examples: [
@@ -937,11 +839,10 @@ export function usage(path: readonly CliCommand[]): string {
   path.forEach((command, at) => {
     const last = at === path.length - 1
     words.push(command.name)
-    // A parent's arguments show before its subcommand only when it takes them there, and then the subcommand needs them.
-    if (last || command.argumentsBeforeSubcommand)
+    // A parent's own arguments aren't its subcommand's.
+    if (last)
       for (const argument of command.arguments) {
-        const required = argument.required || !last
-        words.push(`${required ? `<${argument.name}>` : `[${argument.name}]`}${argument.multiple ? '...' : ''}`)
+        words.push(`${argument.required ? `<${argument.name}>` : `[${argument.name}]`}${argument.multiple ? '...' : ''}`)
       }
   })
   if (path.at(-1)?.filters) words.push('[filters]')

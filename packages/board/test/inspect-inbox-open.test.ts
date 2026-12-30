@@ -1,4 +1,5 @@
-import type { InboxItemView } from '@vercel/board'
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+import type { InboxItemView } from 'cf-board'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBoardClient, type BoardClient } from '../src/client/client.ts'
 import { BOARD_URL, personToken, testBoard } from './harness.ts'

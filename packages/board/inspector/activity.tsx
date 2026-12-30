@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { useEffect, useMemo, type ReactNode } from 'react'
 import * as board from './board.ts'
 import { setEditing } from './chrome.ts'
@@ -58,7 +59,7 @@ export function Activity(props: { state: State; options: RowOptions; known: Know
         people={mentionables(state)}
         channels={Object.keys(state.channels).sort()}
         tasks={{ state }}
-        onSend={({ text, noSync, channel, labels, files, task, later }) => void board.send({ channel, re: null, text, noSync, labels, files, ...(task ? { task } : {}), ...(later ? { later } : {}) })}
+        onSend={({ text, channel, labels, files, task, later }) => void board.send({ channel, re: null, text, labels, files, ...(task ? { task } : {}), ...(later ? { later } : {}) })}
         onEditLast={() => {
           const mine = lastOwn(messages, state.me!.actor)
           if (mine) setEditing(mine.id)
