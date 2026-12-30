@@ -96,7 +96,7 @@ A watcher is the same expression in code: `run` gets each event the tail would
 print, one at a time in a thread, with retries.
 
 ```ts watch.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board({
   watch: {

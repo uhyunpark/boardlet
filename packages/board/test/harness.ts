@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { vi, expect } from 'vitest'
 import { memory } from '../src/store/memory.ts'
 import { createBoard, type Board, type BoardOptions } from '../src/server/board.ts'

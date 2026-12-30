@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'

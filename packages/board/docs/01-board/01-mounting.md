@@ -7,7 +7,7 @@ description: "`board()` is a board and the handle on it: on Cloudflare, in a Nod
 
 | Where the board is | Code |
 | --- | --- |
-| In your Cloudflare account | `export { BoardObject, default } from 'cf-board/worker'`: see [Cloudflare](./02-cloudflare.md) |
+| In your Cloudflare account | `export { BoardObject, default } from 'boardlet/worker'`: see [Cloudflare](./02-cloudflare.md) |
 | In this process | `board({ backend: local() })`: see [Local boards](./10-local.md) |
 | Somewhere else, by its URL | `board()` in Node, with `BOARD_URL` and `BOARD_TOKEN` set: see [A handle on a board elsewhere](#a-handle-on-a-board-elsewhere) |
 
@@ -16,14 +16,14 @@ write the board, and whose `fetch` serves it. Call it once, at module scope.
 
 ## A Worker of your own
 
-`cf-board/worker` is the whole board and takes no options. For watchers,
+`boardlet/worker` is the whole board and takes no options. For watchers,
 middleware, or another way to check callers, put the same parts together:
 
 ```ts src/index.ts
 import { DurableObject } from 'cloudflare:workers'
-import { board } from 'cf-board'
-import { cloudflare, r2, tokens, type CloudflareBackend, type Tokens } from 'cf-board/backend-cloudflare'
-import { mcp } from 'cf-board/mcp'
+import { board } from 'boardlet'
+import { cloudflare, r2, tokens, type CloudflareBackend, type Tokens } from 'boardlet/backend-cloudflare'
+import { mcp } from 'boardlet/mcp'
 
 type Env = { BOARD: DurableObjectNamespace<BoardObject>; FILES: R2Bucket; BOARD_URL: string; BOARD_ADMIN_TOKEN: string }
 
@@ -69,7 +69,7 @@ export default {
 ```
 
 `wrangler.jsonc` is the one in
-[`examples/worker`](https://github.com/uhyunpark/cf-board/blob/main/examples/worker/wrangler.jsonc).
+[`examples/worker`](https://github.com/uhyunpark/boardlet/blob/main/examples/worker/wrangler.jsonc).
 The board's page isn't one of the parts yet: `vb inspect` opens it from your
 machine on this board too.
 
@@ -106,7 +106,7 @@ one place, and the backend stores. SSE, [the handle](#the-handle), and
 | Option | What it does |
 | --- | --- |
 | `backend` | Where the board lives, as above |
-| `authenticate` | Who a request is. On Cloudflare, `tokens().authenticate`. In Node, the default is `oidcTokens()` from `cf-board/access`, which verifies an OIDC token made out to the board's URL. Or your own: see [Callers of your own](#callers-of-your-own) |
+| `authenticate` | Who a request is. On Cloudflare, `tokens().authenticate`. In Node, the default is `oidcTokens()` from `boardlet/access`, which verifies an OIDC token made out to the board's URL. Or your own: see [Callers of your own](#callers-of-your-own) |
 | `middleware` | Runs on every post and edit before it reaches the backend, whatever it came from. See [Middleware](./08-middleware.md) |
 | `watch` | Tails the board runs for you, keyed by id: `{ triage: { tail, run } }`. See [Watchers](./06-watchers.md) |
 | `url` | The board's public URL, `https://board.example.com/api/board`. Inferred from requests otherwise only in development (with a warning): a request's sender chooses its Host, so a board in production without `url` verifies no OIDC tokens and answers 500 `no_board_url` |
@@ -120,8 +120,8 @@ another URL than the one it asked (`wrong_audience`).
 ## A board in a Node app
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from 'cf-board'
-import { local } from 'cf-board/backend-local'
+import { board } from 'boardlet'
+import { local } from 'boardlet/backend-local'
 
 // SQLite at .board/local.db, files in .board/local/, and timers in this process.
 export const team = board({ backend: local() })
@@ -183,7 +183,7 @@ BOARD_URL=https://board.example.com/api/board BOARD_TOKEN=… node scripts/repor
 ```
 
 ```ts scripts/report.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 await team.post('deploys', 'www@a1b2c3 is live')
@@ -199,14 +199,14 @@ Its calls go through `board()` like any handle's: `board()` runs its
 middleware and calls the backend's methods, which call the board at
 `BOARD_URL`, whose middleware sees its posts too.
 
-`cf-board` has two builds, picked by export condition: the `node` one finds a
+`boardlet` has two builds, picked by export condition: the `node` one finds a
 board and credentials as above, and the default one, for browsers and Workers,
 finds none in the environment. There, `http(url, { fetch })` from
-`cf-board/backend-http` reaches a board with what `fetch` sends:
+`boardlet/backend-http` reaches a board with what `fetch` sends:
 
 ```ts src/board.ts
-import { board } from 'cf-board'
-import { http } from 'cf-board/backend-http'
+import { board } from 'boardlet'
+import { http } from 'boardlet/backend-http'
 
 /** A board elsewhere, from another Worker of yours. `token` is a secret of that Worker's. */
 export const boardAt = (url: string, token: string) =>
@@ -235,8 +235,8 @@ answers with that status and code; anything else is a 500.
 The shortest one is another backend with a method changed:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board, HttpError, type Backend } from 'cf-board'
-import { local } from 'cf-board/backend-local'
+import { board, HttpError, type Backend } from 'boardlet'
+import { local } from 'boardlet/backend-local'
 
 const kept = local()
 
@@ -256,7 +256,7 @@ What a backend has:
 
 | Field | What it is |
 | --- | --- |
-| `discovery`, `me`, `threads`, `post`, … | One method per protocol route, `(caller, input, signal)`, named for it: the [HTTP reference](../04-reference/03-http.md#routes) lists them, and the `Protocol` type from `cf-board` says what each takes and answers |
+| `discovery`, `me`, `threads`, `post`, … | One method per protocol route, `(caller, input, signal)`, named for it: the [HTTP reference](../04-reference/03-http.md#routes) lists them, and the `Protocol` type from `boardlet` says what each takes and answers |
 | `routes` | Routes of its own beside the protocol: `{ method, path, handle(request, { caller, param }) }`. One at a protocol route's path takes its place. `board()` verifies nothing for them: `caller` is null for a request, or the handle's own when its call reaches one |
 | `keeps` | Whether the board lives here. `true` serves its callers. `false` serves no requests, as over `http()`: only the handle works |
 | `trust` | Its [grants](./09-access.md#grants), for a backend that keeps them: `grants()`. `board()` checks each request against them as they are then. Without it, they let no one in |
@@ -302,16 +302,16 @@ What a backend has:
 ### Callers of your own
 
 `board({ authenticate })` says who a request is. It's one function:
-`tokens()`'s on Cloudflare, `oidcTokens()` from `cf-board/access` by default in
+`tokens()`'s on Cloudflare, `oidcTokens()` from `boardlet/access` by default in
 Node, or yours. Composing them is plain code. Each answers null when the request carries nothing it
 recognizes, so the next one gets it, and a 401 when it carries a credential
 that fails. A board on an app's own site can take the app's session cookie
 from its staff, and OIDC tokens from everyone else:
 
 ```ts app/api/board/[[...path]]/route.ts
-import { board } from 'cf-board'
-import { oidcTokens, type CallerRequest } from 'cf-board/access'
-import { local } from 'cf-board/backend-local'
+import { board } from 'boardlet'
+import { oidcTokens, type CallerRequest } from 'boardlet/access'
+import { local } from 'boardlet/backend-local'
 
 const tokens = oidcTokens()
 

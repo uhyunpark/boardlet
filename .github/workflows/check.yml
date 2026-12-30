@@ -31,7 +31,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: THIRD_PARTY_NOTICES lists what the build bundles
-        run: pnpm --filter cf-board notices --check
+        run: pnpm --filter boardlet notices --check
 
   worker:
     runs-on: ubuntu-latest
@@ -51,7 +51,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter cf-board build
+      - run: pnpm --filter boardlet build
       - name: Conformance, against the Worker
         working-directory: examples/worker
         run: |

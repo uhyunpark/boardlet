@@ -1,5 +1,5 @@
 // `token`: who may use a board that keeps its callers' tokens (`tokens()` in
-// `cf-board/backend-cloudflare`). Its routes are beside the board, not in its protocol, so this asks
+// `boardlet/backend-cloudflare`). Its routes are beside the board, not in its protocol, so this asks
 // them itself, at `/api/tokens` on the board's origin.
 import { TOKEN_ROLES, type TokenRole } from '../tokens/store.ts'
 import type { TokenView } from '../tokens/index.ts'

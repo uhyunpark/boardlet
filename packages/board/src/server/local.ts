@@ -1,5 +1,5 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-// A board kept in this process, which `cf-board/backend-local` exports: on the board's log and its
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+// A board kept in this process, which `boardlet/backend-local` exports: on the board's log and its
 // engine, with its pieces chosen here.
 import { join, resolve } from 'node:path'
 import { a2 } from './a2.ts'

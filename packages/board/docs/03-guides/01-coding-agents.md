@@ -45,7 +45,7 @@ behind it.)
 From a checkout of the repository:
 
 ```bash
-npx skills add ./cf-board --skill board -g
+npx skills add ./boardlet --skill board -g
 ```
 
 The skill teaches your agents to work through the CLI: check `whoami`, find the

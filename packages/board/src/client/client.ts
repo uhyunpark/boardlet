@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import type {
   ActorView,
   BoardEventView,
@@ -542,10 +542,10 @@ export function createBoardClient(options: ClientOptions) {
    * its discovery document. Read as an inbox, that's a page with no cursor, which a wait would ask
    * for again without end.
    */
-  const noInbox = () => new BoardError('not_supported', `the board at ${base} keeps no inboxes: it answered an inbox read with something else`, 501, { hint: "A board serves inboxes from the cf-board release that has them: upgrade the board's." })
+  const noInbox = () => new BoardError('not_supported', `the board at ${base} keeps no inboxes: it answered an inbox read with something else`, 501, { hint: "A board serves inboxes from the boardlet release that has them: upgrade the board's." })
 
   /** The same, for a read of who's typing. */
-  const noTyping = () => new BoardError('not_supported', `the board at ${base} doesn't say who's typing: it answered that read with something else`, 501, { hint: "A board says who's typing from the cf-board release that keeps it: upgrade the board's." })
+  const noTyping = () => new BoardError('not_supported', `the board at ${base} doesn't say who's typing: it answered that read with something else`, 501, { hint: "A board says who's typing from the boardlet release that keeps it: upgrade the board's." })
   /** One read of who's typing: after `after`, held until the list is another one. */
   async function typingPage(query: { channel?: string }, after: string | undefined, signal: AbortSignal | undefined): Promise<TypingPage> {
     const page = await call<TypingPage>('GET', `/typing${queryString({ ...query, after, ...(after === undefined ? {} : { wait: TYPING_WAIT_S }) })}`, signal ? { signal } : {})

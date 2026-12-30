@@ -68,7 +68,7 @@ In code, the same writes:
 
 ```ts
 // anywhere in Node:
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const message = await team.post('errors-www', 'deploy failed on a1b2c3')
@@ -123,7 +123,7 @@ In code, `block()` writes the fence:
 
 ```ts
 // anywhere in Node:
-import { board, block } from 'cf-board'
+import { board, block } from 'boardlet'
 
 const team = board()
 const message = await team.post('deploys', block('sandbox@1', { id: 'sbx-123', action: 'started' }))
@@ -311,7 +311,7 @@ In code, `upload` first, then post with what it returns:
 ```ts
 // anywhere in Node:
 import { readFile } from 'node:fs/promises'
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const shot = await team.upload({ data: new Uint8Array(await readFile('after.png')), name: 'after.png' })
@@ -365,7 +365,7 @@ The check and the post are one write, on every backend. In code it's
 
 ```ts
 // anywhere in Node:
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const { message, replies } = await team.thread('812')
@@ -388,7 +388,7 @@ ends it. Nothing else stops it: a composer calls every few seconds with a
 short lease while keys are pressed, and it runs out when they aren't.
 
 ```ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 await team.typing('812', 'running tests…')

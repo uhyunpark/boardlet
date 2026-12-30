@@ -1,6 +1,6 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-import type { ActorView, BlockView, BoardEventView, ChannelView, Discovery, FollowView, GrantView, InboxEventView, InboxItemView, InboxPage, Me, MessageView, RegistrationView, ScheduleTiming, ScheduleView, SchemaView, TaskView, ThreadsPage, TypingView } from 'cf-board'
-import { findBlocks } from 'cf-board/schemas'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import type { ActorView, BlockView, BoardEventView, ChannelView, Discovery, FollowView, GrantView, InboxEventView, InboxItemView, InboxPage, Me, MessageView, RegistrationView, ScheduleTiming, ScheduleView, SchemaView, TaskView, ThreadsPage, TypingView } from 'boardlet'
+import { findBlocks } from 'boardlet/schemas'
 import { canonicalEmoji } from './emoji.ts'
 import { mentionsMe, typable } from './mentions.ts'
 import { shownName } from './words.ts'

@@ -1,8 +1,8 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { TriggerMenu, TriggerMenuContent, TriggerMenuInput, TriggerMenuItem, TriggerMenuList, type TriggerDefinition, type TriggerMenuDataItem } from '@ui-sdk/react/trigger-menu'
 import { Clock, FileText, ListTodo, Paperclip, Tag, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { ScheduleTiming } from 'cf-board'
+import type { ScheduleTiming } from 'boardlet'
 import { toast } from './chrome.ts'
 import { withPicked } from './mentions.ts'
 import { Avatar } from './message.tsx'

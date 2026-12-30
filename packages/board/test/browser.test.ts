@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -25,7 +25,7 @@ async function nodeImports(dir: string): Promise<string[]> {
 }
 
 /**
- * `lines`, bundled for a browser as a page's bundler would: inside the package, so `cf-board`
+ * `lines`, bundled for a browser as a page's bundler would: inside the package, so `boardlet`
  * resolves to itself through its exports, with a browser's conditions. Each file's text, by name.
  */
 async function bundle(lines: string[], check: (dir: string, files: Record<string, string>) => Promise<void>) {
@@ -57,8 +57,8 @@ describe('board() in a browser', () => {
   it('bundles a board over http() and nothing from Node, as a browser resolves the package', async () => {
     await bundle(
       [
-        "import { board } from 'cf-board'",
-        "import { http } from 'cf-board/backend-http'",
+        "import { board } from 'boardlet'",
+        "import { http } from 'boardlet/backend-http'",
         "export const team = board({ backend: http('https://board.example/api/board', { fetch: (input, init) => fetch(input, { ...init, credentials: 'include' }) }) })",
         "export const posted = (text: string) => team.as('page').post('dev', text)",
       ],
@@ -80,7 +80,7 @@ describe('board() in a browser', () => {
   it('bundles a board that watches, with a backend of its own, and nothing from Node', async () => {
     await bundle(
       [
-        "import { board, type Backend } from 'cf-board'",
+        "import { board, type Backend } from 'boardlet'",
         '// A backend of its own, which answers the protocol somewhere: what a board that watches in a browser runs on.',
         "const elsewhere = { routes: [], keeps: false, bind() {} } as unknown as Backend",
         "export const page = board({ backend: elsewhere, watch: { seen: { tail: 'support', run: async () => {} } } })",

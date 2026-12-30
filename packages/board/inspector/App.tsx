@@ -1,7 +1,7 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { Board } from 'cf-board'
+import type { Board } from 'boardlet'
 import { Activity } from './activity.tsx'
 import * as board from './board.ts'
 import { Channel } from './channel.tsx'

@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import { claimLine, formatEvent, formatMessage, formatSchedule, formatTasks, formatThreads, formatThreadSummaries, principalFlags } from '../src/cli/format.ts'
 import type { BoardEventView, MessageView, ScheduleView, TaskView } from '../src/api/routes.ts'

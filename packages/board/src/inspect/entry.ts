@@ -1,13 +1,13 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { http } from '../backend-http/index.default.ts'
 import type { ProfileOption } from '../client/client.ts'
 import { board, type Board } from '../server/index.default.ts'
 
-// What the page `vb inspect` and `cf-board/inspect` serve gives its `<App>`. Everything in
-// `inspector/` is an app's own code on `cf-board`; this is the part an app of yours writes for
+// What the page `vb inspect` and `boardlet/inspect` serve gives its `<App>`. Everything in
+// `inspector/` is an app's own code on `boardlet`; this is the part an app of yours writes for
 // itself: where its handle comes from. Here the board is behind a proxy this page's server runs, which
 // keeps the credentials, so the handle reaches it with `http()`, as yours does, from
-// `cf-board/backend-http`.
+// `boardlet/backend-http`.
 
 const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="${name}"]`)?.content ?? ''
 

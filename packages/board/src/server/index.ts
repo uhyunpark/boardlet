@@ -1,5 +1,5 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-// `cf-board` in Node: board() finds the board the environment points at, and can serve one: it
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+// `boardlet` in Node: board() finds the board the environment points at, and can serve one: it
 // verifies the OIDC tokens made out to it.
 import { http } from '../backend-http/index.ts'
 import { createBoard, type Board, type BoardOptions } from './board.ts'

@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import type { Can } from '../src/access/index.ts'
 import { caller, deploymentToken, personToken, testBoard } from './harness.ts'

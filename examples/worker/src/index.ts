@@ -1,1 +1,1 @@
-export { BoardObject, default } from 'cf-board/worker'
+export { BoardObject, default } from 'boardlet/worker'

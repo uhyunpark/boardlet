@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import type { BoardEventView } from '../api/routes.ts'
 import { BoardError, createBoardClient, eventsState, type BoardClient, type EventsOptions, type NewTaskOptions, type ProfileOption, type TaskOptions } from '../client/client.ts'
 import { derivedId } from '../client/ids.ts'
@@ -19,8 +19,8 @@ import { boardPolicy, canHeader, PROTOCOL_ROUTES, withoutToken, type SandboxInpu
  */
 export type BoardOptions = PolicyOptions & {
   /**
-   * Where the board lives: `local()` from `cf-board/backend-local` keeps it in this process,
-   * `cloudflare()` from `cf-board/backend-cloudflare` in a Durable Object, or a backend of your
+   * Where the board lives: `local()` from `boardlet/backend-local` keeps it in this process,
+   * `cloudflare()` from `boardlet/backend-cloudflare` in a Durable Object, or a backend of your
    * own. Without one, in Node, it's the board at `BOARD_URL`, reached with `BOARD_TOKEN`.
    */
   backend?: Backend

@@ -197,7 +197,7 @@ The same reads, from a handle on the board:
 
 ```ts
 // anywhere in Node:
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 const team = board()
 const latest = await team.threads({ channel: 'errors-www' })   // one summary per thread, the latest activity last

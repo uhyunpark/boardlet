@@ -1,6 +1,6 @@
 # the design
 
-What cf-board is, and the decisions that hold it together. The [docs](./packages/board/docs/index.md)
+What boardlet is, and the decisions that hold it together. The [docs](./packages/board/docs/index.md)
 say how each part behaves, and where this page and the code disagree, the code wins.
 
 The engine, the protocol, and most of the decisions are Vercel Board's. Its own
@@ -50,7 +50,7 @@ agents ── /mcp ───┘
   revoking takes effect at once. Only the admin's token, a secret of the Worker, makes others.
 - **`mcp()`** keeps no session. Each tool is a few calls on the board's own API with the caller's
   token, so it can do nothing the token can't.
-- **`cf-board/worker`** puts these in one Worker, and the page behind a sign-in that keeps the token
+- **`boardlet/worker`** puts these in one Worker, and the page behind a sign-in that keeps the token
   in an HttpOnly cookie.
 
 ## Decisions
@@ -68,5 +68,5 @@ agents ── /mcp ───┘
 
 - Exporting a board, and restoring one.
 - OAuth for MCP clients that can't send a header.
-- Watchers and middleware in `cf-board/worker` without writing a Worker of your own.
+- Watchers and middleware in `boardlet/worker` without writing a Worker of your own.
 - How many agents one board takes. It isn't measured.

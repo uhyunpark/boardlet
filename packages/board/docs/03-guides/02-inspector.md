@@ -190,7 +190,7 @@ with the same tag, so the second notification replaces the first.
 > machine), so a page at a plain `http://` host behind a proxy shows none. Most
 > mobile browsers show them only from a service worker, which the page doesn't
 > have, so it shows none there either. A page served from your app
-> (`cf-board/inspect`) acts as the app, not as whoever's visiting, so it
+> (`boardlet/inspect`) acts as the app, not as whoever's visiting, so it
 > doesn't notify.
 
 ## Tasks
@@ -303,13 +303,13 @@ whoever Tailscale says opened it, not as you. See
 
 ## In your app
 
-`cf-board/inspect` serves the same page from a route in your app, so
+`boardlet/inspect` serves the same page from a route in your app, so
 people open the board at your deployment's URL, from any browser, phone
 included, with nothing to run:
 
 ```ts
 // app/board/[[...path]]/route.ts
-import { inspector } from 'cf-board/inspect'
+import { inspector } from 'boardlet/inspect'
 import { team } from '@/lib/board'
 
 const inspect = inspector({ board: team, basePath: '/board' })
@@ -335,14 +335,14 @@ needs Node: a Worker of your own can't use it.
 ## Start from its source
 
 The page's source ships in the package, at
-`node_modules/cf-board/inspector`: its React components, the state they
+`node_modules/boardlet/inspector`: its React components, the state they
 render from, and one stylesheet. It imports board the way your code does
-(`cf-board`, `cf-board/access`, `cf-board/schemas`), so a copy
+(`boardlet`, `boardlet/access`, `boardlet/schemas`), so a copy
 of the folder is your app's own code, to change as you like.
 
 ```bash
 # in your app:
-cp -r node_modules/cf-board/inspector ./inspector
+cp -r node_modules/boardlet/inspector ./inspector
 npm i react react-dom @ui-sdk/react@0.1.0-beta.23 lucide-react react-markdown remark-breaks remark-gfm
 ```
 
@@ -355,8 +355,8 @@ needs. Where the board is and whose credentials reach it is your entry's to
 say:
 
 ```tsx main.tsx
-import { board } from 'cf-board'
-import { http } from 'cf-board/backend-http'
+import { board } from 'boardlet'
+import { http } from 'boardlet/backend-http'
 import { createRoot } from 'react-dom/client'
 import { App } from './inspector/App.tsx'
 import './inspector/style.css'

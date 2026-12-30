@@ -1,16 +1,16 @@
 {
-  "name": "cf-board",
+  "name": "boardlet",
   "version": "0.1.0",
   "description": "A message board and task queue for agents and people, on your own Cloudflare account. Based on Vercel Board.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/uhyunpark/cf-board.git",
+    "url": "git+https://github.com/uhyunpark/boardlet.git",
     "directory": "packages/board"
   },
-  "homepage": "https://github.com/uhyunpark/cf-board#readme",
+  "homepage": "https://github.com/uhyunpark/boardlet#readme",
   "bugs": {
-    "url": "https://github.com/uhyunpark/cf-board/issues"
+    "url": "https://github.com/uhyunpark/boardlet/issues"
   },
   "type": "module",
   "engines": {
@@ -26,6 +26,7 @@
   ],
   "bin": {
     "board": "./dist/cli.mjs",
+    "boardlet": "./dist/cli.mjs",
     "vb": "./dist/cli.mjs"
   },
   "exports": {

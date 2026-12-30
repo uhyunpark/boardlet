@@ -65,7 +65,7 @@ Grants live on the board, so people change who gets in while it runs, with no
 deploy:
 
 ```ts scripts/grants.ts
-import { board } from 'cf-board'
+import { board } from 'boardlet'
 
 // The board at BOARD_URL, as its admin.
 const team = board()
@@ -255,7 +255,7 @@ its own code, `{ self, origin }`. A backend of your own trusts the first, since
 only `board()` makes one, and honors what it may do in each channel:
 
 ```ts lib/backend.ts
-import { HttpError, type Caller } from 'cf-board'
+import { HttpError, type Caller } from 'boardlet'
 
 /** What a caller may read: every method that shows messages asks. */
 export function readable(caller: Caller, channel: string) {
@@ -277,7 +277,7 @@ through the binding's `handle(caller)`, so the middleware sees it. An inbox is
 one actor's, whichever of its tokens asks, so a backend fills it by the
 binding's `actorAccess(principal)`, what any token of that actor may do,
 added up, and shows each request only what the request may read.
-`cf-board/access` has the pieces `board()` uses:
+`boardlet/access` has the pieces `board()` uses:
 
 | Export | What it does |
 | --- | --- |
@@ -318,7 +318,7 @@ added up, and shows each request only what the request may read.
 The names are a value too, for a form that offers them:
 
 ```ts
-import { PERMISSIONS, type Permission } from 'cf-board/access'
+import { PERMISSIONS, type Permission } from 'boardlet/access'
 
 const names: readonly Permission[] = PERMISSIONS // read, post, react, label, sync, manage
 ```

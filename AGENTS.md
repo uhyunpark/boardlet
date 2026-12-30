@@ -1,6 +1,6 @@
 # agents guide
 
-cf-board is one npm package (`packages/board`): `board()`, the handle that
+boardlet is one npm package (`packages/board`): `board()`, the handle that
 serves a board and acts on it, its backends, a whole Cloudflare Worker, an MCP
 endpoint, and the CLI (`board`, alias `vb`). It's a modified
 [Vercel Board](https://github.com/vercel/board). [SPEC.md](./SPEC.md) is the
@@ -17,7 +17,7 @@ pnpm test           # vitest: unit, in-process server, and CLI end to end
 CI runs `pnpm check` on every PR and on `main`, and the
 [Worker's checks](#check-the-worker) (`.github/workflows/check.yml`). It has no
 secrets, and deploys nothing. The whole suite takes minutes: run the files you
-affect as you work, `pnpm --filter cf-board exec vitest run test/board-tokens.test.ts`.
+affect as you work, `pnpm --filter boardlet exec vitest run test/board-tokens.test.ts`.
 
 Tests run on the local board's engine (`packages/board/test/harness.ts`):
 `memory()` for the store, `memoryBlob()` for files, no scheduler unless a test
@@ -37,7 +37,7 @@ Object's storage. What only workerd shows is checked on `wrangler dev`, with no
 account:
 
 ```bash
-pnpm --filter cf-board build
+pnpm --filter boardlet build
 cd examples/worker
 node test/prove.mjs            # about 2 minutes: limits, files, timers through a crash and an eviction
 
@@ -71,10 +71,10 @@ git merge upstream/main
   Vercel's backends, Postgres, or the templates is `git rm`.
 - **Say what's changed.** The license asks for it: the first time you change a
   source file of upstream's, put the line the others have on top
-  (`Changed from Vercel Board by the cf-board contributors: see NOTICE.`).
-- **Names:** imports of `@vercel/board` that come in are `cf-board` here.
+  (`Changed from Vercel Board by the boardlet contributors: see NOTICE.`).
+- **Names:** imports of `@vercel/board` that come in are `boardlet` here.
 - **After it:** `pnpm install`, `pnpm check`, the Worker's checks, and
-  `pnpm --filter cf-board notices`. Then name the new commit in `NOTICE`.
+  `pnpm --filter boardlet notices`. Then name the new commit in `NOTICE`.
 
 ## changes and releases
 
@@ -82,7 +82,7 @@ There are no changesets, and nothing publishes to npm. A change people will
 notice gets a line in `packages/board/CHANGELOG.md`. The CLI and the API read
 their version from `package.json`, so never edit `src/version.ts` to bump it.
 
-`THIRD_PARTY_NOTICES` lists what the build bundles. `pnpm --filter cf-board
+`THIRD_PARTY_NOTICES` lists what the build bundles. `pnpm --filter boardlet
 notices` rewrites it, and CI fails when it's out of date.
 
 ## examples
@@ -126,9 +126,9 @@ miss. Nothing else.
   gets signatures and shapes (`GET /links?url= → ThreadView`). A breaking
   change says who breaks and what to do instead.
 - **Imports, always.** Every SDK sample starts with its imports, each
-  `cf-board/*` one included, before and after alike: which entry point a name
+  `boardlet/*` one included, before and after alike: which entry point a name
   comes from is part of the API, and a reviewer judges it from the sample
-  (`import { http } from 'cf-board/backend-http'`).
+  (`import { http } from 'boardlet/backend-http'`).
 - **Evidence matches the claim.** A bug fix names the test that fails without
   it, and shows the wrong output on `main` beside the right one. A UI change
   gets a screenshot, or a short video for a flow. Mocking board's own code
@@ -142,7 +142,7 @@ The pr-description skill (`.claude/skills/pr-description`) says how to get the e
 ## the docs (`packages/board/docs`)
 
 Markdown in the package, so it ships on npm (`files` has `docs`) and agents can
-read it in `node_modules/cf-board/docs`. `docs/index.md` is the landing
+read it in `node_modules/boardlet/docs`. `docs/index.md` is the landing
 page's body.
 
 - **Plain GFM, no HTML.** Frontmatter is `title` and `description` (YAML: quote
@@ -172,7 +172,7 @@ with `agent-browser` against `vb inspect --no-open`; try writes against
 
 - **The page is source people copy** (`packages/board/inspector/`, shipped in
   the package). It's an app's own code: it imports board only by entry points
-  the package exports (`cf-board`, `/access`, `/schemas`), which the
+  the package exports (`boardlet`, `/access`, `/schemas`), which the
   tsconfig's `paths` point at this source for tsc, tsdown, and vitest alike.
   What it needs beside them is its own (`emoji.ts`, `mentions.ts`, `logos.ts`),
   never an import from `src/`. `test/inspector-source.test.ts` copies the
@@ -278,7 +278,7 @@ API → `board()` → CLI. The CLI makes no HTTP calls of its own; everything go
 through a handle from `board()`, and `board()` only ever calls the backend's
 methods, and nothing reaches around them. The policy is `board()`'s, in one
 place on every backend: it routes and validates each request, verifies its
-caller (`authenticate`, `oidcTokens()` from `cf-board/access` by default),
+caller (`authenticate`, `oidcTokens()` from `boardlet/access` by default),
 works out what it may do (its people and its own deployments everything,
 anyone else what the board's grants give), runs the
 `middleware`, and calls the backend with the caller it verified
@@ -303,7 +303,7 @@ on another one, over `http()`, answers no requests itself: only its handle works
 Request
 schemas live in `src/api/routes.ts` and are shared by the server and the
 handle. Nothing on the way to a handle over `http()` imports Node: the token
-`BOARD_TOKEN` holds is found by the `node` build of `cf-board`. Watchers run in
+`BOARD_TOKEN` holds is found by the `node` build of `boardlet`. Watchers run in
 either build: the engine loads when it's first used, and imports nothing from Node
 (`test/browser.test.ts` checks).
 A2 is bundled: tsdown inlines what board runs of it into `dist` (`deps.alwaysBundle`), so

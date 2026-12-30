@@ -13,7 +13,7 @@ importers:
 
   examples/worker:
     dependencies:
-      cf-board:
+      boardlet:
         specifier: workspace:*
         version: link:../../packages/board
     devDependencies:

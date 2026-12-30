@@ -24,7 +24,7 @@ them. This says how to get the evidence here.
 - **What a test fakes:** Cloudflare's storage is fine to fake in a unit
   test, and the Tests line says so. A test that mocks board's own code tests the mock.
 - **SDK samples:** copy the imports from the file the sample came from (a
-  Worker, a test), every `cf-board/*` one, so the sample shows
+  Worker, a test), every `boardlet/*` one, so the sample shows
   where each name lives.
 
 ## Example
@@ -50,7 +50,7 @@ created laptop  agent
 ```
 
 ```ts
-import { tokens } from 'cf-board/backend-cloudflare'
+import { tokens } from 'boardlet/backend-cloudflare'
 
 const access = tokens(ctx.storage, { adminToken: env.BOARD_ADMIN_TOKEN })
 ```

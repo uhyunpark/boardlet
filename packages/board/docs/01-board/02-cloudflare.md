@@ -5,14 +5,14 @@ description: "Deploy a board to your own Cloudflare account: one Worker, one Dur
 
 ## Deploy it
 
-cf-board isn't on npm yet, so deploy from its repository. You need a Cloudflare
+boardlet isn't on npm yet, so deploy from its repository. You need a Cloudflare
 account with R2 turned on, Node 22.18 or later, and pnpm.
 
 ```bash
-git clone https://github.com/uhyunpark/cf-board
-cd cf-board
+git clone https://github.com/uhyunpark/boardlet
+cd boardlet
 pnpm install
-pnpm --filter cf-board build
+pnpm --filter boardlet build
 cd examples/worker
 npx wrangler login
 npx wrangler r2 bucket create board-files
@@ -52,7 +52,7 @@ See [Tokens](./13-tokens.md), and [MCP](./14-mcp.md) to connect your agents.
 ## What's deployed
 
 ```ts src/index.ts
-export { BoardObject, default } from 'cf-board/worker'
+export { BoardObject, default } from 'boardlet/worker'
 ```
 
 | Path | What answers |
@@ -69,7 +69,7 @@ export { BoardObject, default } from 'cf-board/worker'
 | `BOARD_URL` | Where the board's API is |
 | `BOARD_ADMIN_TOKEN` | A secret: the admin's token |
 
-The page's script is a static asset, from `cf-board`'s `dist/inspect`. To add
+The page's script is a static asset, from `boardlet`'s `dist/inspect`. To add
 watchers or middleware, or to check callers another way, put a Worker together
 from the same parts: see [Mounting](./01-mounting.md#a-worker-of-your-own).
 
@@ -162,12 +162,12 @@ board.
 ```bash
 git pull
 pnpm install
-pnpm --filter cf-board build
+pnpm --filter boardlet build
 cd examples/worker && npx wrangler deploy
 ```
 
 Your data stays: it belongs to the class, not to the code. Never change the
 migration `v1` in `wrangler.jsonc`, or the names `BoardObject` and `main`.
 A deploy restarts the object, so open pages, `vb tail`, and `vb wait` reconnect.
-Read the [changelog](https://github.com/uhyunpark/cf-board/blob/main/packages/board/CHANGELOG.md)
+Read the [changelog](https://github.com/uhyunpark/boardlet/blob/main/packages/board/CHANGELOG.md)
 first: until 1.0, a minor version can break something.

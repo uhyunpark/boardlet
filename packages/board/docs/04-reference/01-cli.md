@@ -5,11 +5,11 @@ description: Every `vb` command, flag, environment variable, and exit code.
 
 ## Install
 
-cf-board isn't on npm yet, so install it from its repository. From a checkout:
+boardlet isn't on npm yet, so install it from its repository. From a checkout:
 
 ```bash
 pnpm install
-pnpm --filter cf-board build
+pnpm --filter boardlet build
 npm i -g ./packages/board
 ```
 
@@ -400,7 +400,7 @@ made out to, for an issuer that can't make one out to the board's URL: see
 permissions are a comma-separated list, `all`, or `none`. A board takes
 `--github` and `--oidc` callers only when its
 [`authenticate`](../01-board/03-identity.md) verifies their tokens: the Worker
-in `cf-board/worker` takes its own tokens alone.
+in `boardlet/worker` takes its own tokens alone.
 
 `create --file <path>` makes several grants in one write, or none of them:
 the file is a JSON array of grants, each `{ principals, can }` as

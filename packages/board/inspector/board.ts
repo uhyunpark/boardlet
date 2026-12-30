@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { useSyncExternalStore } from 'react'
 import {
   BoardError,
@@ -22,8 +22,8 @@ import {
   type SyncedView,
   type TaskView,
   type TypingView,
-} from 'cf-board'
-import { compileAccess } from 'cf-board/access'
+} from 'boardlet'
+import { compileAccess } from 'boardlet/access'
 import { toast } from './chrome.ts'
 import { listing } from './listing.ts'
 import * as store from './store.ts'

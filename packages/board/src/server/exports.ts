@@ -1,5 +1,5 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
-// What `cf-board` exports beside board(), the same in every build.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+// What `boardlet` exports beside board(), the same in every build.
 export type { AsOptions, Board, BoardOptions } from './board.ts'
 export type { Backend, BackendRoute, BoardBinding, Caller, Identity, InboxDelivery, ProtocolMethods, SelfCaller, Subscription, VerifiedCaller } from './backend.ts'
 export type { CallerRequest, Claims } from './auth.ts'

@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it, vi } from 'vitest'
 import { connect } from '../src/client/node.ts'
 import { board, HttpError, type Backend, type Caller } from '../src/server/index.ts'

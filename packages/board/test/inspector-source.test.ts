@@ -1,4 +1,4 @@
-// Changed from Vercel Board by the cf-board contributors: see NOTICE.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { execFile } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -69,7 +69,7 @@ describe('a copy of the inspector, in an app outside this package', () => {
   let app: string
 
   // The app: the folder as copied, an entry of its own, and its `node_modules`, where
-  // `cf-board` is this package as installed (its `exports`, its built files).
+  // `boardlet` is this package as installed (its `exports`, its built files).
   beforeAll(async () => {
     app = await mkdtemp(join(tmpdir(), 'board-inspector-copy-'))
     await cp(source, join(app, 'inspector'), { recursive: true })
@@ -83,8 +83,8 @@ describe('a copy of the inspector, in an app outside this package', () => {
     await writeFile(
       join(app, 'main.tsx'),
       [
-        "import { board } from 'cf-board'",
-        "import { http } from 'cf-board/backend-http'",
+        "import { board } from 'boardlet'",
+        "import { http } from 'boardlet/backend-http'",
         "import { createRoot } from 'react-dom/client'",
         "import { App } from './inspector/App.tsx'",
         '',
