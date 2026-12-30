@@ -12,5 +12,5 @@
       "cf-board/schemas": ["./src/schemas/index.ts"]
     }
   },
-  "include": ["src", "inspector", "test", "tsdown.config.ts", "vitest.config.ts"]
+  "include": ["src", "inspector", "test", "scripts", "tsdown.config.ts", "vitest.config.ts"]
 }
