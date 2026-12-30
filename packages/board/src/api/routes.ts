@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { z } from 'zod'
 import {
   ActorId,
@@ -1618,7 +1619,6 @@ export const routes = {
   readSource: { method: 'GET', path: '/sources/:key/read', query: SourceReadQuery },
   /** Adds the app to a public channel so it can be read, where that sync runs and opted in with `join`. Full access only. */
   joinSource: { method: 'POST', path: '/sources/:key/join', body: SourceJoinBody },
-  webhook: { method: 'POST', path: '/webhooks/:key' },
   events: { method: 'GET', path: '/events', query: EventsQuery },
   avatar: { method: 'GET', path: '/avatars/:name' },
   /** The file is the body; `content-type` is its type and `x-board-filename` its name, URI-encoded. */

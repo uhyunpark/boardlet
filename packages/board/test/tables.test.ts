@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -7,14 +8,14 @@ import type { BoardEvent } from '../src/contract/events.ts'
 import { foldActors, foldMessages, foldSync, type ActorsState, type Message, type MessagesState, type SyncState } from '../src/contract/folds.ts'
 import { compileFilter, readableFilter, toMessageFilter } from '../src/server/feed.ts'
 import type { ParsedFilters } from '../src/api/routes.ts'
+import { durableSqlite } from '../src/store/durable-sqlite.ts'
 import { memory } from '../src/store/memory.ts'
 import { sqliteDb } from '../src/store/sqlite-db.ts'
 import { sqlite } from '../src/store/sqlite.ts'
 import { project } from '../src/store/project.ts'
 import { sqlTables } from '../src/store/sql.ts'
-import { postgresStore } from '../src/store/postgres.ts'
-import { freshPoolWithTables, POSTGRES } from './postgres-harness.ts'
 import type { BoardStore, MessageTables } from '../src/store/types.ts'
+import { durableStorage } from './durable-storage.ts'
 
 /** A small seeded generator, so a failing history can be replayed. */
 function random(seed: number) {
@@ -588,19 +589,11 @@ const tablesOf = (store: BoardStore): MessageTables => ({ ...store.tables, close
 const dir = mkdtempSync(join(tmpdir(), 'board-tables-'))
 let opened = 0
 
-/** The tables on a database of their own, as `postgres()` keeps them. */
-async function postgresTables(): Promise<MessageTables> {
-  const pool = await freshPoolWithTables()
-  const store = postgresStore(pool)
-  // Each test's database goes when it's done with it, not with the file: PGlite's are in memory.
-  return { ...store.tables, close: async () => (await store.close(), await pool.end()) }
-}
-
-/** The tables as a board keeps them: SQLite in a file, `memory()`, or Postgres. */
+/** The tables as a board keeps them: SQLite in a file or a Durable Object, or `memory()`. */
 const BACKENDS: { name: string; open: () => Promise<MessageTables>; enabled: boolean }[] = [
   { name: 'SQLite, in a file', open: async () => tablesOf(sqlite({ path: join(dir, `${++opened}.db`) })), enabled: true },
+  { name: "a Durable Object's SQLite", open: async () => tablesOf(durableSqlite(durableStorage().storage)), enabled: true },
   { name: 'memory()', open: async () => tablesOf(memory()), enabled: true },
-  { name: POSTGRES, open: postgresTables, enabled: true },
 ]
 
 afterAll(() => rmSync(dir, { recursive: true, force: true }))

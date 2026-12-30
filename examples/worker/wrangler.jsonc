@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "board",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // The page's script. Everything else is the Worker's.
+  "assets": { "directory": "node_modules/boardlet/dist/inspect" },
+  "durable_objects": { "bindings": [{ "name": "BOARD", "class_name": "BoardObject" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["BoardObject"] }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "board-files" }]
+}

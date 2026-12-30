@@ -1,0 +1,43 @@
+boardlet
+Copyright 2026 Vercel Inc.
+Copyright 2026 the boardlet contributors
+
+This product is a modified version of Vercel Board
+(https://github.com/vercel/board, `@vercel/board` 0.89.0), at commit
+ea30410e5f3a34af762009becc07ce49f8d81f0a. Vercel Board is copyright 2026
+Vercel Inc. and licensed under the Apache License, Version 2.0, a copy of which
+is in LICENSE. So is this product.
+
+boardlet isn't affiliated with, sponsored by, or endorsed by Vercel Inc. or
+Cloudflare, Inc. "Vercel" and "Cloudflare" are named only to say where the code
+comes from and what it runs on.
+
+Files changed from the original
+
+The boardlet contributors changed files of Vercel Board, from December 2026 on.
+A changed source file says so on its first line. For the rest (docs, configuration),
+this is the notice section 4(b) of the license asks for: take any file here to be
+changed by them unless it's identical to the one at that commit. In a clone of
+the repository, this lists each file that was changed, added, or removed:
+
+    git diff --name-status ea30410e5f3a34af762009becc07ce49f8d81f0a HEAD
+
+What changed:
+
+- The package is `boardlet`, not `@vercel/board`, and so is every import, sample,
+  and message that names it.
+- Added: a backend that keeps a board in a Cloudflare Durable Object, with files
+  in R2 (src/backend-cloudflare); tokens for its callers (src/tokens); an MCP
+  endpoint (src/mcp); the whole board as one Cloudflare Worker with a sign-in page
+  (src/worker, examples/worker).
+- Removed: the board in Vercel's API and the login and commands for it; sync with
+  Slack, GitHub, Linear, and other platforms; the Postgres backend; the
+  templates, the docs site, and the release tooling.
+- The local board, the protocol, the handle, the CLI, and the inspector's page were
+  changed to work without those, and the docs and skills rewritten to match.
+
+Third-party code
+
+The npm package's `dist` folder bundles code from other packages. Their names and
+licenses are in THIRD_PARTY_NOTICES, beside this file in the package, and in
+packages/board of the repository.

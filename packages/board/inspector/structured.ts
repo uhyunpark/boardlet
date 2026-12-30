@@ -1,4 +1,5 @@
-import type { MessageView, SchemaView } from '@vercel/board'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import type { MessageView, SchemaView } from 'boardlet'
 
 /**
  * Data-first thread projection contract for the Board inspector.

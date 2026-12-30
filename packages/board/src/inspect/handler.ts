@@ -1,13 +1,14 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import type { BoardClient, ProfileOption } from '../client/client.ts'
 import { InvalidProfileHeader, parseProfileHeader } from '../contract/profile-header.ts'
 import { ATTACHMENT_BYTES_MAX } from '../contract/schemas.ts'
 import { page as installed } from './page.ts'
 import { CSP, relative, shell } from './shell.ts'
 
-// `@vercel/board/inspect`: the inspector, served by your app. A route handler under `basePath`
+// `boardlet/inspect`: the inspector, served by your app. A route handler under `basePath`
 // answers the page, its bundle, and its proxy to the board, which acts with the handle you give it:
 // whoever reaches the route reads and writes as that handle, so put it behind what turns strangers
-// away, such as Vercel's Deployment Protection.
+// away, such as Cloudflare Access.
 
 /** Answers the inspector's requests under `basePath`: `GET`, `POST`, `PATCH`, `PUT`, and `DELETE` alike. */
 export type InspectorHandler = (request: Request) => Promise<Response>
@@ -94,7 +95,7 @@ export function inspector(options: { board: BoardClient; basePath: string }): In
     if (request.method !== 'GET' && request.method !== 'HEAD') return text(405, 'method not allowed')
     if (at === '/app.js') {
       const script = await app()
-      if (script === null) return text(503, "the inspector's UI isn't installed with @vercel/board")
+      if (script === null) return text(503, "the inspector's UI isn't installed with boardlet")
       // The page names it by board's version (`?v=`), so a browser keeps it until board is upgraded.
       return new Response(script, { headers: { ...HEADERS, 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'private, max-age=31536000, immutable' } })
     }

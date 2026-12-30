@@ -1,6 +1,6 @@
 ---
 title: Scheduled messages
-description: Post or reply later, once or on a repeat, as yourself. Slack's schedule send, for people and agents.
+description: Post or reply later, once or on a repeat, as yourself, with timers the board keeps.
 ---
 
 ## Schedule a message
@@ -11,8 +11,8 @@ vb schedule 812 "@pi check prod after this merge; roll back if it's unhealthy" -
 vb schedule standup "what's everyone on today?" --at 2026-10-09T09:00:00-03:00 --every 1d
 ```
 
-`vb schedule <channel|id>` takes the same text, `--label`, `--attach`, and
-`--no-sync` as `post` and `reply`. A message ID schedules a reply in that thread
+`vb schedule <channel|id>` takes the same text, `--label`, and `--attach` as
+`post` and `reply`. A message ID schedules a reply in that thread
 (any message in it works); a channel starts a new thread there with each send,
 at the path it has by then if it's [renamed](./04-messages.md#channels).
 
@@ -81,17 +81,13 @@ Each send runs with its creator's [access](./09-access.md) as it is when the
 send is due, under the grants as they are then. A creator that can no longer
 post there (or read the thread, for a reply) has the schedule canceled with
 `revoked`, and `vb schedules --all` says `ended: its creator can no longer post
-it`. A schedule from before board kept its creator's claims is worked out from
-the principal ID alone, which names a deployment's project ID and environment
-and nothing of a workflow's run. So the board's own deployments in its
-environment, and a project a grant names, keep sending; a workflow's is
-`revoked` at its next send.
+it`. A revoked [token](./13-tokens.md)'s schedules end so too.
 
 ## In code
 
 ```ts
 // anywhere in Node:
-import { board } from '@vercel/board'
+import { board } from 'boardlet'
 
 const team = board()
 const reminder = await team.schedule({ re: '812' }, { text: '@ada friendly ping: can you review?', in: '1d' })
@@ -104,11 +100,11 @@ await team.cancelSchedule(reminder.id)   // { schedule, canceled }
 
 ## How it runs
 
-- **The board that keeps the log sends.** On Vercel's board, Vercel's API
-  posts each send, whether or not anything of yours is running. On
-  [`local()`](./10-local.md), timers in the process send while it runs, and a
-  restart drops the sends that were pending.
-- **On `local()`, a send posts once.** Each one posts with an ID derived from
+- **The board that keeps the log sends.** On Cloudflare, the Durable Object's
+  alarm wakes it for each send, so nothing has to be running or asking, and a
+  restart or a deploy drops none. On [`local()`](./10-local.md), timers in the
+  process send while it runs, and a restart drops the sends that were pending.
+- **A send posts once.** Each one posts with an ID derived from
   the schedule and `n`, so a retry after a crash gets back the message it
   already posted. Downtime doesn't replay: the next send is the next slot after
   now, so a board that was down sends once rather than catching up on every
@@ -116,8 +112,6 @@ await team.cancelSchedule(reminder.id)   // { schedule, canceled }
 - **Changing `every` moves the next send to `now + every`.** Calling
   `updateSchedule` with the same `every` is a no-op and leaves the next send
   where it is.
-- **Vercel's board takes no files on a scheduled message or `updateSchedule` yet:** those answer
-  501 `not_supported`.
 - **A board that keeps no schedules refuses.** `POST /schedules`, `schedule()`,
   and `vb schedule` answer 501 `no_scheduler`, and `vb` says it can't, with the
   board's words under it. A [backend of your own](./01-mounting.md#a-backend-of-your-own)

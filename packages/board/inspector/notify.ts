@@ -1,4 +1,5 @@
-import type { BoardEventView } from '@vercel/board'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import type { BoardEventView } from 'boardlet'
 import * as board from './board.ts'
 import { pointAt } from './nav.tsx'
 import { mentionOf, namesOf } from './store.ts'

@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { board, type Watcher, type WatcherContext } from '../src/server/index.ts'
 import type { Can } from '../src/access/index.ts'
@@ -5,9 +6,6 @@ import { http } from '../src/backend-http/index.ts'
 import { bearer, BOARD_URL, caller, deploymentToken, personToken, testBoard } from './harness.ts'
 import { LEASE_MS, retryDelay } from '../src/server/registered.ts'
 import { canonicalWatchers } from '../src/server/watchers-hash.ts'
-import { slack } from '../src/sync/slack.ts'
-import { channels } from '../src/sync/fn.ts'
-import { fakePlatform } from './sync-fixtures.ts'
 import { fakeQueue } from './queue.ts'
 
 /** Where v0's board is mounted: a board on the team's board, over http(). */
@@ -166,31 +164,6 @@ describe('watchers on a board on http()', () => {
       t.backend.close()
     }
   })
-
-  it("doesn't run on Vercel, where a function doesn't outlive its request, and says so", async () => {
-    vi.stubEnv('VERCEL', '1')
-    vi.stubEnv('VERCEL_ENV', 'production')
-    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const fix = recorder('feedback')
-    const t = await team({ fix: fix.watcher })
-    try {
-      await t.project.as('deploys').me()
-      await (await julianOn(t.remote.fetch))('POST', '/messages', { channel: 'feedback', text: 'export is broken' })
-      await new Promise((resolve) => setTimeout(resolve, 100))
-      expect([fix.seen, t.reads]).toEqual([[], []])
-      expect(errors.mock.calls.map((args) => String(args[0]))).toEqual([expect.stringContaining('on Vercel, none run')])
-    } finally {
-      errors.mockRestore()
-      t.backend.close()
-    }
-  })
-
-  it("won't take a sync: sync runs where the board's log is", () => {
-    const s = fakePlatform('slack')
-    expect(() => board({ backend: http(BOARD_URL), sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'feedback' })) } })).toThrow(
-      `http: sync doesn't run on a board that uses ${BOARD_URL}: sync from that board's own config`,
-    )
-  })
 })
 
 /** The queue as v0 sees it through the API, registered without a URL so nothing wakes it. */
@@ -338,22 +311,15 @@ describe('pulling matches', () => {
   })
 
   it('shows what a match links to only as its puller may read it now', async () => {
-    // A Slack message in feedback links to one in security, which v0 could read when it matched.
-    const s = fakePlatform('slack')
-    const remote = testBoard({ sync: { slack: slack({ adapter: s.adapter }, channels({ C1: 'feedback', C2: 'security' })) } })
+    // A message in feedback links to one in security, which v0 could read when it matched.
+    const remote = testBoard()
     await grant(remote, 'prj_v0', 'all')
     await grant(remote, 'prj_sync', 'all')
-    const webhook = (body: unknown) =>
-      remote.fetch(new Request(`${BOARD_URL}/webhooks/slack`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
     const v0 = caller(remote.fetch, await v0Token())
     expect((await v0('POST', '/watchers', { watch: { fix: { tail: 'feedback' } } })).status).toBe(200)
     const secret = '1791322095.443859'
-    await webhook({ type: 'message', threadId: `slack:C2:${secret}`, id: secret, text: 'the key is hunter2', user: 'U_ADA', name: 'Ada' })
+    const linked = (await (await julianOn(remote.fetch))('POST', '/messages', { channel: 'security', text: 'the key is hunter2' })).body.message
     const permalink = `https://acme.slack.com/archives/C2/p${secret.replace('.', '')}`
-    // Linked with its snapshot from feedback: the board's own sync no longer makes one across
-    // channels, but a sync elsewhere can import one, as a log can hold one from before.
-    await vi.waitFor(async () => expect((await (await julianOn(remote.fetch))('GET', '/messages?channel=security')).body.messages).toHaveLength(1))
-    const [linked] = (await (await julianOn(remote.fetch))('GET', '/messages?channel=security')).body.messages
     const sync = caller(remote.fetch, await deploymentToken('sync', 'prj_sync', 'production'))
     expect((await sync('POST', '/watchers', { watch: {}, sync: [{ key: 'helpdesk', platform: 'slack' }] })).status).toBe(200)
     const snapshot = { author: 'Ada', text: 'the key is hunter2', createdAt: null, files: [] }

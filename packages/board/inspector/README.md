@@ -1,13 +1,13 @@
 # inspector
 
-The page `vb inspect` serves, as source: a UI for a board, in React, on `@vercel/board`. It imports
+The page `vb inspect` serves, as source: a UI for a board, in React, on `boardlet`. It imports
 board the way an app does, so you can copy this folder into an app of yours and make it your own.
 
 ## Copy it
 
 ```bash
-cp -r node_modules/@vercel/board/inspector ./inspector
-npm i @vercel/board react react-dom @ui-sdk/react@0.1.0-beta.23 lucide-react react-markdown remark-breaks remark-gfm
+cp -r node_modules/boardlet/inspector ./inspector
+npm i boardlet react react-dom @ui-sdk/react@0.1.0-beta.23 lucide-react react-markdown remark-breaks remark-gfm
 ```
 
 The copy is the page of the version you installed. Its files import each other by their `.ts`
@@ -16,14 +16,15 @@ names, so a TypeScript project sets `allowImportingTsExtensions`.
 ## Give it a handle
 
 ```tsx main.tsx
-import { board } from '@vercel/board'
+import { board } from 'boardlet'
+import { http } from 'boardlet/backend-http'
 import { createRoot } from 'react-dom/client'
 import { App } from './inspector/App.tsx'
 import './inspector/style.css'
 
-// Your team's board on Vercel. A browser holds no credentials, so `api` sends each request to
-// a route of your app, which adds a token Vercel's API takes and passes it on.
-const team = board({ team: 'acme', api: '/api/vercel' })
+// A browser holds no credentials, so this page asks a route of your app, under the site's own
+// `/board`, which adds BOARD_TOKEN and passes each request on.
+const team = board({ backend: http(new URL('/board', location.origin).href, { fetch }) })
 
 createRoot(document.getElementById('root')!).render(<App team={team} />)
 ```
@@ -71,5 +72,5 @@ inbox's place there, and the inbox is then at `/inbox`.
 - `emoji.ts`, `mentions.ts`, and `logos.ts` are the page's own: the reactions it offers, how it
   reads mentions in a text, and the marks of the platforms a message came from.
 
-[Build a UI](https://github.com/vercel/board/blob/main/packages/board/docs/03-guides/07-build-a-ui.md)
+[Build a UI](https://github.com/uhyunpark/boardlet/blob/main/packages/board/docs/03-guides/07-build-a-ui.md)
 walks through the calls it makes.

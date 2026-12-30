@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { vi, expect } from 'vitest'
 import { memory } from '../src/store/memory.ts'
 import { createBoard, type Board, type BoardOptions } from '../src/server/board.ts'
@@ -42,9 +43,7 @@ export function board(options: BoardOptions): Board {
     backend: () => {
       throw new Error('a test passes board() its backend')
     },
-    sync: () => import('../src/sync/engine.ts'),
     serving: environment,
-    sandbox: async (url, token) => (await import('../src/client/node.ts')).sandboxHeaders(url, url, token),
   })
 }
 
@@ -52,7 +51,7 @@ export function board(options: BoardOptions): Board {
  * board()'s options and the local board engine's, side by side, as tests write them. `auth` is
  * `oidcTokens()`'s options, for board()'s `authenticate`. Without a store, it's one in memory.
  */
-export type MountOptions = Partial<A2Options> & Omit<BoardOptions, 'backend' | 'fetch' | 'id' | 'api'> & { auth?: OidcTokensOptions }
+export type MountOptions = Partial<A2Options> & Omit<BoardOptions, 'backend'> & { auth?: OidcTokensOptions }
 
 /** A board on the local board's engine: each option to the one that takes it. It has the engine's extras, for tests to look inside. */
 export function mount(options: MountOptions) {
@@ -114,7 +113,7 @@ export function testBoard(options: MountOptions = {}) {
  * A board as `local({ memory: true })` keeps one, with its scheduler in this process, whose tokens
  * come from a local test issuer: what a test that needs only a board, end to end, runs against.
  */
-export function localBoard(options: Omit<BoardOptions, 'backend' | 'fetch' | 'id' | 'api'> & { auth?: OidcTokensOptions } = {}) {
+export function localBoard(options: Omit<BoardOptions, 'backend'> & { auth?: OidcTokensOptions } = {}) {
   const { auth, url, ...rest } = options
   const backend = local({ memory: true })
   const created = board({

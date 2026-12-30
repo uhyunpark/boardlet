@@ -1,4 +1,5 @@
-import type { InboxItemView } from '@vercel/board'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import type { InboxItemView } from 'boardlet'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { createBoardClient, type BoardClient } from '../src/client/client.ts'
 import { BOARD_URL, personToken, testBoard } from './harness.ts'

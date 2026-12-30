@@ -1,6 +1,7 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import type { Board } from '@vercel/board'
+import type { Board } from 'boardlet'
 import { Activity } from './activity.tsx'
 import * as board from './board.ts'
 import { Channel } from './channel.tsx'
@@ -9,7 +10,6 @@ import { NameGate } from './gate.tsx'
 import { Inbox } from './inbox.tsx'
 import { Jump, useJump } from './jump.tsx'
 import type { RowOptions } from './message.tsx'
-import { useMirrors } from './mirror.tsx'
 import { here, mountAt, navigate, oldLink, route, useLocation, useNow, type Page } from './nav.tsx'
 import { notifyMentions } from './notify.ts'
 import { Settings } from './settings.tsx'
@@ -71,7 +71,6 @@ export function App({
   const [naming, setNaming] = useState(board.needsName)
   // Mentions of you notify from the first live event on.
   useEffect(() => notifyMentions(), [])
-  useMirrors()
   useEffect(() => {
     if (!naming) board.boot().catch((error: Error) => setFailed(error.message))
   }, [naming])

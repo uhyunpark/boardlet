@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
 import { setFlagsFromString } from 'node:v8'
@@ -6,12 +7,12 @@ import { describe, expect, it } from 'vitest'
 import { compileAccess, FULL_ACCESS, InvalidCan } from '../src/access/index.ts'
 import { caller, personToken, testBoard } from './harness.ts'
 
-// What `@vercel/board/access` gives a backend that decides access itself, as Vercel's API does.
+// What `boardlet/access` gives a backend that decides access itself, as Vercel's API does.
 
 setFlagsFromString('--expose-gc')
 const gc = runInNewContext('gc') as () => void
 
-describe('@vercel/board/access', () => {
+describe('boardlet/access', () => {
   it('throws an InvalidCan, code invalid_can, for a can that does not parse', () => {
     for (const can of [{ 'feedback/*': ['post'] }, ['write'], { 'Not A Channel': ['read'] }] as never[]) {
       let thrown: unknown
@@ -46,12 +47,12 @@ describe('@vercel/board/access', () => {
   })
 })
 
-describe('parseCan, from @vercel/board/access', () => {
+describe('parseCan, from boardlet/access', () => {
   it("parses and refuses an x-board-can header exactly as the board does, from the package an app installs", async () => {
     // Resolved as an app resolves it, through the package's exports, to what the build put there.
     const require = createRequire(import.meta.url)
-    expect(require.resolve('@vercel/board/access')).toMatch(/dist\/access\.mjs$/)
-    const access = (await import(pathToFileURL(require.resolve('@vercel/board/access')).href)) as typeof import('../src/access/index.ts')
+    expect(require.resolve('boardlet/access')).toMatch(/dist\/access\.mjs$/)
+    const access = (await import(pathToFileURL(require.resolve('boardlet/access')).href)) as typeof import('../src/access/index.ts')
     const { fetch } = testBoard()
     const token = await personToken()
     const headers = [

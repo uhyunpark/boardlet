@@ -1,6 +1,7 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { ListFilter, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import type { MessageView } from '@vercel/board'
+import type { MessageView } from 'boardlet'
 import * as board from './board.ts'
 import { Composer } from './composer.tsx'
 import { describe } from './filters.tsx'
@@ -130,7 +131,7 @@ export function Tasks(props: { state: State; now: number; lead: ReactNode; where
         channels={Object.keys(state.channels).sort()}
         {...(filter.channel && !filter.channel.endsWith('/') ? { channel: filter.channel } : {})}
         tasks={{ state, always: true }}
-        onSend={({ text, noSync, channel, labels, files, task }) => void board.send({ channel, re: null, text, noSync, labels, files, ...(task ? { task } : {}) })}
+        onSend={({ text, channel, labels, files, task }) => void board.send({ channel, re: null, text, labels, files, ...(task ? { task } : {}) })}
       />
     </>
   )

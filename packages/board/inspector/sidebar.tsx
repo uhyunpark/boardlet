@@ -1,15 +1,15 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { Activity, Check, ChevronDown, ChevronRight, ChevronsUpDown, Inbox, ListTodo, Lock, PanelLeftClose, Plus, Search, Settings } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Me } from '@vercel/board'
+import type { Me } from 'boardlet'
 import * as board from './board.ts'
 import { toast } from './chrome.ts'
 import { fold, useFolded } from './folds.ts'
 import { JUMP_KEYS } from './jump.tsx'
 import { Avatar } from './message.tsx'
-import { SlackMark, slackOf } from './mirror.tsx'
 import { inboxAt, Link, navigate, useLocation, useNow, type Page, type Route } from './nav.tsx'
 import { groupOf, groupsOver, held, nest, type Group } from './nest.ts'
-import { itemUnread, mirrorOf, namesOf, openTasks, threadItem, threadsHeld, unreadIn, type State } from './store.ts'
+import { itemUnread, namesOf, openTasks, threadItem, threadsHeld, unreadIn, type State } from './store.ts'
 import { ContextMenuArea, Menu, MenuItem, MenuSeparator } from './ui.tsx'
 import { boardWords, firstLine, shownName, unmarked, withNames } from './words.ts'
 
@@ -49,7 +49,6 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
   const copy = (text: string) => void navigator.clipboard.writeText(text).then(() => toast(`Copied ${text}`))
   const row = (path: string) => {
     const news = waits(path)
-    const mirror = mirrorOf(state, path)
     const under = threads.get(path) ?? []
     const shut = folded.includes(threadsOf(path))
     return (
@@ -67,11 +66,6 @@ export function Sidebar({ state, current, pages = [], onCollapse, onJump }: { st
             <Link to={`/c/${path}`} className="link" current={path === active && open === null} title={path}>
               <span className="hash">#</span>
               <span className="name">{path.slice(path.lastIndexOf('/') + 1)}</span>
-              {mirror?.state === 'active' && (
-                <span className="mirrored" title={`Mirrored in ${slackOf(mirror)}`}>
-                  <SlackMark size={11} />
-                </span>
-              )}
             </Link>
             {under.length > 0 && (
               <button type="button" className="fold" aria-expanded={!shut} aria-label={`Threads in ${path}`} title={shut ? 'Show its threads' : 'Hide its threads'} onClick={() => fold(here, [threadsOf(path)], !shut)}>

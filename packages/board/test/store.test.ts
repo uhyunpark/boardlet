@@ -423,6 +423,13 @@ describe('the inspector store', () => {
     expect(store.nameOf(state, 'local:user:ada')).toBe('ada')
   })
 
+  it('names a principal known only by its profiles as they say whose they are', () => {
+    const laptop = 'vercel:project:prj_laptop:production'
+    const state: store.State = { ...start, actors: { [`${laptop}+codex`]: { kind: 'agent', handle: 'laptop/codex', name: 'codex', avatar: null, via: { name: 'laptop', environment: 'production' } } } }
+    expect(store.nameOf(state, laptop)).toBe('laptop')
+    expect(store.nameOf(state, `${laptop}+claude`)).toBe('claude via laptop')
+  })
+
   const schema = (name: string, version: number, overrides: Partial<SchemaView> = {}): SchemaView => ({
     id: `${name}@${version}`,
     name,

@@ -1,4 +1,5 @@
-import type { InboxItemView, MessageView } from '@vercel/board'
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+import type { InboxItemView, MessageView } from 'boardlet'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import type { Me } from '../src/api/routes.ts'

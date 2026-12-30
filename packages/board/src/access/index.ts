@@ -1,4 +1,5 @@
-// `@vercel/board/access`: who may use a board, and what each may do in which channels. Backend-agnostic:
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+// `boardlet/access`: who may use a board, and what each may do in which channels. Backend-agnostic:
 // `oidcTokens()` (board()'s verifier by default), and the pieces it decides with.
 export {
   type Authenticate,

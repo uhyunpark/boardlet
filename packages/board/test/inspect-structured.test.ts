@@ -1,5 +1,6 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
-import type { MessageView } from '@vercel/board'
+import type { MessageView } from 'boardlet'
 import { NO_PROJECTORS, resolveSectionDisclosure, runThreadProjectors, sectionHasMessage, syncFrozenProjection, unreadReplyIds, type ThreadProjector, type ThreadSection } from '../inspector/structured.ts'
 
 function msg(id: string, overrides: Partial<MessageView> = {}): MessageView {

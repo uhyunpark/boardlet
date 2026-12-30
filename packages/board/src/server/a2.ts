@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { createHash } from 'node:crypto'
 import type { z } from 'zod'
@@ -41,8 +42,8 @@ import { derivedId, isKeyIdOf } from '../client/ids.ts'
 import { DroppedError, MIDDLEWARE_ACTOR } from './middleware.ts'
 import { VERSION } from '../version.ts'
 
-/** What a board kept here answers a managed sync's routes: it runs none, and Vercel's board does. */
-const noManagedSync = () => new HttpError(501, 'no_managed_sync', "this board runs no syncs of its own: Vercel's board does, and a board kept here syncs what board({ sync }) names")
+/** What the protocol's managed-sync routes answer here: this board runs none. */
+const noManagedSync = () => new HttpError(501, 'no_managed_sync', 'this board runs no syncs of its own')
 
 /**
  * The engine behind `local()`, internal: a board on A2's log, and what runs it. Who may use it,

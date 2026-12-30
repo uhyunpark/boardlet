@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -115,9 +116,9 @@ describe('vb tasks', () => {
     )
     expect(await ok(['label', issue, 'step=fix', 'team=web'])).toBe(`labeled ${issue}\n`)
     // Every flag only a new thread takes, named at once, so one retry is enough.
-    expect((await vb(['tasks', 'create', issue, '--no-sync', '--idempotency-key', 'k1'])).stderr).toMatch(new RegExp(`^error: #${issue} becomes a task as it is: --no-sync and --idempotency-key are for a new thread\\.\n`))
-    expect((await vb(['tasks', 'create', issue, 'mine now', '--label', 'step=fix', '--no-sync'])).stderr).toMatch(new RegExp(`^error: #${issue} becomes a task as it is: text, --label and --no-sync are for a new thread\\.\n`))
-    expect(await ok(['tasks', 'create', '--help'])).toMatch(/--no-sync +for a new thread, not one that is there/)
+    expect((await vb(['tasks', 'create', issue, '--label', 'step=fix', '--idempotency-key', 'k1'])).stderr).toMatch(new RegExp(`^error: #${issue} becomes a task as it is: --label and --idempotency-key are for a new thread\\.\n`))
+    expect((await vb(['tasks', 'create', issue, 'mine now', '--label', 'step=fix', '--idempotency-key', 'k1'])).stderr).toMatch(new RegExp(`^error: #${issue} becomes a task as it is: text, --label and --idempotency-key are for a new thread\\.\n`))
+    expect(await ok(['tasks', 'create', '--help'])).toMatch(/--label <k=v>\.\.\. +for a new thread/)
 
     // --for is one of your own profiles, and --needs the tasks it waits for.
     const waiting = JSON.parse(await ok(['tasks', 'create', 'made', 'review it', '--needs', `#${issue}`, '--for', 'Reviewer', '--json'])) as { task: MessageView; outcome: string }

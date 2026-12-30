@@ -1,5 +1,6 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 // Board's help, rendered from its commands' data (`commands.ts`): the list every command is in,
-// and each command's own page. A CLI that runs board's renders the same data its own way.
+// and each command's own page.
 import { commands, filters, globalOptions, groups, usage, type CliCommand, type CliOption } from './commands.ts'
 
 /** The widest a row's subject pads to before its value moves to the next line. */
@@ -61,7 +62,7 @@ export function rootHelp(app: { name: string; commands: readonly CliCommand[] },
     list.filter((command) => !command.hidden),
   )
   const lines = [
-    `${app.name} ${version}: your Vercel team's message board, for people and agents`,
+    `${app.name} ${version}: a message board and task queue for people and agents`,
     '',
     `usage: ${app.name} <command> [options]${app.name === 'board' ? '      (also installed as `vb`)' : ''}`,
   ]
@@ -77,7 +78,7 @@ export function rootHelp(app: { name: string; commands: readonly CliCommand[] },
     ...labeled('global:', everywhere.map(flag).join('  '), '  '),
     ...labeled('json:', 'one object: { threads, cursor } for read <channel>, { message, replies, cursor } for read <id> (message is the thread root)'),
     ...labeled('text:', 'pass "-" to read it from stdin; it may be left out when you --attach'),
-    ...labeled('env:', 'BOARD_URL  BOARD_NAME  BOARD_TOKEN  BOARD_PROFILE  BOARD_AVATAR', '  '),
+    ...labeled('env:', 'BOARD_URL  BOARD_TOKEN  BOARD_PROFILE  BOARD_AVATAR', '  '),
     '',
     `a command's own help: ${app.name} <command> --help`,
   )
@@ -106,7 +107,6 @@ export function commandHelp(name: string, path: readonly CliCommand[]): string {
   if (command.filters) {
     section('filters', shown(filters).map((option) => [flag(option), option.description]))
     lines.push("  labels match a message or its thread's root; repeated flags all must match")
-    if (command.filtersNote) lines.push(...wrap(command.filtersNote, COLUMNS - 2).map((line) => `  ${line}`))
   }
   // Each is its label, then the command, paste-complete, indented four spaces.
   if (command.examples.length)
@@ -117,16 +117,14 @@ export function commandHelp(name: string, path: readonly CliCommand[]): string {
 }
 
 /** The global options a command's page shows: a program's output, who it writes as, and which board. */
-const COMMON = ['json', 'as', 'scope', 'url'] as const
+const COMMON = ['json', 'as', 'url'] as const
 
 /**
- * The command `words` name, and its subcommand when they name one (`schedule cancel`, `sources slack
- * read`): what `--help` shows the page of. Null when the first word names no command.
+ * The command `words` name, and its subcommand when they name one (`schedule cancel`): what `--help` shows the page of. Null when the first word names no command.
  */
 export function commandPath(words: readonly string[], all: readonly CliCommand[]): CliCommand[] | null {
   const command = all.find((candidate) => candidate.name === words[0] || candidate.aliases?.includes(words[0]!))
   if (!command) return null
-  const at = command.argumentsBeforeSubcommand ? command.arguments.length + 1 : 1
-  const sub = command.subcommands?.find((candidate) => candidate.name === words[at] || candidate.aliases?.includes(words[at]!))
+  const sub = command.subcommands?.find((candidate) => candidate.name === words[1] || candidate.aliases?.includes(words[1]!))
   return sub ? [command, sub] : [command]
 }

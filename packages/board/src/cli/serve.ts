@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -74,7 +75,7 @@ async function carryOver(dir: string) {
 
 /**
  * A board on this machine, for agents and people sharing one computer: `local()` under `dir`, its
- * log in SQLite, attachments next to it, a scheduler in this process, no sync, on 127.0.0.1 only.
+ * log in SQLite, attachments next to it, a scheduler in this process, on 127.0.0.1 only.
  * Its keys live in memory for this run; it signs one token, for you, into a file only you can read
  * (`localTokenFile`), which `vb` on this machine picks up. `hosts` adds names a proxy in front of
  * it serves it on: a request for one reaches the board at that host's URL, which a token must be

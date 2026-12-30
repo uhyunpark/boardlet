@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import { routes, type RouteName } from '../src/api/routes.ts'
 import { BOARD_URL, caller, personToken, testBoard, workflowToken } from './harness.ts'
@@ -27,7 +28,6 @@ const WALK: Record<RouteName, Walk> = {
   discovery: 'public',
   avatar: 'public',
   openapi: 'public',
-  webhook: 'public',
   // About the caller.
   me: () => [{ method: 'GET', path: '/me', status: 200, check: (body) => expect(body.can).toEqual({ open: ['read'] }) }],
   // An inbox holds only what its reader may read: what reached it from a channel it follows and can't read stays out of sight.

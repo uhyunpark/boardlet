@@ -1,6 +1,7 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { ChevronDown, ChevronRight, Layers, ListTodo, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { MessageView, SyncedView } from '@vercel/board'
+import type { MessageView, SyncedView } from 'boardlet'
 import * as board from './board.ts'
 import { setEditing, useEditing } from './chrome.ts'
 import { Composer } from './composer.tsx'
@@ -381,7 +382,7 @@ export function ThreadPane(props: {
           people={mentionables(state)}
           // The inbox's item is acted on by keys, which a field with focus would take: typing starts the reply.
           unfocused={props.one !== undefined}
-          onSend={({ text, noSync, labels, files, later }) => void board.send({ channel: t.root.channel, re: id, text, noSync, labels, files, ...(later ? { later } : {}) })}
+          onSend={({ text, labels, files, later }) => void board.send({ channel: t.root.channel, re: id, text, labels, files, ...(later ? { later } : {}) })}
           onTyping={() => board.typing(id)}
           onEditLast={() => {
             const mine = lastOwn([t.root, ...t.replies], state.me!.actor)

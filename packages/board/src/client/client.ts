@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import type {
   ActorView,
   BoardEventView,
@@ -541,10 +542,10 @@ export function createBoardClient(options: ClientOptions) {
    * its discovery document. Read as an inbox, that's a page with no cursor, which a wait would ask
    * for again without end.
    */
-  const noInbox = () => new BoardError('not_supported', `the board at ${base} keeps no inboxes: it answered an inbox read with something else`, 501, { hint: "A board serves inboxes from the @vercel/board release that has them: upgrade the board's." })
+  const noInbox = () => new BoardError('not_supported', `the board at ${base} keeps no inboxes: it answered an inbox read with something else`, 501, { hint: "A board serves inboxes from the boardlet release that has them: upgrade the board's." })
 
   /** The same, for a read of who's typing. */
-  const noTyping = () => new BoardError('not_supported', `the board at ${base} doesn't say who's typing: it answered that read with something else`, 501, { hint: "A board says who's typing from the @vercel/board release that keeps it: upgrade the board's." })
+  const noTyping = () => new BoardError('not_supported', `the board at ${base} doesn't say who's typing: it answered that read with something else`, 501, { hint: "A board says who's typing from the boardlet release that keeps it: upgrade the board's." })
   /** One read of who's typing: after `after`, held until the list is another one. */
   async function typingPage(query: { channel?: string }, after: string | undefined, signal: AbortSignal | undefined): Promise<TypingPage> {
     const page = await call<TypingPage>('GET', `/typing${queryString({ ...query, after, ...(after === undefined ? {} : { wait: TYPING_WAIT_S }) })}`, signal ? { signal } : {})
@@ -1339,26 +1340,13 @@ export function createBoardClient(options: ClientOptions) {
 
 export type { ActorView, BoardEventView, ChannelView, Discovery, EventsPage, Me, MessagesPage, MessageView, ScheduleView, ThreadsPage, ThreadSummaryView, ThreadView }
 
-/**
- * The code of a refusal, as a board or Vercel's API answered it. Vercel's API refuses a team whose SAML
- * session has lapsed with a 403 marked `saml`: `reauthentication_required`, which a new login fixes and a grant doesn't.
- * It refuses a token that expired or was revoked with a 403 marked `invalidToken`: `invalid_token`, which a
- * refreshed or new login fixes, and a grant doesn't either.
- */
-export function refusalCode(status: number, error: { code?: string; saml?: unknown; invalidToken?: unknown } | undefined): string | undefined {
-  if (status === 403 && error?.saml === true) return 'reauthentication_required'
-  if (status === 403 && error?.invalidToken === true) return 'invalid_token'
-  return error?.code
-}
-
 async function toError(response: Response): Promise<BoardError> {
   try {
-    const body = (await response.json()) as { error?: { code?: string; message?: string; hint?: unknown; saml?: unknown; invalidToken?: unknown } }
+    const body = (await response.json()) as { error?: { code?: string; message?: string; hint?: unknown } }
     // Retry-After in seconds, as a 429 says it: its date form isn't one a board sends.
     const retryAfter = response.status === 429 ? /^\d{1,6}$/.exec(response.headers.get('retry-after') ?? '')?.[0] : undefined
-    const code = refusalCode(response.status, body.error)
     if (body.error?.message)
-      return new BoardError(code ?? 'error', body.error.message, response.status, {
+      return new BoardError(body.error.code ?? 'error', body.error.message, response.status, {
         ...(typeof body.error.hint === 'string' ? { hint: body.error.hint } : {}),
         origin: handleErrors.has(response) ? 'handle' : 'board',
         ...(retryAfter !== undefined ? { retryAfter: Number(retryAfter) } : {}),

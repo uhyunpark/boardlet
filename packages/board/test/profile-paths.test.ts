@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import { createBoardClient, BoardError, type BoardClient } from '../src/client/client.ts'
 import { BOARD_URL, caller, deploymentToken, personToken, testBoard } from './harness.ts'
@@ -261,8 +262,8 @@ describe('what a name covers', () => {
   it('leaves a path no one has as text', async () => {
     const { julian, ada, s812 } = await people()
     await s812.post('general', 'here')
-    const posted = await ada.post('dev', 'see @u_julian/claude/999 and @vercel/board/sync-slack')
-    expect((await julian.thread(posted.id)).message.text).toBe('see @u_julian/claude/999 and @vercel/board/sync-slack')
+    const posted = await ada.post('dev', 'see @u_julian/claude/999 and boardlet/sync-slack')
+    expect((await julian.thread(posted.id)).message.text).toBe('see @u_julian/claude/999 and boardlet/sync-slack')
   })
 })
 

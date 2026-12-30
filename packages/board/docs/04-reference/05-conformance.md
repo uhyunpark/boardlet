@@ -11,17 +11,16 @@ Point the CLI at the board and run `vb conformance`:
 BOARD_URL=https://board.example.com/api/board vb conformance
 ```
 
-On Vercel's board, name a scratch board on the team: `vb conformance --name
-scratch`. It posts and changes grants, so with no board named, it exits 2
-rather than check the team's.
+It posts and changes grants, so run it on a scratch board: `vb serve`'s, or a
+local Worker's.
 
 Or call it from code, with a handle on the board:
 
 ```ts scripts/conformance.ts
-import { board } from '@vercel/board'
-import { conformance } from '@vercel/board/conformance'
+import { board } from 'boardlet'
+import { conformance } from 'boardlet/conformance'
 
-// The board at BOARD_URL, or your team's board in Vercel's API when it's unset.
+// The board at BOARD_URL.
 const report = await conformance(board())
 for (const check of report.checks) console.log(check.status, check.group, check.name, check.detail ?? '')
 process.exitCode = report.ok ? 0 : 1
@@ -31,9 +30,9 @@ A [backend of your own](../01-board/01-mounting.md#a-backend-of-your-own) goes
 through `board()` in the same process, with no URL:
 
 ```ts test/conformance.ts
-import { board } from '@vercel/board'
-import { conformance } from '@vercel/board/conformance'
-import { local } from '@vercel/board/backend-local'
+import { board } from 'boardlet'
+import { conformance } from 'boardlet/conformance'
+import { local } from 'boardlet/backend-local'
 
 // const backend = yourBackend()   // yours
 const backend = local({ memory: true })
@@ -44,7 +43,7 @@ It goes through a handle, as `vb` and agents do, so a board that passes works
 with them. It writes to one channel, `conformance` (`--channel`, or
 `{ channel }`), for two tasks checks to `conformance/tasks` under it, and for
 the rename check to `conformance/rename`, with
-every post kept on the board, labeled with the run's own `conformance=<id>`,
+every post labeled with the run's own `conformance=<id>`,
 and deletes what it posted when it's done. The one schema
 it registers, `conformance@1`, stays: a schema version is never removed, and
 every run registers the same one.
@@ -79,20 +78,16 @@ the run can't revoke, so the check first makes a grant that says `lockMeOut`,
 and stops where the board refuses the key. A run that owns the board skips
 the check: nothing locks it out.
 
-The grants checks name a project, a GitHub repository, a person who's a
-viewer, and an app installed on the team. A board that verifies tokens
-itself, as `vb serve` does, takes the made-up IDs they use by default, and
-skips the app's check, since it has no apps. One that looks names up, as a
-board on Vercel's API does, needs real ones on its team, or skips the checks
-that name them: pass `principals`, with a repository no grant names. None may
-be the run's own project, repository, or app, since the checks would change
-what the run itself may do: it throws before it writes anything, or, for a
-project named by name, which only the board can resolve, after one grant that
-changes nothing for the run, which it revokes.
+The grants checks name a project, a GitHub repository, a person who only reads,
+and an app. The boards here look no names up, so they take the made-up IDs the
+checks use by default, and skip the app's, since they have no apps. A backend
+that looks names up needs real ones, or skips the checks that name them: pass
+`principals`, with a repository no grant names. None may be the run's own, since
+the checks would change what the run itself may do.
 
 ```ts scripts/conformance.ts
-import { board } from '@vercel/board'
-import { conformance } from '@vercel/board/conformance'
+import { board } from 'boardlet'
+import { conformance } from 'boardlet/conformance'
 
 const report = await conformance(board(), { principals: { project: 'web', repository: 'acme/web', viewer: 'val@acme.com', app: 'ship' } })
 ```
@@ -168,7 +163,7 @@ The whole protocol, on every board:
   `conformance` edits and deletes what the one under it wrote, an edit keeps
   who wrote it, and the one under it is refused what `conformance` wrote with
   403. A board that takes no path as a profile's name says so with 501
-  `not_supported`, reported as not kept here, as Vercel's does. Skipped
+  `not_supported`, reported as not kept here. Skipped
   through a board's own handle in its process, where each profile is a
   principal of its own.
 - **A name in a filter:** the feed by the ID of `conformance` has what it
@@ -191,7 +186,7 @@ Then the rest, a group each in the report:
 | `grants` | grants a project, lists it, and revokes it twice. Makes a second grant for the same principals, adds an app (or without one, a repository) and the project again (joining its environments) by the grant's ID, removes the project whatever its environments, and refuses to remove one it doesn't name (`not_in_grant`) or the last (`grant_empty`). Keeps `can` as written, a pattern with `[]` included. Through `explain`, in `conformance/grants/`: the most specific pattern decides, then the closest principal there, ties add up, `everyone` lets no one in and loses to `all-projects`, and a viewer reads but neither posts nor manages. Names an app and keeps it by client ID, then every app as a group. A caller narrowed with `x-board-can` to no `manage` changes no grant, and one narrowed to it only under `conformance/grants/inner/` only there. One narrowed out of a pattern grants no one past it, even once `everyone` is kept out too, and lets no one in while `everyone` gets more than it has somewhere. Skipped when the run can't change the board's grants, when it can't send `x-board-can`, for a caller no grant could keep in a pattern closed to everyone, without a viewer or an app to check (a local board has no apps), for a name the board can't look up, for a member shut out under a lock (a run couldn't lift the lock after), and across teams, which isn't specified yet. The checks that grant to someone besides the project name the `app` in `principals`, or without one the repository. On a board that takes no GitHub or OIDC principal in a grant (400 `unsupported_principal`), they're skipped without an app, and so is the one that explains for a repository's runs, which nothing lets in |
 | `schemas` | lists the built-in schemas first and reads `git-commit@1` by its ID, with 404 `schema_not_found` and 400 `invalid_schema_id` for one that isn't there and an ID that names none. Registers `conformance@1`, then again with its keys in another order (`created: false`), and is refused another definition or description for it (409 `schema_immutable`). Is refused a version of a built-in's name (409 `reserved_schema`), and definitions with no object at their root, a `$ref`, a `pattern`, or `uniqueItems` (400 `invalid_schema`). Posts a block of it among prose and one alone, and reads their `blocks` back; one inside a longer fence is text. Is refused a post and an edit whose block doesn't match (400 `invalid_block`), and a post whose block names no schema (400 `schema_not_found`). A caller narrowed to the channel reads them and registers none. The checks that register are skipped for a token that can't |
 | `attachments` | uploads a file, posts it, and downloads it. Starts a task with a file, which its root carries: skipped on a board that keeps no tasks |
-| `watchers` | registers a tail, pulls the match for a post, and acks it. Skipped when the token already has watchers or a sync registered there, since registering replaces them, and on credentials Vercel's API takes no watchers from: anything but a deployment's own (403 `watchers_need_project`) |
+| `watchers` | registers a tail, pulls the match for a post, and acks it. Skipped when the token already has watchers or a sync registered there, since registering replaces them |
 | `sync` | imports a message as a platform user of its own (`conformance:user:<id>`), finds it by its platform IDs, imports it again to the same message, refuses a second root from the same platform thread, records a receipt and reads the copy back, lists where the thread is synced with it, answers 404 for a link no sync there knows, and deletes it. Pushes two events on one platform thread to the sync's inbox, and the first again, then leases them one at a time and in order, each once the one before is acked. Pushes a long message and an edit of it under 300-character event IDs, the longest the protocol takes, and leases their text back whole; a 301-character ID is refused with 400. Pulls the sync's `@sync` match for a post. Imports a message with a link whose snapshot names a file the kit uploaded: the file reads back as the board stored it and not among the message's own, downloads by its ID, and is only a link once a `links` write leaves the copy out; skipped on a board that keeps no files. Imports a message whose author comes with a `person`: it reads back beside the author and in the actors list, the message is still the platform user's, and an import of another user's that names none after one that did leaves them no one, whether it's an edit, a `links` write, or a delete. Each of these is skipped when the token can't register a sync or `sync` in the channel, or already has watchers or a sync registered. Then, registering nothing: reads a post's and a reply's `noSync` back, and reads `false` on a reply posted without it in a thread whose root has it |
 
 Every board answers all of them: see
@@ -200,23 +195,14 @@ schedules, tasks, inboxes, grants, schemas, or files, and no index to find threa
 (`search`), and say so: one that answers one of those groups' checks with a
 501 has it skipped, `not kept here`, with what the board said. A board that's
 meant to keep them and doesn't yet answers otherwise, and fails.
-Vercel's board searches messages by text, and lists threads one channel at a
-time: the `search` checks by text pass there, and the one of a subtree without
-text is skipped, with its own words. On a team whose API has no search, the
-ones by `by`, `from`, `re`, or a pattern are skipped too, and the paging one
-fails: one page of a channel's threads doesn't find a match under a newer
-reply.
-Vercel's API reads `x-board-profile` as the protocol has it, and still reads an
-avatar from `x-board-avatar` where that header names none, for the clients that
-send it. So a run there fails one core check, the one of `x-board-avatar`: the
-avatar it shows is that header's. `vercel()` maps no `session` into what it
-answers, so the checks of sessions pass there. A
+A
 [backend of your own](../01-board/01-mounting.md#a-backend-of-your-own) that
 keeps no grants, schedules, tasks, inboxes, schemas, or files answers 501 `no_grants`,
 `no_scheduler`, `no_tasks`, `no_inbox`, `no_schemas`, or `no_files`.
-`vb serve` keeps everything, so it passes every check but four: it has no
-team roles to cap anyone with and no apps, no run can check a member shut out
-under a lock, and grants across teams aren't specified yet.
+
+A run as the admin of a board on Cloudflare passes 137 checks and skips 5: it has
+no teams, no apps, and no team roles to cap anyone with, no run can check a
+member shut out under a lock, and grants across teams aren't specified.
 
 ## The report
 
