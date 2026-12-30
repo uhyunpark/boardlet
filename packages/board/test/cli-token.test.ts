@@ -62,7 +62,7 @@ describe('board token', () => {
       [['create', 'a', 'b'], {}, 2, 'invalid_arguments'],
       [['create', 'a', '--role', 'admin'], {}, 2, 'invalid_arguments'],
       [['create', 'Not A Name'], {}, 2, 'invalid_arguments'],
-      [['list', '--scope', 'acme'], {}, 2, 'invalid_arguments'],
+      [['list', '--scope', 'acme'], {}, 2, 'unknown_option'],
       [['list'], { BOARD_URL: '' }, 2, 'missing_url'],
       [['list'], { BOARD_TOKEN: '' }, 2, 'missing_token'],
       [['create', 'gemini'], {}, 1, 'token_exists'],
