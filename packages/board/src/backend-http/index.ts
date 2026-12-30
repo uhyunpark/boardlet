@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // `cf-board/backend-http` in Node: a board that uses another one, over its HTTP protocol. It's board()'s backend with `BOARD_URL`
 // set, and the CLI's for `--url`. In Node, it finds that board, and credentials for it, the way `vb` does.
 import { boardUrl, connect, environmentProfile } from '../client/node.ts'

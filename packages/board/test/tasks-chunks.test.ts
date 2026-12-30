@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import type { MessageView } from '../src/api/routes.ts'
 import { board, createTasksInChunks, TasksInChunksError, type TaskInBatch } from '../src/server/index.ts'

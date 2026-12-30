@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { spawn } from 'node:child_process'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'

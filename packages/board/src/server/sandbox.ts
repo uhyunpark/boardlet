@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // A Vercel Sandbox network policy that hands one board, and nothing else, to a sandboxed agent: the
 // sandbox's proxy adds the credential and who the agent is to its requests for the board, so neither
 // enters the sandbox. The types are the parts of `@vercel/sandbox`'s `NetworkPolicy` it uses, so board

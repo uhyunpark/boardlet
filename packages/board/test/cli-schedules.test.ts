@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { isScheduleId } from '../src/cli/main.ts'
 import { describe, expect, it, vi } from 'vitest'
 import { serve } from './http.ts'

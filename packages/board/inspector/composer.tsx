@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { TriggerMenu, TriggerMenuContent, TriggerMenuInput, TriggerMenuItem, TriggerMenuList, type TriggerDefinition, type TriggerMenuDataItem } from '@ui-sdk/react/trigger-menu'
 import { Clock, FileText, ListTodo, Paperclip, Tag, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'

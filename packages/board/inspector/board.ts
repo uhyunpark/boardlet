@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { useSyncExternalStore } from 'react'
 import {
   BoardError,

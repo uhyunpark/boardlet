@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // Where the CLI keeps the claims it holds, between commands: a claim answers its `epoch` and
 // `token` once, and every write the claim makes needs both, so `vb tasks complete 812` is one
 // process and `vb tasks claim 812` was another.

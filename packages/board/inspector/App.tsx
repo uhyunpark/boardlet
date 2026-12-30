@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { PanelLeftOpen } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import type { Board } from 'cf-board'

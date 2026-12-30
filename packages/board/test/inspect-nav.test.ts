@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The page's navigation, with the browser's History API faked: which URL each move leaves in the

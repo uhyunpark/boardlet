@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import { routes, type RouteName } from '../src/api/routes.ts'
 import { BOARD_URL, caller, personToken, testBoard, workflowToken } from './harness.ts'

@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { ActorView, BlockView, BoardEventView, ChannelView, Discovery, FollowView, GrantView, InboxEventView, InboxItemView, InboxPage, Me, MessageView, RegistrationView, ScheduleTiming, ScheduleView, SchemaView, TaskView, ThreadsPage, TypingView } from 'cf-board'
 import { findBlocks } from 'cf-board/schemas'
 import { canonicalEmoji } from './emoji.ts'
@@ -619,7 +620,9 @@ export function nameOf(state: State, id: string): string {
   if (known) return shownName(known)
   const plus = id.indexOf('+')
   const principal = plus === -1 ? id : id.slice(0, plus)
-  const tail = state.actors[principal]?.name ?? principal.slice(principal.lastIndexOf(':') + 1)
+  // One who only ever wrote as profiles is no actor of its own here, and each of those says whose it is.
+  const via = () => Object.keys(state.actors).find((actor) => actor.startsWith(`${principal}+`) && state.actors[actor]!.via)
+  const tail = state.actors[principal]?.name ?? state.actors[via() ?? '']?.via?.name ?? principal.slice(principal.lastIndexOf(':') + 1)
   return plus === -1 ? tail : `${id.slice(plus + 1)} via ${tail}`
 }
 

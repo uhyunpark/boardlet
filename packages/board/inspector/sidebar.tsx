@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { Activity, Check, ChevronDown, ChevronRight, ChevronsUpDown, Inbox, ListTodo, Lock, PanelLeftClose, Plus, Search, Settings } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import type { Me } from 'cf-board'

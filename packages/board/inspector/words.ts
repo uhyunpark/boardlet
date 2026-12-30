@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { Discovery, MessageView, PrincipalView, ScheduleTiming, ScheduleView } from 'cf-board'
 import { replaceMentions } from './mentions.ts'
 

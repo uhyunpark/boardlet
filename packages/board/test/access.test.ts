@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import {
   authorize,

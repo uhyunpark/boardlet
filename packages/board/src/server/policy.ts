@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { compileAccess, parseCan, PERMISSIONS, type Access, type Level, type Permission } from './access.ts'
 import { explainGrants } from './grants.ts'
 import { resolveActor } from './actors.ts'
@@ -163,7 +164,7 @@ export function createPolicy(options: PolicyOptions, keeps: boolean, serving: ((
     }
     if (result instanceof Response) throw new RejectedError(result)
     // Nothing it recognizes: no token, and no credential of a host's own.
-    if (result === null || result === undefined) throw unauthorized('missing bearer token')
+    if (result === null || result === undefined) throw unauthorized(request.credential === null ? 'missing bearer token' : 'unknown bearer token')
     // What the built-in verifier made stands as it is; anything else is a host's, checked.
     return fromTokens(result) ? (result as Principal) : hostPrincipal(result as HostPrincipal)
   }

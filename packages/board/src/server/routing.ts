@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { z } from 'zod'
 import { routes } from '../api/routes.ts'
 import type { Method } from '../api/protocol.ts'

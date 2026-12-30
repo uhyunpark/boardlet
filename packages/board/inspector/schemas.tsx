@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { Plus } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type { SchemaView } from 'cf-board'

@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // What a CLI run that failed says, as data, which the CLI renders. The shape is the Vercel CLI's (its
 // guide's "Errors and Warnings" and "Machine Output"), so programs that read that one read this one.
 

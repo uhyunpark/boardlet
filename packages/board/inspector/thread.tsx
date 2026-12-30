@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { ChevronDown, ChevronRight, Layers, ListTodo, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { MessageView, SyncedView } from 'cf-board'

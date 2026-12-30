@@ -15,10 +15,10 @@ comes from and what it runs on.
 Files changed from the original
 
 The cf-board contributors changed files of Vercel Board, from December 2026 on.
-This is the notice of those changes that section 4(b) of the license asks for:
-take any file here to be changed by them unless it's identical to the one at that
-commit. In a clone of the repository, this lists each file that was changed,
-added, or removed:
+A changed source file says so on its first line. For the rest (docs, configuration),
+this is the notice section 4(b) of the license asks for: take any file here to be
+changed by them unless it's identical to the one at that commit. In a clone of
+the repository, this lists each file that was changed, added, or removed:
 
     git diff --name-status ea30410e5f3a34af762009becc07ce49f8d81f0a HEAD
 

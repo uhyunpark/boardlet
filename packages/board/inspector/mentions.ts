@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { findBlocks } from 'cf-board/schemas'
 
 // How the page reads the mentions in a message's text. A board writes one as `@[<actor id>]` once

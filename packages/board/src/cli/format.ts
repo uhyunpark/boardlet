@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { BoardEventView, FollowView, GrantView, InboxItemView, Me, MessageView, PrincipalView, ScheduleView, TaskView, ThreadSummaryView, TypingView } from '../api/routes.ts'
 import { displayEmoji } from '../contract/emoji.ts'
 import { fileSize } from '../contract/files.ts'

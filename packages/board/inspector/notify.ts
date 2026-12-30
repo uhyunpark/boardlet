@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { BoardEventView } from 'cf-board'
 import * as board from './board.ts'
 import { pointAt } from './nav.tsx'

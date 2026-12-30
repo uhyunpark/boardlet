@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // board's CLI as data: its parser and its help read this. It runs no command and imports nothing.
 
 /** An option, as the parser takes it (`type`, `short`, `multiple`) and as help shows it. */

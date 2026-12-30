@@ -5,6 +5,7 @@ import { cloudflare, r2, tokens, type CloudflareBackend, type R2Files, type Toke
 import { mcp } from '../mcp/index.ts'
 import type { AlarmStorage } from '../scheduler/alarm.ts'
 import { board } from '../server/index.default.ts'
+import { misconfigured } from './config.ts'
 import { web } from './web.ts'
 
 /** The Worker's bindings, as `wrangler.jsonc` names them. */
@@ -50,5 +51,10 @@ export class BoardObject extends DurableObject<BoardEnv> {
 }
 
 export default {
-  fetch: (request: Request, env: BoardEnv): Promise<Response> => env.BOARD.getByName('main').fetch(request),
+  // Asked here, before the object: one that throws as it starts loses its alarm.
+  async fetch(request: Request, env: BoardEnv): Promise<Response> {
+    const message = misconfigured(env)
+    if (message !== null) return Response.json({ error: { code: 'misconfigured', message } }, { status: 500 })
+    return env.BOARD.getByName('main').fetch(request)
+  },
 }

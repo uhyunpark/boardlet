@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import {
   ACTORS_BY_ID_MAX,
   ACTORS_LIMIT_MAX,

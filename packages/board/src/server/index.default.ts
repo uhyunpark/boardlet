@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // `cf-board` outside Node (a browser, a Worker): board() with nothing that needs Node. It reads no
 // environment and verifies no tokens by itself, so pass a backend (and to serve requests,
 // `authenticate`); everything else runs as it does in Node.

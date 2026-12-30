@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { http } from '../backend-http/index.default.ts'
 import type { ProfileOption } from '../client/client.ts'
 import { board, type Board } from '../server/index.default.ts'

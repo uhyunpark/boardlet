@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 // Board's help, rendered from its commands' data (`commands.ts`): the list every command is in,
 // and each command's own page.
 import { commands, filters, globalOptions, groups, usage, type CliCommand, type CliOption } from './commands.ts'

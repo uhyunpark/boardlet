@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it, vi } from 'vitest'
 import { connect } from '../src/client/node.ts'
 import { board, HttpError, type Backend, type Caller } from '../src/server/index.ts'

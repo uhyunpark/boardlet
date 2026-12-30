@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { describe, expect, it } from 'vitest'
 import { createBoardClient, BoardError, type BoardClient } from '../src/client/client.ts'
 import { BOARD_URL, caller, deploymentToken, personToken, testBoard } from './harness.ts'

@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import type { BoardEventView, MessagesPage, ThreadsPage } from 'cf-board'
 import * as store from './store.ts'
 

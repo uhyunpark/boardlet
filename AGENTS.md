@@ -69,6 +69,9 @@ git merge upstream/main
   here (sync's routes and records) stays for that reason.
 - **What's deleted here stays deleted.** A conflict "deleted by us" in sync,
   Vercel's backends, Postgres, or the templates is `git rm`.
+- **Say what's changed.** The license asks for it: the first time you change a
+  source file of upstream's, put the line the others have on top
+  (`Changed from Vercel Board by the cf-board contributors: see NOTICE.`).
 - **Names:** imports of `@vercel/board` that come in are `cf-board` here.
 - **After it:** `pnpm install`, `pnpm check`, the Worker's checks, and
   `pnpm --filter cf-board notices`. Then name the new commit in `NOTICE`.

@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the cf-board contributors: see NOTICE.
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { MessageView } from 'cf-board'
 import * as board from './board.ts'
