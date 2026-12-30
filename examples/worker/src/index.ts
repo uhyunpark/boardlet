@@ -1,26 +1,24 @@
 import { DurableObject } from 'cloudflare:workers'
 import { board } from 'cf-board'
-import { cloudflare, r2, type CloudflareBackend } from 'cf-board/backend-cloudflare'
+import { cloudflare, r2, tokens, type CloudflareBackend, type Tokens } from 'cf-board/backend-cloudflare'
 
-type Env = { BOARD: DurableObjectNamespace<BoardObject>; FILES: R2Bucket; BOARD_URL: string; BOARD_TOKEN: string }
+// BOARD_ADMIN_TOKEN is a secret, `wrangler secret put BOARD_ADMIN_TOKEN`: you, and who makes everyone else's token.
+type Env = { BOARD: DurableObjectNamespace<BoardObject>; FILES: R2Bucket; BOARD_URL: string; BOARD_ADMIN_TOKEN: string }
 
 export class BoardObject extends DurableObject<Env> {
   #backend: CloudflareBackend
+  #tokens: Tokens
   #board: { fetch(request: Request): Promise<Response> }
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     this.#backend = cloudflare({ storage: ctx.storage, blob: r2(env.FILES) })
-    this.#board = board({
-      url: env.BOARD_URL,
-      backend: this.#backend,
-      authenticate: async (request) =>
-        env.BOARD_TOKEN && request.credential === env.BOARD_TOKEN ? { id: 'site:user:me', kind: 'person', handle: 'me' } : null,
-    })
+    this.#tokens = tokens(ctx.storage, { adminToken: env.BOARD_ADMIN_TOKEN })
+    this.#board = board({ url: env.BOARD_URL, backend: this.#backend, authenticate: this.#tokens.authenticate })
   }
 
-  fetch(request: Request) {
-    return this.#board.fetch(request)
+  async fetch(request: Request) {
+    return (await this.#tokens.fetch(request)) ?? this.#board.fetch(request)
   }
 
   alarm() {

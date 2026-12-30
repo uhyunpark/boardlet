@@ -8,6 +8,7 @@ import { createInspector } from '../inspect/server.ts'
 import { option } from './commands.ts'
 import { allowedHosts, stopped } from './inspect.ts'
 import type { Command, CommandContext } from './main.ts'
+import { token } from './token.ts'
 
 /** Keeps the local board's log (`.board/`) out of the project's Git. */
 async function ignoreLog(root: string) {
@@ -102,4 +103,4 @@ const serve: Command = {
 }
 
 /** The commands only the standalone `board` has, in the order its help lists them. */
-export const local: Record<string, Command> = { inspect, serve }
+export const local: Record<string, Command> = { inspect, serve, token }
