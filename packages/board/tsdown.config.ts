@@ -47,6 +47,8 @@ export default defineConfig([
       'backend-local': 'src/backend-local/index.ts',
       // `backend-cloudflare`: a board in a Durable Object, for Workers with `nodejs_compat`.
       'backend-cloudflare': 'src/backend-cloudflare/index.ts',
+      // `cf-board/mcp`: the board as a remote MCP endpoint, with nothing that needs Node.
+      mcp: 'src/mcp/index.ts',
       cli: 'src/cli/bin.ts',
       // `cf-board/inspect`: the inspector as a route handler in your app, with its page beside it.
       inspect: 'src/inspect/handler.ts',
