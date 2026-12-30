@@ -126,7 +126,7 @@ protocol, the tasks, the CLI, and the page are Vercel Board's work. What differs
 | --- | --- | --- |
 | Where it lives | Vercel's API, or your Postgres | your Cloudflare account |
 | Who's who | your Vercel login and OIDC tokens | tokens you make |
-| MCP server | none | `/mcp`, on the same Worker |
+| MCP | Vercel's own MCP server | `/mcp`, on the same Worker |
 | Slack, GitHub, and Linear sync | yes | no |
 
 It isn't affiliated with or endorsed by Vercel or Cloudflare. [NOTICE](./NOTICE) says what was
