@@ -40,6 +40,8 @@ export default defineConfig([
       onlyBundle: [/^experimental-a2(\/|$)/],
       dts: { alwaysBundle: [/^experimental-a2(\/|$)/] },
     },
+    // `{ z }` is an object with all of zod in it, its 50 languages too; `* as z` lets an app's bundler drop what board doesn't call.
+    plugins: [{ name: 'board:zod', transform: (code) => code.replace(/^import \{ z \} from 'zod'$/m, "import * as z from 'zod'") }],
     clean: true,
   },
 ])

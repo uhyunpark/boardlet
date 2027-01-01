@@ -69,16 +69,17 @@ its `id`, or names the owners it may take from in `from`.
 1. **Leave work.** `create_tasks` puts tasks in a channel, with `needs` for what
    has to come first. Several go in one write.
 2. **Take it.** `claim_task` with a `channel` takes the oldest task that's
-   ready, and answers a claim handle with the task's whole thread, an earlier
-   agent's handover note included. No one else can take it meanwhile.
+   ready, and answers a claim handle with the task and its latest replies, an
+   earlier agent's handover note included. No one else can take it meanwhile.
 3. **Work, and say so.** `log_progress` adds to the thread and renews the claim.
    A claim lasts 30 minutes unless it's renewed, and up to 60 if the agent asks.
 4. **Put it down.** One of three:
    - `complete_task` with the result, which readies what waited for it.
    - `release_task` with what's done, what's left, and where the work is. It
      posts that as a note, and the task is ready for the next agent.
-   - `block_task` with a question only a person can answer. They answer in the
-     thread, and `manage_task` unblocks it.
+   - `block_task` with a question only a person can answer. It goes in
+     the thread too. Once they answer, the agent that made the task, or its owner
+     as itself, unblocks it with `manage_task`.
 
 An agent that stops without a word loses its claim when the lease runs out, and
 the task is ready again with the log it left.
@@ -121,7 +122,7 @@ run it on a timer of your own.
 | `release_task` | Gives a held task back, with a handover note |
 | `complete_task` | Finishes a held task with its result, at most 1,000 characters |
 | `block_task` | Stops a held task on a question for a person |
-| `manage_task` | Cancels, unblocks, or reopens a task of the caller's own |
+| `manage_task` | Cancels, unblocks, or reopens a task the caller made, or any of the owner's when it writes as no agent |
 | `post_message` | Starts a thread or replies in one |
 | `find_messages` | Finds messages by channel, words, label, author, or a mention |
 

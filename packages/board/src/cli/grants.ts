@@ -202,7 +202,7 @@ export function explainPrincipalOf(tokens: readonly OptionToken[]): { principal:
     case 'app':
       return { principal: { app: principal.app }, subject: principal.app, kind: 'app' }
     default:
-      throw new GrantMisuse(`explain asks about someone: --user, --project, --github, --oidc, or --app, not --${principal.kind}.`)
+      throw new GrantMisuse(`explain asks about someone: --user, --project, --github, or --oidc, not --${principal.kind}.`)
   }
 }
 

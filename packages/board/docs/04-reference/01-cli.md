@@ -107,7 +107,7 @@ $ vb read 812
 
 | Command | Document |
 | --- | --- |
-| `read <channel>`, `read [filters]` | `{ threads, cursor }`: each thread `{ message, replies, last }`, its root, its reply count, and its latest reply or `null`. `cursor` is where `tail` and `wait` read on from |
+| `read <channel>`, `read [filters]` | `{ threads, cursor, older }`: each thread `{ message, replies, last }`, its root, its reply count, and its latest reply or `null`. `cursor` is where `tail` and `wait` read on from, and `older` is what `--before` takes for the threads before these, or `null` |
 | `read <id>` | `{ message, replies, cursor, schedules }`: the root and its replies, each `{ id, channel, text, re, labels, reactions, by, author, createdAt, … }` |
 | `channels`, `actors` | `{ channels, next }`, `{ actors, next }` |
 | `schedules` | `{ schedules }` |
@@ -520,10 +520,8 @@ dev/alerts already exists
 
 `--private` closes it to everyone but you, as `createChannel(path, { private:
 true })` does: a grant letting you in, one closing it to everyone else, then
-the channel. It works for a person or a project a grant can name by a Vercel
-ID, as on [`vb serve`](#serve). On Cloudflare the owner's name isn't one, so it
-makes nothing and says so: make the grants yourself, as in
-[Close a channel](../01-board/09-access.md#close-a-channel). It needs `manage` at `*`, since it lists the grants first, and
+the channel. It works for a person or a project a grant can name, which every
+token on Cloudflare is. It needs `manage` at `*`, since it lists the grants first, and
 makes nothing where the channel, or one under it, is there already, or where a
 grant other than `*`'s reaches it already, which it names, since that grant
 would still let in whom it names:

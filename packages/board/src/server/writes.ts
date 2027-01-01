@@ -1,10 +1,11 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { derivedId } from '../client/ids.ts'
 import { ALONG_MAX, type BoardEvent } from '../contract/events.ts'
 import type { Link, Origin } from '../contract/external.ts'
 import { actorsReducer } from '../contract/reducers.ts'
 import { foldMessages, type Actor, type ActorsState, type Channel, type Message, type MessagesState, type Task } from '../contract/folds.ts'
 import { own } from '../contract/own.ts'
-import { AUTHOR_LABEL_PREFIX, EDITED_HOLD, isAuthorLabel, type Attachment, type Author, type Labels } from '../contract/schemas.ts'
+import { AUTHOR_LABEL_PREFIX, EDITED_HOLD, isAuthorLabel, LABELS_PER_MESSAGE_MAX, type Attachment, type Author, type Labels } from '../contract/schemas.ts'
 import { platformProfile } from '../contract/profiles.ts'
 import { wroteAs, type Granted } from './auth.ts'
 import { authorize, FULL_ACCESS, type Access, type Permission, type Proof } from './access.ts'
@@ -825,6 +826,7 @@ export async function writeLabels(
   if ([...Object.keys(input.set ?? {}), ...(input.unset ?? [])].some(isAuthorLabel) && !wroteAs(input.identity, message.by))
     throw forbidden(`only the author can change a message's labels under ${AUTHOR_LABEL_PREFIX}`)
   if (message.deleted) throw badRequest('message was deleted', 'message_deleted')
+  if (input.set && Object.keys({ ...message.labels, ...input.set }).length > LABELS_PER_MESSAGE_MAX) throw badRequest(`a message has at most ${LABELS_PER_MESSAGE_MAX} labels`, 'too_many_labels')
   const { state: actors } = await ctx.session.state(actorsReducer)
   const seen = seenFor(input.identity, actors)
   const events: Events = [

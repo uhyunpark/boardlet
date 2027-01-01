@@ -8,9 +8,5 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - experimental-a2@0.27.0
 
-ignoredOptionalDependencies:
-  - "@mongodb-js/zstd"
-  - "node-liblzma"
-
 patchedDependencies:
   experimental-a2@0.27.0: patches/experimental-a2@0.27.0.patch

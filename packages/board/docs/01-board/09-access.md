@@ -44,8 +44,10 @@ vb grants create --project prj_laptop --can 'security/=read,post'
 ```
 
 `vb channels create <channel> --private` makes the same two grants in one step,
-but not on a board on Cloudflare yet: it says the caller is neither a person nor
-a deployment.
+with you as the one let in.
+
+A channel stays closed when its only owner's token is revoked, to the admin too.
+Make a token of the same name again, and it's let back in.
 
 ## Keep a token out of a channel
 

@@ -93,6 +93,3 @@ export function fileClaims(board: () => Promise<string>, profile: string | null)
     },
   }
 }
-
-/** A handle's claims, kept in this process: what `vb()` holds, where the board is a handle and no file is the caller's. */
-const held = new WeakMap<object, Map<string, HeldClaim>>()

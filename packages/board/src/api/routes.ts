@@ -47,6 +47,9 @@ const repeated = z
   .union([z.string(), z.array(z.string())])
   .transform((value) => (Array.isArray(value) ? value : [value]))
 
+/** At most this many labels in a filter: each is a condition of its own, and SQLite nests a hundred at most. */
+const LABEL_FILTERS_MAX = 32
+
 /**
  * `pr` → `['pr', null]` (has the label), `status=open` → `['status', ['open']]`,
  * `state=open|draft` → either value.
@@ -65,7 +68,7 @@ export const Filters = z.object({
   re: id.optional(),
   by: z.string().optional(),
   mentions: z.string().optional(),
-  label: repeated.pipe(z.array(LabelFilter)).optional(),
+  label: repeated.pipe(z.array(LabelFilter).max(LABEL_FILTERS_MAX)).optional(),
   /**
    * Where messages came from: a sync key such as `slack`, or `board` for the board itself. On Vercel's board, another
    * project's key is `<project>/<key>`, by its name (up to 100 characters) or its ID.
@@ -419,7 +422,7 @@ export const CreatedTasksQuery = z.object({ request: BatchRequest.optional() })
 export const TasksQuery = z.object({
   channel: z.string().optional(),
   state: z.union([z.enum(['open', 'all']), TaskState]).optional(),
-  label: repeated.pipe(z.array(LabelFilter)).optional(),
+  label: repeated.pipe(z.array(LabelFilter).max(LABEL_FILTERS_MAX)).optional(),
   /** Who wrote the root: a handle or an actor ID, as on `/messages`. */
   by: z.string().optional(),
   /** Whose task it is: a handle or a principal ID. */
@@ -829,7 +832,7 @@ export const InboxItemsQuery = z
     unread: flag.optional(),
     read: flag.optional(),
     snoozed: flag.optional(),
-    label: repeated.pipe(z.array(LabelFilter)).optional(),
+    label: repeated.pipe(z.array(LabelFilter).max(LABEL_FILTERS_MAX)).optional(),
     before: z.string().min(1).max(1024).optional(),
     limit: z.coerce.number().int().min(1).max(INBOX_LIMIT_MAX).optional(),
   })

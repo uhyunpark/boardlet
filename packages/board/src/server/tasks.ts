@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { consumer, createServer, type A2Scheduler, type A2Store, type ConsumerContext } from 'experimental-a2/server'
 import { LEASE_DEFAULT_S, type MessageView, type TaskClaim } from '../api/routes.ts'
@@ -442,6 +443,7 @@ export function createTasks(options: { store?: A2Store | undefined; scheduler?: 
    * seen it write as itself: one that only ever wrote through a profile owns its tasks all the same.
    */
   function ownerFrom(value: string): string {
+    if (isId(value) && value.includes('+')) throw badRequest(`from: ${value} is an agent's ID: name its owner, ${value.slice(0, value.indexOf('+'))}`, 'invalid_from')
     if (isId(value)) return value
     throw badRequest(`from: ${value} is a handle, which several can share: name the owner by ID`, 'invalid_from')
   }

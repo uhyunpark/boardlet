@@ -1,7 +1,7 @@
 // Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Middleware, WriteSource } from '../src/server/index.ts'
-import { BOARD_URL, caller, deploymentToken, personToken, testBoard } from './harness.ts'
+import { caller, deploymentToken, personToken, testBoard } from './harness.ts'
 import { fakeQueue } from './queue.ts'
 import { memory } from '../src/store/memory.ts'
 

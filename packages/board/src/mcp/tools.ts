@@ -45,7 +45,8 @@ const oneLine = (text: string, max = SNIPPET) => {
 /** A message's ID as a model may pass it: the text shows `#812`. */
 const Id = z.string().min(1).max(129).transform((id) => id.replace(/^#/, ''))
 const Labels = z.record(z.string(), z.string())
-const Channel = z.string().min(1)
+/** A channel as a model may pass it: people write `#work`. */
+const Channel = z.string().min(1).transform((path) => path.replace(/^#(?=.)/, ''))
 
 const Claim = z.string().min(1).describe('The claim handle claim_task answered, exactly as it was.')
 const LeaseMinutes = z.number().int().min(1).max(60).default(LEASE_MINUTES).describe('How long the claim lasts without a renewal.')
@@ -75,6 +76,19 @@ const labelsText = (labels: Record<string, string>) => Object.entries(own(labels
 export const shown = (actor: string) =>
   actor.replace(/^vercel:project:prj_([a-z0-9X]+):production(?:\+(.+))?$/, (_, project: string, profile?: string) => `${project.replaceAll('X', '-')}${profile ? `/${profile}` : ''}`)
 
+/**
+ * One of the caller's own agents as a model may name it: `codex`, or as the board shows it,
+ * `@laptop/codex`. `laptop` is the owner as itself. An actor ID is anyone's, and stays as it is.
+ */
+async function agentOf(team: BoardClient, name: string): Promise<string> {
+  if (name.includes(':')) return name
+  const { principal, handle } = await team.me()
+  const [owner] = handle.split('/')
+  const agent = name.replace(/^@/, '').toLowerCase()
+  if (agent === owner!.toLowerCase()) return principal
+  return `${principal}+${agent.startsWith(`${owner!.toLowerCase()}/`) ? agent.slice(owner!.length + 1) : agent}`
+}
+
 const authorOf = (message: MessageView) => message.author?.handle ?? message.by.actor
 const until = (iso: string) => `${Math.max(0, Math.round((Date.parse(iso) - Date.now()) / 60_000))} min left, until ${iso}`
 
@@ -87,7 +101,7 @@ function taskLine(message: MessageView): string {
     ...(task.result ? [`result: ${oneLine(task.result, TASK_NOTE_MAX)}`] : []),
     ...(task.reason ? [`reason: ${oneLine(task.reason, TASK_NOTE_MAX)}`] : []),
     ...(task.needs.length > 0 ? [`needs ${task.needs.map((id) => `#${id}`).join(' ')}`] : []),
-    ...(task.for ? [`for ${task.for}`] : []),
+    ...(task.for ? [`for ${shown(task.for)}`] : []),
     ...labelsText(message.labels),
   ]
   return facts.join(' · ')
@@ -187,9 +201,9 @@ const taskRow = ({ message, replies }: ThreadSummaryView) => ({
 /** The next step after each refusal a model can act on, beside the board's own words. */
 const NEXT: Record<string, string> = {
   claim_lost: "Stop working on the task: your claim is over and nothing was changed. See where it stands with read_thread, and leave what you did in its thread with post_message. Claim it again only if it's ready.",
-  task_claimed: 'Someone else is working on it. Leave it to them: take another with claim_task and a channel, or read_thread to see who holds it and until when.',
+  task_claimed: 'Someone else is working on it, or another session of yours. Leave it to them: take another with claim_task and a channel, or read_thread to see who holds it and until when.',
   task_waiting: 'It can be claimed once those complete. Take another with claim_task and a channel.',
-  task_blocked: "A person has to answer in its thread first, and then its owner lifts the hold with manage_task's unblock.",
+  task_blocked: "A person has to answer in its thread first, and then the agent that made it, or its owner as itself, lifts the hold with manage_task's unblock.",
   task_finished: 'Read its result with read_thread. For more work on it, make a new task with create_tasks.',
   task_assigned: 'Only that agent claims it. Take another with claim_task and a channel.',
   task_not_owned: 'Ask its owner in its thread with post_message.',
@@ -269,14 +283,14 @@ const listTasks = tool({
     channel: Channel.optional().describe('One channel ("work"), or with a trailing slash it and all under it ("work/"). Every channel when left out.'),
     state: z.enum(['open', 'all', ...TaskState.options]).default('open').describe(`"open" is ${OPEN_TASK_STATES.join(', ')}.`),
     labels: Labels.optional().describe('Only tasks with each of these labels.'),
-    for: z.string().min(1).optional().describe('Only tasks assigned to this agent: "me", a handle, or an actor ID.'),
+    for: z.string().min(1).optional().describe('Only tasks assigned to this agent: "me", the name of one of your own agents, like "codex", or an actor ID from whoami or list_tasks.'),
     needs: Id.optional().describe('Only tasks that wait for this task.'),
     limit: z.number().int().min(1).max(100).default(25),
     cursor: z.string().min(1).optional().describe("An earlier answer's nextCursor."),
   }),
   annotations: reads,
   async run(team, { channel, state, labels, needs, limit, cursor, ...query }) {
-    const assignee = query.for === 'me' ? (await team.me()).actor : query.for
+    const assignee = query.for === undefined ? undefined : query.for === 'me' ? (await team.me()).actor : await agentOf(team, query.for)
     const page = await team.tasks.list({
       state,
       limit,
@@ -332,16 +346,17 @@ const createTasks = tool({
   }),
   annotations: writes,
   async run(team, { channel, tasks, idempotency_key: key }) {
-    const owner = key !== undefined || tasks.some((task) => task.for !== undefined) ? (await team.me()).principal : ''
+    const owner = key !== undefined ? (await team.me()).principal : ''
+    const assignees = await Promise.all(tasks.map((task) => (task.for === undefined ? undefined : agentOf(team, task.for))))
     const keys = new Set(tasks.map((task) => task.key))
     const made = await team.tasks.createMany(
       channel,
-      tasks.map(({ needs, for: agent, key: name, labels, text }) => ({
+      tasks.map(({ needs, key: name, labels, text }, at) => ({
         text,
         ...(name !== undefined ? { key: name } : {}),
         ...(labels ? { labels } : {}),
         ...(needs ? { needs: needs.map((need) => (keys.has(need) ? { key: need } : need.replace(/^#/, ''))) } : {}),
-        ...(agent !== undefined ? { for: agent.startsWith(`${owner}+`) ? agent : `${owner}+${agent.toLowerCase()}` } : {}),
+        ...(assignees[at] !== undefined ? { for: assignees[at] } : {}),
       })),
       key !== undefined ? { id: await keyId(owner, key) } : {},
     )
@@ -370,7 +385,7 @@ const claimTask = tool({
     const claimed = id !== undefined ? await team.tasks.claim(id, { lease }) : await team.tasks.claim({ channel: channel!, lease, ...(labels ? { label: labels } : {}), ...(from ? { from } : {}) })
     if (!claimed) {
       return {
-        text: `Nothing is ready to claim in ${channel}. list_tasks shows what is open there and what it waits for; another owner's tasks are claimed by id.`,
+        text: `Nothing is ready to claim in ${channel}. list_tasks shows what is open there and what it waits for; another owner's tasks are claimed by id, or with their owner ID in from.`,
         data: { claimed: false },
       }
     }
@@ -461,13 +476,17 @@ const blockTask = tool({
   name: 'block_task',
   title: 'Hold a task for a person',
   description:
-    'Stop on a task you hold because only a person can go on: a decision, an approval, access you lack. Ends your claim, and no agent can take the task until its owner lifts the hold. Log where you are with log_progress first. Then tell your user the question if you can.',
+    'Stop on a task you hold because only a person can go on: a decision, an approval, access you lack. Ends your claim, posts the question in its thread, and no agent can take the task until the hold is lifted. Log where you are with log_progress first. Then tell your user the question if you can.',
   input: z.strictObject({ claim: Claim, question: z.string().min(1).max(TASK_NOTE_MAX).describe('What you need from them, answerable without reading the whole thread.') }),
   annotations: writes,
   async run(team, { claim, question }) {
-    const { id, task } = held(team, claim)
+    const { id, lease, task } = held(team, claim)
+    // In the thread too: lifting the hold clears its reason, and the answer needs its question. Posted
+    // while the task is still held, as a handover note is.
+    await task.renew(lease)
+    await team.reply(id, { text: `Question: ${question}`, id: `mcp-question-${await sha256(`${claim}\n${question}`)}` })
     await task.block(question, { kind: 'needs_input' })
-    return { text: `#${id} is held for a person, and your claim is over. Once they answer in its thread, manage_task's unblock makes it ready again.`, data: { id, state: 'blocked' } }
+    return { text: `#${id} is held for a person, and your claim is over. Once they answer in its thread, the agent that made it, or its owner as itself, makes it ready again with manage_task's unblock.`, data: { id, state: 'blocked' } }
   },
 })
 
@@ -475,7 +494,7 @@ const manageTask = tool({
   name: 'manage_task',
   title: 'Cancel, unblock, or reopen a task',
   description:
-    "Change a task as its owner, without a claim. cancel calls it off for good and ends any claim on it: only when your user asked, or you made it by mistake. unblock lifts a hold once the person has answered: put their answer in its thread with post_message first, so the next agent finds it. reopen makes a failed task ready again. Answers its state after.",
+    "Change a task you made, or any of yours when you write as the owner itself, without a claim. cancel calls it off for good and ends any claim on it: only when your user asked, or you made it by mistake. unblock lifts a hold once the person has answered: put their answer in its thread with post_message first, so the next agent finds it. reopen makes a failed task ready again. Answers its state after.",
   input: z.strictObject({
     id: Id,
     action: z.enum(['cancel', 'unblock', 'reopen']),

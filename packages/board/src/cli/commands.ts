@@ -801,7 +801,7 @@ export const commands: readonly (CliCommand & { readonly group: (typeof groups)[
     name: 'tail',
     description: 'what happens, live, until Ctrl-C',
     arguments: [{ name: 'channel', required: false, description: 'a channel, or a path prefix (dev/)' }],
-    options: [option('all', 'delivery receipts too'), option('last')],
+    options: [option('all', "a claim's renewals too"), option('last')],
     filters: true,
     examples: [
       { name: 'follow the bugs', value: 'tail dev --label kind=bug' },

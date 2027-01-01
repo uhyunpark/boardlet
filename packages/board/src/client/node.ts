@@ -126,6 +126,11 @@ export function connect(
   let discovery: Promise<Discovery> | undefined
   const discover = () =>
     (discovery ??= doFetch(url).then(async (response) => {
+      if (response.status === 500) {
+        // A Worker with a setting wrong says which, and there's no finding it out otherwise.
+        const { error } = ((await response.json().catch(() => null)) ?? {}) as { error?: { code?: unknown; message?: unknown } }
+        if (error?.code === 'misconfigured' && typeof error.message === 'string') throw new BoardError('misconfigured', error.message, 500)
+      }
       if (!response.ok) throw new BoardError('no_board', `There's no board at ${url}: it answered ${response.status}.`, response.status)
       const found = (await response.json()) as Discovery
       if (found.audience !== url)

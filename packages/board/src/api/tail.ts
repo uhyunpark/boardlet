@@ -1,9 +1,10 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { z } from 'zod'
-import { options } from '../cli/commands.ts'
+import type { options } from '../cli/commands.ts'
 import { Filters } from './routes.ts'
 
 /** The filter flags `read`, `tail`, and `wait` share, and that a watcher's `tail` accepts. */
-export const FILTER_FLAGS = { re: options.re, by: options.by, mentions: options.mentions, label: options.label, source: options.source, text: options.text }
+export const FILTER_FLAGS = { re: { type: 'string' }, by: { type: 'string' }, mentions: { type: 'string' }, label: { type: 'string', multiple: true }, source: { type: 'string' }, text: { type: 'string' } } as const satisfies Partial<Record<keyof typeof options, object>>
 
 /**
  * What `--mentions` takes as its value when it's the next word: `@ada`, `ada@vercel.com`, or `me`.

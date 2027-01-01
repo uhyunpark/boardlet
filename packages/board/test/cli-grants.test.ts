@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -322,7 +323,7 @@ describe('cli grants', () => {
       return [code, stderr.split('\n')[0]]
     }
     expect(await refused('--user', 'u_a', '--user', 'u_b', 'dev')).toEqual([2, 'error: explain asks about one principal at a time.'])
-    expect(await refused('--all-users', 'dev')).toEqual([2, 'error: explain asks about someone: --user, --project, --github, --oidc, or --app, not --all-users.'])
+    expect(await refused('--all-users', 'dev')).toEqual([2, 'error: explain asks about someone: --user, --project, --github, or --oidc, not --all-users.'])
     expect(await refused('--project', 'prj_web', '--environment', 'production,preview', 'dev')).toEqual([2, 'error: explain asks about one environment at a time: --environment production.'])
     expect(await refused('--user', 'u_a')).toEqual([2, 'error: Missing the channel to explain, such as security/incidents.'])
   }, 30_000)

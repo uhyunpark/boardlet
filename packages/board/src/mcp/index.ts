@@ -33,8 +33,8 @@ const CAPABILITIES = { tools: {} }
 /** How long a client may keep the tool list: short, since a deploy can change it and nothing announces that. */
 const CACHE = { ttlMs: 300_000, cacheScope: 'private' }
 
-/** As much as a request may be: a hundred tasks at a message's 10,000 characters, escaped, and room beside them. */
-const BODY_MAX = 4 * 1024 * 1024
+/** As much as a request may be, as the API's JSON: a hundred tasks at a message's 10,000 characters, most of them escaped. */
+const BODY_MAX = 8 * 1024 * 1024
 
 /** What a caller may send before the board knows its token. */
 const UNKNOWN_BODY_MAX = 64 * 1024

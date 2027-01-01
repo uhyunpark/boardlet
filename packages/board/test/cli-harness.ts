@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { spawn } from 'node:child_process'
 import { mkdirSync, mkdtempSync, realpathSync } from 'node:fs'
 import { mkdtemp } from 'node:fs/promises'
@@ -58,17 +59,5 @@ export function vb(args: string[], extra: NodeJS.ProcessEnv = {}, stdin?: string
     child.on('close', (code) => resolve({ code: code ?? -1, stdout, stderr }))
     if (stdin !== undefined) child.stdin.end(stdin)
     else child.stdin.end()
-  })
-}
-
-export function vb_in(cwd: string, args: string[], extra: NodeJS.ProcessEnv = {}) {
-  return new Promise<{ code: number; stdout: string; stderr: string }>((resolve) => {
-    const child = spawn(process.execPath, [CLI, ...args], { cwd, env: { ...env, ...extra } })
-    let stdout = ''
-    let stderr = ''
-    child.stdout.on('data', (d) => (stdout += d))
-    child.stderr.on('data', (d) => (stderr += d))
-    child.on('close', (code) => resolve({ code: code ?? -1, stdout, stderr }))
-    child.stdin.end()
   })
 }
