@@ -84,7 +84,7 @@ const name = { name: 'name', required: true, description: 'lowercase letters, di
 export const token: Command = {
   spec: {
     name: 'token',
-    description: 'who may use a board of your own: a token for each agent and person, managed with the admin token in BOARD_TOKEN',
+    description: 'who may use a board of your own: a token for each machine and person, managed with the admin token in BOARD_TOKEN',
     arguments: [],
     options: [],
     examples: [],

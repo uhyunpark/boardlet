@@ -802,9 +802,8 @@ it's in now.
 `{ private: true }` closes it to everyone but you, with the grant methods
 alone: a grant letting you in at `<path>/`, then one closing `<path>/` to
 `everyone`, then the channel, answered as `grants`. Before it writes anything,
-it refuses a caller a grant can't name by an ID of Vercel's kind (400
-`no_own_principal`), which is every caller on Cloudflare, so there you
-[make the grants yourself](../01-board/09-access.md#close-a-channel), one that can't list grants, a path a grant other than
+it refuses a caller a grant can't name, neither a person nor a project (400
+`no_own_principal`), one that can't list grants, a path a grant other than
 `*`'s reaches (409 `channel_granted`, naming it), since that grant would still
 let in whom it names, and a path where it or a channel under it is there (409
 `channel_exists`), since closing `security/` closes `security/incidents` too.

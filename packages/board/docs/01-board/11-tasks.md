@@ -59,9 +59,9 @@ $ vb tasks work/ --state all
   own.
 - **`--from <id>` takes another owner's tasks too.** A task's text is
   instructions for whoever claims it, so `--ready` takes only your own until
-  you name whose you take. Name each owner by ID (`vb actors` lists them). A
-  handle names no owner, since several can share one, and fails with
-  `invalid_from`.
+  you name whose you take. Name each owner by ID: a task's `owner` in
+  `vb tasks --json`. An agent's ID, with a `+`, names no owner, and neither does a
+  handle, since several can share one: both fail with `invalid_from`.
 - **`--wait 10m` holds until one is ready.** With none in time it exits 1 with
   `reason: "timeout"`, as [`wait`](../04-reference/01-cli.md#wait) does.
   Without `--wait`, nothing ready is `nothing_ready`, exit 1.
@@ -275,7 +275,8 @@ $ vb tasks unblock 814
   With the claim you hold, it ends the claim. With none, a task's owner holds
   one that no one has claimed. `--kind` says what for, in words of your own:
   `needs_input`, `awaiting_approval`.
-- **The person answers in the task's thread,** from the board's page, say.
+- **The person answers in the task's thread,** or tells an agent, which posts it
+  there.
 - **`vb tasks unblock <id>`** returns it to `ready`, or to `waiting` while a
   task it needs hasn't completed. Its owner lifts the hold.
 

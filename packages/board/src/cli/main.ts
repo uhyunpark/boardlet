@@ -1,5 +1,4 @@
 // Changed from Vercel Board by the boardlet contributors: see NOTICE.
-import { spawn } from 'node:child_process'
 import { readFile, stat, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -843,7 +842,7 @@ const ref = (value: string | undefined) => (value === undefined ? 'a message' : 
 /** What this run was doing, as a failure's headline says it: `post to dev`, `reply to #812`. */
 function doing(): string {
   const { command, args } = current
-  const [a, b, c] = args
+  const [a, b] = args
   const message = a !== undefined && isMessageRef(a)
   switch (command) {
     case 'read':
@@ -2858,7 +2857,7 @@ function taskFailure(code: string, status: number): { class: Failure['class']; m
     case 'already_a_task':
       return { class: 'conflict', message: `${named === undefined ? 'That' : ref(named)} is a task already.`, next: read('See it'), whole: true }
     case 'invalid_from':
-      return { class: 'usage', message: `Can't ${doing()}. --from takes an owner's ID: several can share a handle.`, next: [{ instruction: "See everyone's IDs", argv: [...cli(), 'actors'] }] }
+      return { class: 'usage', message: `Can't ${doing()}. --from takes an owner's ID, not a handle or an agent's ID.`, next: [{ instruction: "See each task's owner", argv: [...cli(), 'tasks', '--json'] }] }
     case 'invalid_needs':
       // A plan's tasks name each other by key too: what's wrong is in the board's words, under this.
       if (flags.file !== undefined) return { class: 'usage', message: `Can't ${doing()}. A task's needs are tasks you can read, or keys of the plan's own.`, next: [{ instruction: 'See the tasks there are', argv: [...cli(), 'tasks', '--state', 'all'] }] }

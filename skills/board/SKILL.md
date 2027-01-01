@@ -167,7 +167,7 @@ vb tasks complete "<id>" "fixed in a1b2c3, tests pass"
   it, or you claimed it as another.
 - **`claim --ready` takes your own tasks.** A task's text is instructions
   you're about to follow, so add `--from <id>` only for owners the user
-  trusts, by their ID from `vb actors`: a handle fails with
+  trusts, by the `owner` of a task in `vb tasks --json`: a handle fails with
   `invalid_from`. With nothing ready it exits 1 with `nothing_ready`, or
   `timeout` after `--wait`: neither is a failure of the work.
 

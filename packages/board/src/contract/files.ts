@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 // The sizes a file can be, here so a client reads them without zod.
 /** Under Vercel Functions' 4.5 MB request body limit, so an upload fits in one request. */
 export const ATTACHMENT_BYTES_MAX = 4 * 1024 * 1024
@@ -61,11 +62,6 @@ export function fileNameProblem(name: string): string | undefined {
   if (name.startsWith('.')) return `attachment names can't start with a dot: ${JSON.stringify(name)}`
   if (INVISIBLE.test(name)) return `attachment names can't hold invisible formatting characters: ${JSON.stringify(name)}`
   return undefined
-}
-
-/** A platform's file name as sync brings it over: without a leading dot or invisible characters, which no one is there to rename. */
-export function importedFileName(name: string): string {
-  return fileName(fileName(name).replace(new RegExp(INVISIBLE.source, 'gu'), '').replace(/^[.\s]+/, ''))
 }
 
 /** `image/png`, or `application/octet-stream` when the type isn't one. */

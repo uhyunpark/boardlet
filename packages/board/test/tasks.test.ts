@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { execFile } from 'node:child_process'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -1163,6 +1164,8 @@ describe('claiming the next ready task', () => {
     // A handle is how someone shows, and several can show the same: it names no owner, known to the board or not.
     expect(code(await bo('POST', '/tasks/claim', { channel: 'work', from: ['u_ada'] }))).toEqual([400, 'invalid_from'])
     expect(code(await bo('POST', '/tasks/claim', { channel: 'work', from: ['nobody'] }))).toEqual([400, 'invalid_from'])
+    // Nor does an agent's ID: a task is its owner's, whichever agent made it.
+    expect(code(await bo('POST', '/tasks/claim', { channel: 'work', from: [`${ADA}+planner`] }))).toEqual([400, 'invalid_from'])
     // An ID is one principal's alone.
     expect((await bo('POST', '/tasks/claim', { channel: 'work', from: [ADA, WEB] })).body.task.id).toBe(hers.id)
     expect((await bo('POST', '/tasks/claim', { channel: 'work', from: [ADA, WEB] })).body.task.id).toBe(theirs.id)

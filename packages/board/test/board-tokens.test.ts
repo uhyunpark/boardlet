@@ -38,6 +38,25 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+describe('labels in a Durable Object', () => {
+  it('stop at a number the board can still read, and a filter at one SQLite takes', async () => {
+    const { make, call } = worker()
+    const token = await make('laptop', 'agent')
+    const { body: { message } } = await call(token, 'POST', '/api/board/messages', { channel: 'dev', text: 'hi' })
+    const some = (from: number, count: number) => Object.fromEntries(Array.from({ length: count }, (_, at) => [`k${from + at}`, 'v']))
+    const label = (set: Record<string, string>) => call(token, 'POST', `/api/board/messages/${message.id}/labels`, { set })
+    expect((await label(some(0, 201))).status).toBe(400)
+    for (let at = 0; at < 1000; at += 200) expect((await label(some(at, 200))).status).toBe(200)
+    expect((await label({ one: 'more' })).body.error.code).toBe('too_many_labels')
+    // One it has can still change.
+    expect((await label({ k0: 'w' })).status).toBe(200)
+
+    const filtered = (count: number) => call(token, 'GET', `/api/board/threads?channel=dev&${Object.keys(some(0, count)).map((key) => `label=${key}`).join('&')}`)
+    expect((await filtered(32)).status).toBe(200)
+    expect((await filtered(33)).status).toBe(400)
+  })
+})
+
 describe("a board's tokens", () => {
   it('lets a person and the admin make a channel closed to everyone else', async () => {
     const { fetch, make } = worker()

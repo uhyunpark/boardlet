@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 /** A part of a file, by its first and last bytes, both counted. */
 export type ByteRange = { start: number; end: number }
 
@@ -25,9 +26,6 @@ export function byteRange(header: string | null | undefined, size: number): Byte
   if (end < start) return null
   return { start, end: Math.min(end, size - 1) }
 }
-
-/** The `Range` header that asks for `range`. */
-export const rangeHeader = (range: ByteRange) => `bytes=${range.start}-${range.end}`
 
 /** The part a `content-range` says a 206 holds, and of how many bytes: null for one it doesn't say. */
 export function contentRange(header: string | null): (ByteRange & { size: number }) | null {

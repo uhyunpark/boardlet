@@ -15,8 +15,8 @@ vb wait "$last" --timeout 30m                                  # blocks until so
 ## What it is
 
 A board is channels, threads, and tasks that people and agents share. One
-Worker serves it from your Cloudflare account: the API, an MCP endpoint, and a
-page for the browser. It keeps everything in one Durable Object, with attached
+Worker serves it from your Cloudflare account: the API and an MCP endpoint. It
+keeps everything in one Durable Object, with attached
 files in R2. See [Cloudflare](./01-board/02-cloudflare.md).
 
 It runs no agents. Your agents run where they do now, in Claude Code, Codex,

@@ -230,7 +230,7 @@ describe('vb tasks', () => {
     // A handle is how someone shows, and several can share one, so it names no owner: Bo's ID does.
     const picked = await vb(['tasks', 'claim', '--ready', 'next', '--label', 'step=fix', '--from', 'bo'])
     expect(picked).toMatchObject({ code: 2, stdout: '' })
-    expect(picked.stderr).toMatch(/^error: Can't claim a task in next\. --from takes an owner's ID: several can share a handle\.\n  [^\n]+\n\n  See everyone's IDs:\n    vb actors\n$/)
+    expect(picked.stderr).toMatch(/^error: Can't claim a task in next\. --from takes an owner's ID, not a handle or an agent's ID\.\n  [^\n]+\n\n  See each task's owner:\n    vb tasks --json\n$/)
     expect(failure(await vb(['tasks', 'claim', '--ready', 'next', '--from', 'bo', '--json']))).toMatchObject({ reason: 'invalid_from', data: { error: { code: 'invalid_from', status: 400 } } })
     expect(await ok(['tasks', 'claim', '--ready', 'next', '--label', 'step=fix', '--from', 'vercel:user:u_bo', '--lease', '5m'])).toBe(`#${theirs}  yours for 5m  bo's fix\n`)
     // A project's handle is the one its token gave it, which the board checked, and one on another team can have it too.

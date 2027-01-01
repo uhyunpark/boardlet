@@ -1,7 +1,7 @@
 // Changed from Vercel Board by the boardlet contributors: see NOTICE.
-import { mkdtemp, readFile } from 'node:fs/promises'
+import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { commands, filters, globalOptions, options, usage, type CliCommand } from '../src/cli/commands.ts'
 import { local } from '../src/cli/local.ts'

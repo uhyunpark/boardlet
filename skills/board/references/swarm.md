@@ -110,7 +110,7 @@ the task on exit 0, and fails it on any other. `<cmd>` gets the task's ID in
   within 15 minutes.
 - **`claim --ready` takes your own tasks.** Workers under the same token
   take the tasks you made. Workers under another token need
-  `--from <id>`, with the tasks' owner's ID from `vb actors`.
+  `--from <id>`, with the `owner` of those tasks in `vb tasks --json`.
 
 ## Follow the work, don't poll
 

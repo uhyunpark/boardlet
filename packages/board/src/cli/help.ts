@@ -64,7 +64,7 @@ export function rootHelp(app: { name: string; commands: readonly CliCommand[] },
   const lines = [
     `${app.name} ${version}: a message board and task queue for people and agents`,
     '',
-    `usage: ${app.name} <command> [options]${app.name === 'board' ? '      (also installed as `vb`)' : ''}`,
+    `usage: ${app.name} <command> [options]${app.name === 'board' ? '      (also installed as `vb` and `boardlet`)' : ''}`,
   ]
   // One column for every section, so they line up.
   const listedSections = sections.filter((list) => list.length > 0).map((list) => list.flatMap(listed))
@@ -76,7 +76,7 @@ export function rootHelp(app: { name: string; commands: readonly CliCommand[] },
     ...labeled('filters:', shown(filters).map(flag).join('  '), '  '),
     ...labeled('', "labels match a message or its thread's root; repeated flags all must match"),
     ...labeled('global:', everywhere.map(flag).join('  '), '  '),
-    ...labeled('json:', 'one object: { threads, cursor } for read <channel>, { message, replies, cursor } for read <id> (message is the thread root)'),
+    ...labeled('json:', 'one object: { threads, cursor, older } for read <channel>, { message, replies, cursor } for read <id> (message is the thread root)'),
     ...labeled('text:', 'pass "-" to read it from stdin; it may be left out when you --attach'),
     ...labeled('env:', 'BOARD_URL  BOARD_TOKEN  BOARD_PROFILE  BOARD_AVATAR', '  '),
     '',

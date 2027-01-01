@@ -160,6 +160,8 @@ describe('handing work over by MCP', () => {
     expect(held.text).toContain('deploy to production?')
     expect((await ada.call('list_tasks', { state: 'blocked' })).data.tasks).toMatchObject([{ id, blocked: 'deploy to production?' }])
     expect((await ada.call('manage_task', { id, action: 'unblock' })).data.state).toBe('ready')
+    // Lifting the hold clears its reason: the thread still has the question.
+    expect((await ada.call('read_thread', { id })).text).toContain('Question: deploy to production?')
     expect((await ada.call('manage_task', { id, action: 'cancel' })).failed).toBe(true)
     expect((await ada.call('manage_task', { id, action: 'cancel', reason: 'not needed' })).data).toMatchObject({ state: 'canceled', reason: 'not needed' })
   })
@@ -174,6 +176,17 @@ describe('handing work over by MCP', () => {
     expect((await claude.call('claim_task', { id })).text).toContain('task_assigned')
     expect((await codex.call('list_tasks', { for: 'me' })).data.tasks).toMatchObject([{ id }])
     expect((await codex.call('claim_task', { channel: 'work' })).data.task).toMatchObject({ id, claimedBy: 'site:user:ada+codex' })
+  })
+
+  it('knows one of the owner’s agents by its name, however the board shows it', async () => {
+    const { connect } = setup()
+    const claude = await connect('token-ada', { profile: 'claude' })
+    const names = ['codex', '@codex', 'ada/codex', '@Ada/codex', 'site:user:ada+codex']
+    await claude.call('create_tasks', { channel: '#work', tasks: names.map((name) => ({ text: name, for: name })) })
+    for (const name of names) {
+      const { tasks } = (await claude.call('list_tasks', { channel: '#work', for: name })).data
+      expect(tasks.map((task: { channel: string; for: string }) => [task.channel, task.for])).toEqual(names.map(() => ['work', 'site:user:ada+codex']))
+    }
   })
 })
 
@@ -320,7 +333,7 @@ describe('the protocol', () => {
     expect(await errorOf(await post(rpc('resources/list')))).toEqual({ status: 200, code: -32601 })
     expect(await errorOf(await post(rpc('tools/call', { name: 'nope' })))).toEqual({ status: 200, code: -32602 })
     expect((await post(rpc('ping'), { 'content-type': 'text/plain' })).status).toBe(415)
-    expect((await post(rpc('ping', { pad: 'x'.repeat(4 * 1024 * 1024) }))).status).toBe(413)
+    expect((await post(rpc('ping', { pad: 'x'.repeat(8 * 1024 * 1024) }))).status).toBe(413)
   })
 
   it('holds a modern request to its headers and its _meta', async () => {

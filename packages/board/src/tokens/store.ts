@@ -17,12 +17,16 @@ export type TokenRow = { name: string; role: TokenRole; created_at: number; used
  * Makes the tables. `board_tokens_closed` names whose tokens were revoked, as `closedAs` spells them:
  * every board's first grant lets a person in, and a grant someone made may name an agent, so it takes
  * a record to shut one out of a stream still open, or of a schedule they left.
+ * Once for each object: every request reads the tokens.
  */
 function ensure(storage: DurableStorage) {
+  if (ensured.has(storage)) return
   storage.sql.exec(`create table if not exists board_tokens (
     name text primary key, role text not null, hash text not null unique, created_at integer not null, used_at integer) strict`)
   storage.sql.exec('create table if not exists board_tokens_closed (name text primary key) strict')
+  ensured.add(storage)
 }
+const ensured = new WeakSet<DurableStorage>()
 
 /**
  * The ID a token writes as. It comes from the token's name, so making a revoked name again gives its

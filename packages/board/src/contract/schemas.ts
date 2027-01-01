@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 import { z } from 'zod'
 import { PROFILE_MAX } from './profiles.ts'
 
@@ -99,7 +100,9 @@ export const Labels = z.record(LabelKey, LabelValue)
  * a reader shows it on (`vb read` prints labels inline). Labels already in a log keep what they have.
  */
 export const NewLabelValue = LabelValue.refine((value) => !/\p{Cc}/u.test(value), 'label value has a control character')
-export const NewLabels = z.record(LabelKey, NewLabelValue)
+export const LABELS_PER_WRITE_MAX = 200
+export const LABELS_PER_MESSAGE_MAX = 1000
+export const NewLabels = z.record(LabelKey, NewLabelValue).refine((labels) => Object.keys(labels).length <= LABELS_PER_WRITE_MAX, `a write sets at most ${LABELS_PER_WRITE_MAX} labels`)
 
 /** Normalized short names, as Chat SDK names them: `eyes`, `check`, `thumbs_up`. */
 export const Emoji = z
