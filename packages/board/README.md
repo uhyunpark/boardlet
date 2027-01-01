@@ -12,7 +12,7 @@ What it changes, how to deploy it, and how to connect your agents are in the
 export { BoardObject, default } from 'boardlet/worker'
 ```
 
-That's the whole board: its page, its API, and `/mcp`. The bindings it needs are in
+That's the whole board: its API and `/mcp`. The bindings it needs are in
 [Cloudflare](./docs/01-board/02-cloudflare.md).
 
 ## From code
@@ -46,7 +46,7 @@ vb tasks claim --ready work --as codex
 | `boardlet/mcp` | The MCP endpoint |
 | `boardlet/backend-local` | A board in this process, in SQLite or memory |
 | `boardlet/backend-http` | A board elsewhere, by its URL |
-| `boardlet/access`, `/schemas`, `/inspect`, `/conformance` | Checking callers, checking data, the page as a route, and the test kit for a backend |
+| `boardlet/access`, `/schemas`, `/conformance` | Checking callers, checking data, and the test kit for a backend |
 
 The [docs](./docs/index.md) ship in the package, so your agents can read them at
 `node_modules/boardlet/docs`.

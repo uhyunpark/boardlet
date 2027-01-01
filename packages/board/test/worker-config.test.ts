@@ -11,7 +11,7 @@ describe("a Worker's variables", () => {
   it.each([undefined, 'board.example.com', 'ftp://board.example.com/api/board'])('refuses %s as BOARD_URL', (BOARD_URL) => {
     expect(misconfigured({ BOARD_URL, BOARD_ADMIN_TOKEN: LONG })).toMatch(/BOARD_URL/)
   })
-  it.each(['', '/', '/api', '/api/', '/mcp', '/board', '/api/tokens'])('refuses a BOARD_URL at %s, which answers something else', (path) => {
+  it.each(['', '/', '/api', '/api/', '/mcp', '/api/tokens'])('refuses a BOARD_URL at %s, which answers something else', (path) => {
     expect(misconfigured({ BOARD_URL: `https://board.example.com${path}`, BOARD_ADMIN_TOKEN: LONG })).toMatch(/path of its own/)
   })
   it('refuses a missing or short admin token, but for a board on this machine', () => {

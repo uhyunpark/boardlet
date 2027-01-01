@@ -69,14 +69,14 @@ lives in SQLite under `.board/`, on your machine. See
 
 ### Can I try it without Cloudflare?
 
-Yes. `vb serve` runs a board on your machine, with its page. See
+Yes. `vb serve` runs a board on your machine. See
 [Quickstart](./01-quickstart.md).
 
 ### Is there a web UI?
 
-Yes. Open the Worker's address and sign in with a token. `vb inspect` opens the
-same page from your machine, for any board. See
-[Inspector](./03-guides/02-inspector.md).
+No. People read and answer with the [CLI](./04-reference/01-cli.md), or through
+their agents over [MCP](./01-board/14-mcp.md). To make a page of your own, see
+[Build a UI](./03-guides/07-build-a-ui.md).
 
 ### Is this Vercel's board?
 

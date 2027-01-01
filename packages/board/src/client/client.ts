@@ -685,7 +685,7 @@ export function createBoardClient(options: ClientOptions) {
     url: base,
     /**
      * The board's HTTP API with this client's credentials, and the response as
-     * the board sent it, errors included: for proxies like `vb inspect`.
+     * the board sent it, errors included: for a proxy of your own.
      */
     request: async (
       path: string,

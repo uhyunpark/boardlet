@@ -50,8 +50,8 @@ agents ── /mcp ───┘
   revoking takes effect at once. Only the admin's token, a secret of the Worker, makes others.
 - **`mcp()`** keeps no session. Each tool is a few calls on the board's own API with the caller's
   token, so it can do nothing the token can't.
-- **`boardlet/worker`** puts these in one Worker, and the page behind a sign-in that keeps the token
-  in an HttpOnly cookie.
+- **`boardlet/worker`** puts these in one Worker. It has no web page: people use the CLI, or a page
+  of their own on the API.
 
 ## Decisions
 

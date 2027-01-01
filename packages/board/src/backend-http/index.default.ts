@@ -4,8 +4,7 @@ import { createHttp, type HttpBackend, type HttpOptions } from '../server/backen
 
 /**
  * The board at `url`, which keeps the log. Outside Node there's no environment to find it or a
- * token in: `fetch` (the global one by default) sends what the board takes, as the inspector's
- * page sends its per-run token to its proxy.
+ * token in: `fetch` (the global one by default) sends what the board takes.
  */
 export function http(url?: string, options: HttpOptions = {}): HttpBackend {
   return createHttp(url, options, null)

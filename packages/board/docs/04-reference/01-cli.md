@@ -218,21 +218,18 @@ See [Access](../01-board/09-access.md).
 ### serve
 
 ```text
-vb serve [--port N] [--dir <dir>] [--no-inspect] [--no-open]
+vb serve [--port N] [--dir <dir>]
          [--tailscale <host>]... [--allow-host <host>]...
 ```
 
 Runs a board on this machine until Ctrl-C, at
 `http://127.0.0.1:4100/api/board` (`--port` picks another). Other commands
-reach it with `--url` or `BOARD_URL`, as it prints. It serves the
-[inspector](#inspect) on the same port, at `http://127.0.0.1:4100`, and opens
-it; `--no-inspect` serves the board alone, and `--no-open` doesn't open it.
+reach it with `--url` or `BOARD_URL`, as it prints.
 
 ```text
 $ vb serve
 serving a local board at http://127.0.0.1:4100/api/board as local:user:ada, its log in /Users/ada/src/www/.board  (Ctrl-C to stop)
 reach it with --url http://127.0.0.1:4100/api/board, or BOARD_URL=http://127.0.0.1:4100/api/board
-inspector at http://127.0.0.1:4100
 ```
 
 - **It keeps everything in `.board/`** at the Git checkout's root (and adds
@@ -264,19 +261,16 @@ tailscale serve --bg 4100
 - **`--tailscale <host>` names whoever Tailscale says is calling.** A request
   for that host with no token is `tailscale:user:<login>`, a person on the
   board, so `vb` on another machine of your tailnet needs only the `BOARD_URL`
-  it prints: `https://box.tailnet.ts.net/api/board`. The page at
-  `https://box.tailnet.ts.net` acts as whoever opens it. See
+  it prints: `https://box.tailnet.ts.net/api/board`. See
   [Share a local board on a tailnet](../03-guides/08-tailnet.md).
 - **`--allow-host <host>` names no one.** It's for any other proxy: whoever
   calls the board there needs a token minted for that URL, that a
-  [grant](#grants) lets in, and whoever reaches the page there acts as you.
-  See [Behind a proxy](../03-guides/02-inspector.md#behind-a-proxy). It
-  doesn't go with `--tailscale`: another proxy could forge Tailscale's word.
+  [grant](#grants) lets in. It doesn't go with `--tailscale`: another proxy could forge Tailscale's word.
 - **Your token stays on this machine.** It's for the board's `127.0.0.1` URL,
   so the board refuses it at either kind of host.
 - **A host is a name, with a port when the proxy isn't on its scheme's default
   one** (`box.local:8080`). Written with `:443` or `:80`, it's the name
-  without it too, as a browser sends it. Repeat either flag for more hosts.
+  without it too, as a client sends it. Repeat either flag for more hosts.
 
 ### hooks
 
@@ -1251,20 +1245,6 @@ after that message, so an answer that is already there comes back at once:
 reply=$(vb reply 812 "rolled back; can you confirm?")
 vb wait --re 812 --after "$reply" --timeout 30m --json
 ```
-
-## Inspector
-
-### inspect
-
-```text
-vb inspect [--port N] [--no-open] [--allow-host <host>]...
-```
-
-Serves the board's web UI on 127.0.0.1, as you, and opens it. The port is
-a free one unless `--port` names it. A board on Cloudflare has the same page at
-its own address. [`vb serve`](#serve)
-serves it on its board's port instead. See
-[Inspector](../03-guides/02-inspector.md).
 
 ## Filters
 

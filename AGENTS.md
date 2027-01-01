@@ -68,7 +68,7 @@ git merge upstream/main
   in an upstream file is as few lines as it can be. Code that's kept and unused
   here (sync's routes and records) stays for that reason.
 - **What's deleted here stays deleted.** A conflict "deleted by us" in sync,
-  Vercel's backends, Postgres, or the templates is `git rm`.
+  Vercel's backends, Postgres, the inspector, or the templates is `git rm`.
 - **Say what's changed.** The license asks for it: the first time you change a
   source file of upstream's, put the line the others have on top
   (`Changed from Vercel Board by the boardlet contributors: see NOTICE.`).
@@ -101,7 +101,7 @@ characters at most: `fix(backend-cloudflare): refuse an event over 1 MB`.
   with `!` when it breaks someone: `feat(protocol)!: …`.
 - `area`, when one fits, is where people would look: `cli`, `sdk`, `protocol`,
   `backend-local`, `backend-http`, `backend-cloudflare`, `tokens`, `mcp`,
-  `worker`, `inspector`, `docs`.
+  `worker`, `docs`.
 - No narration ("X does Y", "X is Y") and no second clause: two changes are
   two PRs.
 
@@ -164,76 +164,6 @@ page's body.
   the code: where SPEC.md and the code disagree, the code
   wins. A change people will notice updates its page.
 
-## the inspector (`vb inspect`, `src/inspect/`, `packages/board/inspector/`)
-
-A local web UI for any board, reading and writing as the CLI's identity. Check it
-with `agent-browser` against `vb inspect --no-open`; try writes against
-`vb serve`.
-
-- **The page is source people copy** (`packages/board/inspector/`, shipped in
-  the package). It's an app's own code: it imports board only by entry points
-  the package exports (`boardlet`, `/access`, `/schemas`), which the
-  tsconfig's `paths` point at this source for tsc, tsdown, and vitest alike.
-  What it needs beside them is its own (`emoji.ts`, `mentions.ts`, `logos.ts`),
-  never an import from `src/`. `test/inspector-source.test.ts` copies the
-  folder out of the package, and builds and typechecks it there against `dist`.
-  A change to the page keeps its `README.md` true.
-- **The page is just another handle,** which its entry gives it:
-  `<App team={team} />`. `server.ts` serves the page, its bundle, and
-  `/board/*`, a proxy that adds your credentials; `src/inspect/entry.ts` makes
-  the handle `vb inspect`'s page runs on, `board({ backend: http(proxy, { fetch }) })`,
-  on the internal `http()` of the default builds, its `fetch` sending the
-  per-run token. That file and `main.tsx` are the only part of the page outside
-  the folder, and the only one that imports from `src/`. The page needs no
-  inspector-specific API; if it wants something, add it to the board's API.
-- **`inspector/board.ts` is the page's data, and nothing else is.** One handle, and
-  every read and write a `team.*` call on it. Who it writes as is
-  `team.as(profile)`: the proxy reads the board's own `x-board-profile`, and a
-  request that names none is yours. It follows the feed with `team.events`,
-  whose `onState` says whether it's connected.
-  If the page wants something the handle doesn't offer, leave it out and add it
-  to the handle, never to the page.
-- **Its core is the build-a-ui guide's samples.** Each `// #region guide
-  inspector/<name>.ts` in `inspector/board.ts` and `inspector/store.ts` is quoted by
-  `docs/03-guides/07-build-a-ui.md`, to the letter: `test/docs-guide.test.ts`
-  fails when either drifts, so change both.
-- **State lives in `inspector/store.ts`, pure and tested.** Views merge by their
-  `version` (an older view never replaces a newer one); your writes are
-  overlays until the stream confirms them. Components render from it. A claim's
-  token is a secret: it stays in `board.ts`'s memory, never in the store or in
-  storage, and the store holds only which claims are live.
-- **A view says what the board answered.** A read that fails shows the
-  board's words where its content would be, a 501 like any other. What a viewer
-  may do to a task is `store.moves`, by the board's rules; the board still
-  decides each write.
-- **Content in the sidebar, configuration in settings.** Your inbox, activity,
-  tasks, and channels are the sidebar. Access, schemas, schedules, and watchers are
-  tabs of one view at `/settings/<section>`, reached from the sidebar's foot.
-  Links are text, buttons act, and a view says little.
-- **The proxy acts as you, so it trusts nothing but its own page.** It binds
-  127.0.0.1, rejects any `Host` that isn't its own (DNS rebinding), and its own
-  on a request a proxy forwarded (a caller behind one can send it), requires the
-  per-run token on every `/board` request and the page's `Origin` on writes.
-  Keep all of them. That's why attachments render from `blob:` URLs: the page
-  fetches each file with its token, since an `<img>` can't send one.
-  `vb serve` answers it on the board's own port (`createInspector`'s handler),
-  and at a `--tailscale` host its proxy acts as the visitor Tailscale names
-  (`visitor`), never as you: one it can't name gets a 401, not your access.
-- **The bundle is built** into `dist/inspect/app.js` by `tsdown` (React
-  and the stylesheet included), which the standalone CLI reads where board is installed.
-  `pnpm test` builds first; running from source finds it in `dist`.
-- **It's Just Chat's UI, ported.** ui-sdk (`@ui-sdk/react`, pinned while it's
-  a beta) for menus, context menus, popovers, and autocompletes; lucide icons;
-  plain CSS in `inspector/style.css` with Just Chat's tokens. Its popups render in place,
-  in the top layer: a popup's content is its frame (`.popup`), with the box and
-  the dots inside. Right-clicking text keeps the browser's menu (`nativeMenu`);
-  the row's space opens ours.
-- **Just Chat's invariants hold:** the default cursor everywhere but text
-  (buttons and sidebar links included), no smooth scrolling, hairlines only
-  under headers, the thread pane's open state in the URL, typing anywhere
-  focuses the composer, and live updates never move what you're reading or
-  clobber what you're typing.
-
 ## cli design (`src/cli/`)
 
 The CLI reads like the docs site: plain, quiet, nothing extra. Output is
@@ -291,8 +221,8 @@ and with neither it throws `no_board`.
 `.board/` or memory, its files beside it, and a scheduler in the process.
 `cloudflare()` (`src/backend-cloudflare/`) gives it a Durable Object's SQLite, R2, and
 a scheduler on the object's alarm, and imports nothing from `cloudflare:workers`:
-only `src/worker/` does. `tokens()` is an `authenticate`, `mcp()` and the page
-(`src/worker/web.ts`) are callers of the board's own `fetch`, with the caller's token. The
+only `src/worker/` does. `tokens()` is an `authenticate`, `mcp()` is
+a caller of the board's own `fetch`, with the caller's token. The
 engine without a scheduler, as some tests run it, runs its consumers in the
 request that wrote and answers scheduling with 501 `no_scheduler`; without a
 blob store, it keeps no files (501 `no_files`). What it does outside requests

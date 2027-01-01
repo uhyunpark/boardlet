@@ -56,7 +56,7 @@ function listed(command: CliCommand): [string, string][] {
   return [...own, ...(command.subcommands ?? []).filter((sub) => !sub.hidden).map((sub): [string, string] => [usage([command, sub]), sub.description])]
 }
 
-/** Every command, by group, then what the app adds (`serve`, `inspect`), and the options they share. */
+/** Every command, by group, then what the app adds (`serve`, `token`), and the options they share. */
 export function rootHelp(app: { name: string; commands: readonly CliCommand[] }, version: string): string {
   const sections = [...groups.map((group) => commands.filter((command) => command.group === group)), app.commands].map((list) =>
     list.filter((command) => !command.hidden),

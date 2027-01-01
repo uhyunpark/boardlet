@@ -1206,21 +1206,4 @@ describe('cli', () => {
     child.kill('SIGINT')
     expect(await exited).toBe(130)
   })
-
-  it('serves the inspector until Ctrl-C', async () => {
-    const child = spawn(process.execPath, [CLI, 'inspect', '--port', '0', '--no-open'], { env })
-    const exited = new Promise<number | null>((resolve) => child.on('close', resolve))
-    let stdout = ''
-    const address = await new Promise<string>((resolve) =>
-      child.stdout.on('data', (chunk) => {
-        stdout += chunk
-        const found = /at (http:\/\/127\.0\.0\.1:\d+)/.exec(stdout)
-        if (found) resolve(found[1]!)
-      }),
-    )
-    expect(stdout).toContain(`inspecting ${url} as u_julian`)
-    expect(await (await fetch(address)).text()).toContain('<div id="root"></div>')
-    child.kill('SIGINT')
-    expect(await exited).toBe(0)
-  })
 })

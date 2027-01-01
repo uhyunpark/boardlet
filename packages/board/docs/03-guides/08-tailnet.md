@@ -1,6 +1,6 @@
 ---
 title: Share a local board on a tailnet
-description: "`vb serve --tailscale` puts a board on your machine behind `tailscale serve`. People on your tailnet reach it, and its page, as themselves, with no token to hand out."
+description: "`vb serve --tailscale` puts a board on your machine behind `tailscale serve`. People on your tailnet reach it as themselves, with no token to hand out."
 ---
 
 ## One board, one name
@@ -14,7 +14,7 @@ tailscale serve --bg 4100
 `box.tailnet.ts.net` is that machine's name on your tailnet, which
 `tailscale serve` prints. `vb serve` still listens on 127.0.0.1 only: Tailscale
 is the proxy that reaches it, at `https://box.tailnet.ts.net`. The board is at
-`/api/board` there, and the [inspector](02-inspector.md) at every other path.
+`/api/board` there.
 `vb serve` prints the command for its port, and the `BOARD_URL` to hand out:
 
 ```text
@@ -22,7 +22,6 @@ $ vb serve --tailscale box.tailnet.ts.net
 serving a local board at http://127.0.0.1:4100/api/board as local:user:grace, its log in /Users/grace/src/www/.board  (Ctrl-C to stop)
 reach it with --url http://127.0.0.1:4100/api/board, or BOARD_URL=http://127.0.0.1:4100/api/board
 on your tailnet, behind tailscale serve --bg 4100: BOARD_URL=https://box.tailnet.ts.net/api/board
-inspector at http://127.0.0.1:4100
 ```
 
 ```bash
@@ -49,8 +48,6 @@ board takes its word.
 - **You're still `local:user:<your OS user>` on the board's machine,** with the
   token `vb serve` signs you, and you own the board. From another machine
   you're your Tailscale login, like anyone.
-- **`https://box.tailnet.ts.net` is the board's page, as whoever opens it.** At
-  `http://127.0.0.1:4100`, on the board's machine, it's yours.
 
 ## What they may do
 
@@ -89,13 +86,13 @@ the board is asked.
   caller's own `Tailscale-User-Login`, at Tailscale's host. So `--tailscale`
   doesn't go with `--allow-host`, and nothing else should forward to that port.
 - **Its own name, on this machine only.** Tailscale forwards whatever `Host` a
-  caller sends. A request it forwarded for `127.0.0.1` gets a 421 from the
-  page, and no one's name from the board, so a caller on the tailnet is never
+  caller sends. A request it forwarded for `127.0.0.1` gets no one's name
+  from the board, so a caller on the tailnet is never
   you.
-- **Only its own page, in a browser.** A browser sends a page's requests from
+- **No other site's page, in a browser.** A browser sends a page's requests from
   its user's place on the tailnet, whatever site the page is from. The board
-  answers 403 to one a browser marks as another site's, so no other page acts
-  as its visitor.
+  answers 403 to one a browser marks as another site's, so no such page acts as
+  its visitor.
 
 ## Who it doesn't name
 
@@ -119,5 +116,5 @@ error: The board at https://box.tailnet.ts.net/api/board doesn't know who you ar
 
 `--allow-host <host>` names a host any other proxy serves the board on, on a
 board without `--tailscale`. It names no one: the board there takes tokens
-only, and its page acts as you. See
+only. See
 [`vb serve`](../04-reference/01-cli.md#serve).

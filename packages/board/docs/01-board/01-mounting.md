@@ -70,8 +70,6 @@ export default {
 
 `wrangler.jsonc` is the one in
 [`examples/worker`](https://github.com/uhyunpark/boardlet/blob/main/examples/worker/wrangler.jsonc).
-The board's page isn't one of the parts yet: `vb inspect` opens it from your
-machine on this board too.
 
 - **`cloudflare({ storage, blob })`** keeps the board in the object's SQLite,
   with its timers on the object's alarm. Pass `alarm()` on, as above, and set no

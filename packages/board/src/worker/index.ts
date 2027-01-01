@@ -6,7 +6,6 @@ import { mcp } from '../mcp/index.ts'
 import type { AlarmStorage } from '../scheduler/alarm.ts'
 import { board } from '../server/index.default.ts'
 import { misconfigured } from './config.ts'
-import { web } from './web.ts'
 
 /** The Worker's bindings, as `wrangler.jsonc` names them. */
 export type BoardEnv = {
@@ -24,7 +23,6 @@ export class BoardObject extends DurableObject<BoardEnv> {
   #tokens: Tokens
   #board: (request: Request) => Promise<Response>
   #mcp: (request: Request) => Promise<Response>
-  #web: (request: Request) => Promise<Response>
   #api: string
 
   constructor(ctx: { storage: AlarmStorage }, env: BoardEnv) {
@@ -34,7 +32,6 @@ export class BoardObject extends DurableObject<BoardEnv> {
     this.#tokens = tokens(ctx.storage, { adminToken: env.BOARD_ADMIN_TOKEN })
     this.#board = board({ url, backend: this.#backend, authenticate: this.#tokens.authenticate }).fetch
     this.#mcp = mcp({ url, fetch: this.#board })
-    this.#web = web({ url, fetch: this.#board })
     this.#api = new URL(url).pathname.replace(/\/+$/, '')
   }
 
@@ -42,7 +39,7 @@ export class BoardObject extends DurableObject<BoardEnv> {
     const { pathname } = new URL(request.url)
     if (pathname === '/mcp') return this.#mcp(request)
     if (pathname === this.#api || pathname.startsWith(`${this.#api}/`)) return this.#board(request)
-    return (await this.#tokens.fetch(request)) ?? this.#web(request)
+    return (await this.#tokens.fetch(request)) ?? Response.json({ error: { code: 'not_found', message: `nothing is here: the board's API is at ${this.#api}, and MCP at /mcp` } }, { status: 404 })
   }
 
   alarm(): Promise<void> {

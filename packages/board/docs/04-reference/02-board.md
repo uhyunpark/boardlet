@@ -1111,7 +1111,7 @@ request(path: string, init?: { method?: string; body?: Uint8Array; headers?: Rec
 
 The [HTTP API](./03-http.md) with this handle's credentials, returning the
 response as the board sent it, errors included. `as` acts as another profile
-for one request. It's what `vb inspect`'s proxy uses.
+for one request. Use it for a proxy of your own.
 
 `team.url` is this board's own `url`, once it knows it. Without one it's
 `http://in-process.board`, which only the handle reaches. A handle on a board

@@ -185,7 +185,6 @@ export type CommandContext = {
   portFlag: () => number | undefined
   connection: typeof connection
   client: () => Board
-  openBrowser: (url: string) => void
 }
 
 /**
@@ -1240,28 +1239,6 @@ function printDone(id: string, outcome: string, mentions?: Mentioned[]) {
     out(`${outcome} ${messageRef(id)}`)
     sayMentions(mentions)
   }
-}
-
-/** Best-effort: the URL is printed either way. */
-/** `url`, when it's an http or https URL as `new URL` reads it: the only kind the CLI opens, so a board can't hand the opener a flag or another scheme. */
-function browsable(url: string): string | null {
-  try {
-    const parsed = new URL(url)
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:' ? parsed.href : null
-  } catch {
-    return null
-  }
-}
-
-/** Opens an http(s) URL in the browser, as one argument to the opener: no shell reads it, Windows' included. */
-function openBrowser(url: string) {
-  const at = browsable(url)
-  if (at === null) return
-  const [command, ...args] =
-    process.platform === 'darwin' ? ['open', at] : process.platform === 'win32' ? ['rundll32', 'url.dll,FileProtocolHandler', at] : ['xdg-open', at]
-  const child = spawn(command!, args, { detached: true, stdio: 'ignore' })
-  child.on('error', () => {})
-  child.unref()
 }
 
 function portFlag(): number | undefined {
@@ -2999,7 +2976,6 @@ const context = (): CommandContext => ({
   portFlag,
   connection,
   client,
-  openBrowser,
 })
 
 /**

@@ -67,7 +67,7 @@ async function setup() {
 }
 
 /** `vb serve` on a free port, resolved once it says where it's serving. */
-function serveIn(cwd: string, env: NodeJS.ProcessEnv, flags = ['--no-inspect']) {
+function serveIn(cwd: string, env: NodeJS.ProcessEnv, flags: string[] = []) {
   const child = spawn(process.execPath, [CLI, 'serve', '--port', '0', ...flags], { cwd, env })
   running.push(child)
   let stdout = ''
@@ -218,105 +218,10 @@ describe('vb serve', () => {
     expect(await second.exited).toBe(0)
   })
 
-  it("serves the inspector beside the board, on its port, and the board alone with --no-inspect", async () => {
-    const { project, env } = await setup()
-    const serving = serveIn(project, env, ['--no-open'])
-    const url = await serving.url
-    const origin = new URL(url).origin
-    await expect.poll(serving.output, { timeout: 10_000 }).toContain(`inspector at ${origin}\n`)
-    // Every path outside the board's is the page's, as on the inspector's own server.
-    for (const path of ['/', '/c/local', '/settings/access']) {
-      const page = await fetch(`${origin}${path}`)
-      expect(page.status).toBe(200)
-      expect(await page.text()).toContain('<div id="root"></div>')
-    }
-    expect((await fetch(`${origin}/app.js`)).headers.get('content-type')).toContain('text/javascript')
-    // And the board is where it was.
-    expect(await (await fetch(url)).json()).toMatchObject({ url, audience: url })
-    expect((await vb(project, { ...env, BOARD_URL: url }, ['post', 'local', 'beside the page'])).code).toBe(0)
-    serving.child.kill('SIGINT')
-    expect(await serving.exited).toBe(0)
-
-    const alone = serveIn(project, env, ['--no-inspect'])
-    const bare = await alone.url
-    expect((await fetch(`${new URL(bare).origin}/`)).status).toBe(404)
-    expect(alone.output()).not.toContain('inspector at')
-    expect((await vb(project, { ...env, BOARD_URL: bare }, ['read', 'local'])).stdout).toContain('beside the page')
-    alone.child.kill('SIGINT')
-    expect(await alone.exited).toBe(0)
-  })
-
-  it("says where the board is when --url is the inspector's address, not that it's behind Deployment Protection", async () => {
-    const { project, env } = await setup()
-    const serving = serveIn(project, env, ['--no-open'])
-    const url = await serving.url
-    const origin = new URL(url).origin
-    await expect.poll(serving.output, { timeout: 10_000 }).toContain(`inspector at ${origin}\n`)
-    const read = await vb(project, env, ['read', 'local', '--url', origin, '--json'])
-    expect(read.code).not.toBe(0)
-    expect(JSON.parse(read.stderr)).toMatchObject({
-      status: 'error',
-      reason: 'wrong_url',
-      message: `${origin} answered with a web page, not a board's API.`,
-      hint: expect.stringContaining(`Use ${url},`),
-    })
-    serving.child.kill('SIGINT')
-    expect(await serving.exited).toBe(0)
-  })
-
-  it('keeps serving after a path the page can\'t parse', async () => {
-    const { project, env } = await setup()
-    const serving = serveIn(project, env, ['--no-open'])
-    const url = await serving.url
-    const origin = new URL(url).origin
-    await expect.poll(serving.output, { timeout: 10_000 }).toContain(`inspector at ${origin}\n`)
-    // A request target HTTP allows and a URL doesn't: it's refused, and nothing stops.
-    expect((await forwarded(origin, '//[', {})).status).toBe(400)
-    expect((await fetch(`${origin}/`)).status).toBe(200)
-    expect((await fetch(url)).status).toBe(200)
-    serving.child.kill('SIGINT')
-    expect(await serving.exited).toBe(0)
-  })
-
-  it("gives a request a proxy forwarded the page only at a host you allowed, whatever Host it carries", async () => {
-    const { project, env } = await setup()
-    const serving = serveIn(project, env, ['--no-open', '--allow-host', 'box.tailnet.ts.net'])
-    const url = await serving.url
-    const origin = new URL(url).origin
-    await expect.poll(serving.output, { timeout: 10_000 }).toContain(`inspector at ${origin}\n`)
-    const own = new URL(url).host
-    // On this machine, by the server's own name: yours.
-    expect((await forwarded(origin, '/', { host: own })).status).toBe(200)
-    // Through a proxy, a caller can send that name too: it isn't on this machine, so it's no one's page.
-    for (const header of ['x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto', 'forwarded', 'x-real-ip'])
-      expect((await forwarded(origin, '/', { host: own, [header]: 'anything' })).status, header).toBe(421)
-    expect((await forwarded(origin, '/board/me', { host: `localhost:${new URL(url).port}`, 'x-forwarded-host': 'box.tailnet.ts.net' })).status).toBe(421)
-    // At the host you allowed, it's the page, as before.
-    expect((await forwarded(origin, '/', { host: 'box.tailnet.ts.net', 'x-forwarded-host': 'box.tailnet.ts.net', 'x-forwarded-for': '100.64.0.1' })).status).toBe(200)
-    // The board takes tokens wherever it's reached, so it still answers: at its own URL, for a name you didn't allow.
-    expect(JSON.parse((await forwarded(url, '', { host: own, 'x-forwarded-for': '100.64.0.1' })).body)).toMatchObject({ url, audience: url })
-    serving.child.kill('SIGINT')
-    expect(await serving.exited).toBe(0)
-  })
-
-  it("opens the inspector as you on this board, whatever BOARD_TOKEN holds", async () => {
-    const { project, env } = await setup()
-    const serving = serveIn(project, { ...env, BOARD_TOKEN: 'not-a-token-for-this-board' }, ['--no-open'])
-    await serving.url
-    await expect.poll(serving.output, { timeout: 10_000 }).toMatch(/inspector at http:\/\/127\.0\.0\.1:\d+\n/)
-    const inspector = /inspector at (\S+)/.exec(serving.output())![1]!
-    const page = await (await fetch(`${inspector}/`)).text()
-    const token = /<meta name="inspect-token" content="([^"]+)">/.exec(page)![1]!
-    const me = await (await fetch(`${inspector}/board/me`, { headers: { 'x-inspect-token': token } })).json()
-    expect(me).toMatchObject({ actor: `local:user:${localHandle()}` })
-    serving.child.kill('SIGINT')
-    expect(await serving.exited).toBe(0)
-  })
-
   it('is the board at a host you allow, and at its own address for any other', async () => {
     const { project, env } = await setup()
     // As in production, where a board that checks no Host itself takes none from a request.
-    const serving = serveIn(project, { ...env, NODE_ENV: 'production' }, ['--no-inspect', '--allow-host', 'box.tailnet.ts.net'])
+    const serving = serveIn(project, { ...env, NODE_ENV: 'production' }, ['--allow-host', 'box.tailnet.ts.net'])
     const url = await serving.url
     const discovered = async (headers: Record<string, string>) => JSON.parse((await forwarded(url, '', headers)).body)
     // A proxy that keeps the Host it was asked for, and says the request came over TLS.
@@ -336,32 +241,13 @@ describe('vb serve', () => {
     expect(await serving.exited).toBe(0)
   })
 
-  it('opens the inspector to a host you allow, beside the board there', async () => {
-    const { project, env } = await setup()
-    const serving = serveIn(project, env, ['--no-open', '--allow-host', 'box.tailnet.ts.net'])
-    const url = await serving.url
-    await expect.poll(serving.output, { timeout: 10_000 }).toMatch(/inspector at http:\/\/127\.0\.0\.1:\d+\n/)
-    const inspector = /inspector at (\S+)/.exec(serving.output())![1]!
-    const page = await forwarded(inspector, '/', { host: 'box.tailnet.ts.net' })
-    expect(page.status).toBe(200)
-    // The page there acts as you, as on this machine.
-    const token = /<meta name="inspect-token" content="([^"]+)">/.exec(page.body)![1]!
-    const me = await forwarded(inspector, '/board/me', { host: 'box.tailnet.ts.net', 'x-inspect-token': token })
-    expect(JSON.parse(me.body)).toMatchObject({ actor: `local:user:${localHandle()}` })
-    expect((await forwarded(inspector, '/', { host: 'evil.example' })).status).toBe(421)
-    // One name reaches both: the board is under it too.
-    expect(JSON.parse((await forwarded(url, '', { host: 'box.tailnet.ts.net' })).body)).toMatchObject({ url: 'http://box.tailnet.ts.net/api/board' })
-    serving.child.kill('SIGINT')
-    expect(await serving.exited).toBe(0)
-  })
-
   describe('--tailscale', () => {
     const at = { host: 'box.tailnet.ts.net', 'x-forwarded-proto': 'https' }
     const ada = { ...at, 'tailscale-user-login': 'Ada@Example.com' }
 
     it('names whoever Tailscale says is calling, only at the host it serves the board on', async () => {
       const { project, env } = await setup()
-      const serving = serveIn(project, env, ['--no-inspect', '--tailscale', 'box.tailnet.ts.net'])
+      const serving = serveIn(project, env, ['--tailscale', 'box.tailnet.ts.net'])
       const url = await serving.url
       // It says what to hand the people on the tailnet, and what puts Tailscale in front of this port.
       await expect.poll(serving.output).toContain(`on your tailnet, behind tailscale serve --bg ${new URL(url).port}: BOARD_URL=https://box.tailnet.ts.net/api/board\n`)
@@ -399,7 +285,7 @@ describe('vb serve', () => {
 
     it('lets a grant name a person by their login, which no other local board can look up', async () => {
       const { project, env } = await setup()
-      const serving = serveIn(project, env, ['--no-inspect', '--tailscale', 'box.tailnet.ts.net'])
+      const serving = serveIn(project, env, ['--tailscale', 'box.tailnet.ts.net'])
       const url = await serving.url
       const owner = { ...env, BOARD_URL: url }
       const post = (channel: string) => forwarded(url, '/messages', ada, { channel, text: 'hi' })
@@ -424,59 +310,13 @@ describe('vb serve', () => {
       expect(await plain.exited).toBe(0)
     })
 
-    it('makes the page act as its visitor there, and as you on this machine', async () => {
-      const { project, env } = await setup()
-      const serving = serveIn(project, env, ['--no-open', '--tailscale', 'box.tailnet.ts.net'])
-      const url = await serving.url
-      const origin = new URL(url).origin
-      await expect.poll(serving.output, { timeout: 10_000 }).toContain(`inspector at ${origin}\n`)
-      const page = await forwarded(origin, '/', ada)
-      expect(page.status).toBe(200)
-      const token = /<meta name="inspect-token" content="([^"]+)">/.exec(page.body)![1]!
-      const through = { 'x-inspect-token': token }
-      // The page's proxy acts as whoever Tailscale named, never as you.
-      expect(JSON.parse((await forwarded(origin, '/board/me', { ...ada, ...through })).body)).toMatchObject({ actor: 'tailscale:user:ada@example.com' })
-      const written = await forwarded(origin, '/board/messages', { ...ada, ...through, origin: 'https://box.tailnet.ts.net' }, { channel: 'local', text: 'from the page' })
-      expect(written.status).toBe(201)
-      expect(JSON.parse(written.body).message.by).toMatchObject({ actor: 'tailscale:user:ada@example.com' })
-      // With no one named, the page there is no one's: it doesn't fall back to you.
-      expect((await forwarded(origin, '/board/me', { ...at, ...through })).status).toBe(401)
-      // Nor for a caller who sends the board's own name through Tailscale, which forwards whatever Host it's sent.
-      const spoofed = { host: new URL(url).host, 'x-forwarded-host': new URL(url).host, 'x-forwarded-proto': 'https', 'tailscale-user-login': 'ada@example.com' }
-      expect((await forwarded(origin, '/', spoofed)).status).toBe(421)
-      expect((await forwarded(origin, '/board/me', { ...spoofed, ...through })).status).toBe(421)
-      // At the board's own address the page is yours, as it was.
-      expect(await (await fetch(`${origin}/board/me`, { headers: through })).json()).toMatchObject({ actor: `local:user:${localHandle()}` })
-      serving.child.kill('SIGINT')
-      expect(await serving.exited).toBe(0)
-    })
-
-    it("is no one's but its visitor's when the host is written with its scheme's port", async () => {
-      const { project, env } = await setup()
-      const serving = serveIn(project, env, ['--no-open', '--tailscale', 'box.tailnet.ts.net:443'])
-      const url = await serving.url
-      const origin = new URL(url).origin
-      await expect.poll(serving.output, { timeout: 10_000 }).toContain(`inspector at ${origin}\n`)
-      const token = /<meta name="inspect-token" content="([^"]+)">/.exec(await (await fetch(`${origin}/`)).text())![1]!
-      const through = { 'x-inspect-token': token, 'x-forwarded-proto': 'https', 'x-forwarded-host': 'box.tailnet.ts.net' }
-      // A caller writes its Host with the port or without: either way it's the host you named, and never you.
-      for (const host of ['box.tailnet.ts.net:443', 'box.tailnet.ts.net']) {
-        const named = { ...through, host, 'tailscale-user-login': 'ada@example.com' }
-        expect(JSON.parse((await forwarded(origin, '/board/me', named)).body), host).toMatchObject({ actor: 'tailscale:user:ada@example.com' })
-        expect(JSON.parse((await forwarded(url, '/me', named)).body), host).toMatchObject({ actor: 'tailscale:user:ada@example.com' })
-        expect((await forwarded(origin, '/board/me', { ...through, host })).status, host).toBe(401)
-      }
-      serving.child.kill('SIGINT')
-      expect(await serving.exited).toBe(0)
-    })
-
     it('lets vb in from another machine with no token, and says so when no one is named', async () => {
       const { project, env } = await setup()
       // The proxy is up first, so the board can be told the name it serves it on.
       let board = ''
       const named = await tailscaleProxy(() => board, 'ada@example.com')
       const unnamed = await tailscaleProxy(() => board, null)
-      const serving = serveIn(project, env, ['--no-inspect', '--tailscale', named, '--tailscale', unnamed])
+      const serving = serveIn(project, env, ['--tailscale', named, '--tailscale', unnamed])
       board = await serving.url
       // Another machine: no token file of this board's, and no BOARD_TOKEN.
       const elsewhere = { ...env, XDG_CONFIG_HOME: await tmp('serve-elsewhere-') }
@@ -497,14 +337,14 @@ describe('vb serve', () => {
 
   it("refuses --tailscale beside --allow-host: another proxy could forge Tailscale's word", async () => {
     const { project, env } = await setup()
-    const refused = await vb(project, env, ['serve', '--port', '0', '--no-inspect', '--tailscale', 'box.tailnet.ts.net', '--allow-host', 'box.example.com'])
+    const refused = await vb(project, env, ['serve', '--port', '0', '--tailscale', 'box.tailnet.ts.net', '--allow-host', 'box.example.com'])
     expect(refused.code).toBe(2)
     expect(refused.stderr).toContain("doesn't go with --allow-host")
   })
 
   it('takes only a host for --allow-host', async () => {
     const { project, env } = await setup()
-    const refused = await vb(project, env, ['serve', '--port', '0', '--no-inspect', '--allow-host', 'https://box.tailnet.ts.net/'])
+    const refused = await vb(project, env, ['serve', '--port', '0', '--allow-host', 'https://box.tailnet.ts.net/'])
     expect(refused.code).toBe(2)
     expect(refused.stderr).toContain('--allow-host takes a host')
   })
@@ -513,7 +353,7 @@ describe('vb serve', () => {
     const { project, env } = await setup()
     const first = serveIn(project, env)
     const port = new URL(await first.url).port
-    const second = await vb(project, env, ['serve', '--port', port, '--no-inspect'])
+    const second = await vb(project, env, ['serve', '--port', port])
     expect(second.code).toBe(1)
     expect(second.stderr).toBe(`error: Port ${port} is taken. Is a board already running there?\n\n  Pick another port:\n    vb serve --port <PORT>\n`)
   })
