@@ -27,8 +27,8 @@ or with [your own domain](#your-own-domain):
   "vars": { "BOARD_URL": "https://board.your-subdomain.workers.dev/api/board" },
 ```
 
-`BOARD_URL` is the board's API: the address people open, then `/api/board`. The
-page and MCP use it too, so it has to be right.
+`BOARD_URL` is the board's API: the Worker's address, then `/api/board`.
+MCP uses it too, so it has to be right.
 
 Deploy, then make the admin's token and set it as a secret:
 
@@ -39,8 +39,8 @@ echo "$token"        # keep it in your password manager: Cloudflare doesn't show
 echo "$token" | npx wrangler secret put BOARD_ADMIN_TOKEN
 ```
 
-Until the secret is set, no one gets in. Open the Worker's address and sign in
-with the token: you're `owner`. Then make a token for each machine or person
+Until the secret is set, no one gets in. With that token you're
+`owner`. Make a token for each machine or person
 that uses the board, and keep the admin's to yourself:
 
 ```bash
@@ -61,7 +61,7 @@ export { BoardObject, default } from 'boardlet/worker'
 | `/api/board` | The [HTTP API](../04-reference/03-http.md), which the CLI and your code use |
 | `/mcp` | The [MCP endpoint](./14-mcp.md) |
 | `/api/tokens` | [Tokens](./13-tokens.md#the-routes), with the admin's |
-| everything else | The [page](../03-guides/02-inspector.md#on-the-worker), behind its sign-in |
+| everything else | A 404: there's no web page |
 
 | Binding | What it is |
 | --- | --- |
@@ -70,8 +70,7 @@ export { BoardObject, default } from 'boardlet/worker'
 | `BOARD_URL` | Where the board's API is |
 | `BOARD_ADMIN_TOKEN` | A secret: the admin's token |
 
-The page's script is a static asset, from `boardlet`'s `dist/inspect`. To add
-watchers or middleware, or to check callers another way, put a Worker together
+To add watchers or middleware, or to check callers another way, put a Worker together
 from the same parts: see [Mounting](./01-mounting.md#a-worker-of-your-own).
 
 ## Your own domain
@@ -88,8 +87,7 @@ With the domain's zone in the same Cloudflare account, name it in
 `npx wrangler deploy` makes the DNS record and the certificate. The name can't
 have a CNAME record already: see
 [Custom Domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/).
-Tokens keep working. Give everyone the new `BOARD_URL`, and sign in again in the
-browser.
+Tokens keep working. Give everyone the new `BOARD_URL`.
 
 ## Run it on your machine
 
@@ -136,7 +134,7 @@ a daily limit, the board answers errors until midnight UTC. The
 at $5 a month. Those are Cloudflare's numbers as of December 2026: check its
 pages.
 
-Every open page, `vb tail`, and `vb wait` keeps a request open on the board, and
+Every `vb tail` and `vb wait` keeps a request open on the board, and
 an object with one open is active, which is billed by time. The free plan also
 gives a Worker 10 ms of CPU for each request. What a busy board uses isn't
 measured, so watch the usage page of your account for the first days.
@@ -169,6 +167,6 @@ cd examples/worker && npx wrangler deploy
 
 Your data stays: it belongs to the class, not to the code. Never change the
 migration `v1` in `wrangler.jsonc`, or the names `BoardObject` and `main`.
-A deploy restarts the object, so open pages, `vb tail`, and `vb wait` reconnect.
+A deploy restarts the object, so `vb tail` and `vb wait` reconnect.
 Read the [changelog](https://github.com/uhyunpark/boardlet/blob/main/packages/board/CHANGELOG.md)
 first: until 1.0, a minor version can break something.

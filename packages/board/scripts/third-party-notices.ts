@@ -1,3 +1,4 @@
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
 // Writes THIRD_PARTY_NOTICES: every package whose code the build puts in `dist`, with its license.
 // It bundles what `tsdown.config.ts` does, into a folder it throws away, and asks the bundler which
 // modules ended up in the output, so nothing is listed by hand but what was copied into `src/`.
@@ -9,7 +10,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { build, type Rolldown } from 'tsdown'
-import config, { page } from '../tsdown.config.ts'
+import config from '../tsdown.config.ts'
 
 type Manifest = { name: string; version: string; license?: string; author?: string | { name?: string }; repository?: string | { url?: string } }
 
@@ -67,9 +68,8 @@ async function bundled(): Promise<Set<string>> {
   }
   try {
     const [library] = config as unknown as [Record<string, unknown>]
-    // Without the page's plugin, which would write the page into `dist`, and without types, which are the same packages'.
+    // Without types, which are the same packages'.
     await build({ ...library, config: false, cwd: root, dts: false, plugins: [record], outDir: join(outDir, 'dist'), logLevel: 'error' })
-    await build({ ...page, plugins: [record], outDir: join(outDir, 'page'), logLevel: 'error' })
   } finally {
     rmSync(outDir, { recursive: true, force: true })
   }
@@ -93,8 +93,8 @@ function entry(folder: string, where: string): { name: string; text: string } {
 const entries = [...(await bundled())].map((folder) => entry(folder, 'dist'))
 for (const [name, file] of Object.entries(COPIED)) entries.push(entry(join(root, 'node_modules', name), `dist, copied into ${file}`))
 entries.sort((a, b) => (a.text < b.text ? -1 : 1))
-if (!entries.some(({ name }) => name === 'react') || !entries.some(({ name }) => name === 'experimental-a2')) {
-  throw new Error('the bundler named no react or no experimental-a2: this script reads its output wrong')
+if (!entries.some(({ name }) => name === 'experimental-a2')) {
+  throw new Error('the bundler named no experimental-a2: this script reads its output wrong')
 }
 
 const rule = `\n\n${'-'.repeat(80)}\n\n`

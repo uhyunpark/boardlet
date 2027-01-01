@@ -218,7 +218,7 @@ warning: @nobody names no one here: it stays text, and mentions no one.
   It's how to name one of several who share a handle.
 - **Mentions in inline code or code blocks don't count.**
 - **Reading.** `vb read` shows a mention as the handle to type for them
-  (`@grace/claude`), and the inspector as their name. `--json` and the API
+  (`@grace/claude`). `--json` and the API
   have the text as stored, with the ID.
 - **Filters read the text.** `--mentions @ada` finds `@ada`, and
   `@[<actor id>]` for anyone who goes by `ada`. With a trailing `/`, a name is

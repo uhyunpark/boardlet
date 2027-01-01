@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
 import type { Can } from '../src/access/index.ts'
 import { BOARD_URL, caller, deploymentToken, personToken, testBoard } from './harness.ts'
-import { continues, sourcePlatform } from '../inspector/store.ts'
 import type { MessageView } from '../src/api/routes.ts'
 
 /** The support project, a sync elsewhere: it registers its sync entries on the team's board, and imports and records through its sync routes. */
@@ -330,21 +329,18 @@ describe('who an import is by', () => {
     ])
   })
 
-  it("keeps two syncs' imports of one platform user apart: two actors, which the inspector never groups", async () => {
+  it("keeps two syncs' imports of one platform user apart: two actors", async () => {
     const team = testBoard()
     const support = caller(team.fetch, await deploymentToken('support', 'prj_support', 'preview'))
     const web = caller(team.fetch, await deploymentToken('web', 'prj_web', 'production'))
     for (const as of [support, web]) expect((await as('POST', '/watchers', { watch: {}, sync: [{ key: 'slack-eu', platform: 'slack' }] })).status).toBe(200)
     const post = (as: typeof support, text: string, re?: string) =>
       as('POST', '/sync/imports', { op: 'post', author: malte, from: 'slack-eu', ...(re === undefined ? { channel: 'firehose' } : { re }), text })
-    // The inspector groups a thread's replies, never its roots: so a thread, and three replies in it.
     const root = (await post(support, 'zero')).body.message as string
     for (const [as, text] of [[support, 'one'], [support, 'two'], [web, 'three']] as const) expect((await post(as, text, root)).status).toBe(200)
     const julian = await julianOn(team.fetch)
-    const [, one, two, three] = (await julian('GET', '/messages?channel=firehose')).body.messages as MessageView[]
+    const [, one, , three] = (await julian('GET', '/messages?channel=firehose')).body.messages as MessageView[]
     expect([one!.by.actor, three!.by.actor]).toEqual(['vercel:project:prj_support:preview+slack-eu:user:U_MALTE', 'vercel:project:prj_web:production+slack-eu:user:U_MALTE'])
-    // One sync's Malte twice runs on as one; the other's Malte, right after, starts anew.
-    expect([continues(one, two!), continues(two, three!)]).toEqual([true, false])
     const actors = ((await julian('GET', '/actors')).body.actors as { id: string; handle: string }[]).filter((actor) => actor.id.includes('U_MALTE'))
     expect(actors.map((actor) => [actor.handle, actor.id]).sort()).toEqual([
       ['support/malte', 'vercel:project:prj_support:preview+slack-eu:user:U_MALTE'],
@@ -394,8 +390,6 @@ describe('platform users, named by sync key', () => {
     expect((await support('POST', '/sync/imports', { op: 'post', author: ada, from: 'slack-eu', channel: 'firehose', text: 'the export page is blank' })).status).toBe(200)
     const [message] = (await (await julianOn(team.fetch))('GET', '/messages?channel=firehose')).body.messages as MessageView[]
     expect([message!.by.actor, message!.from, message!.author]).toEqual([`${SUPPORT}+slack-eu:user:U_ADA`, 'slack-eu', expect.objectContaining({ kind: 'external', name: 'Ada', platform: 'slack' })])
-    // The inspector shows its key's platform's logo, even where the board's sync entries don't list the key.
-    expect([sourcePlatform(message!), sourcePlatform({ ...message!, author: null })]).toEqual(['slack', 'slack-eu'])
   })
 
   it("maps an import's mention of one of its key's users to its own profile of them", async () => {

@@ -19,7 +19,6 @@
   "files": [
     "dist",
     "docs",
-    "inspector",
     "README.md",
     "NOTICE",
     "THIRD_PARTY_NOTICES"
@@ -46,10 +45,6 @@
     "./conformance": {
       "types": "./dist/conformance.d.mts",
       "default": "./dist/conformance.mjs"
-    },
-    "./inspect": {
-      "types": "./dist/inspect.d.mts",
-      "default": "./dist/inspect.mjs"
     },
     "./backend-http": {
       "types": "./dist/backend-http.d.mts",
@@ -89,18 +84,10 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
     "@types/node": "^26.6.3",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@ui-sdk/react": "0.1.0-beta.23",
     "ajv": "8.17.1",
     "ajv-formats": "2.1.1",
     "experimental-a2": "0.27.0",
     "github-slugger": "^2.0.0",
-    "lucide-react": "^1.49.0",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0",
-    "react-markdown": "^10.1.0",
-    "remark-breaks": "^4.0.0",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
     "tsdown": "^0.23.0",

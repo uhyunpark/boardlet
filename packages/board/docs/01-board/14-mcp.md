@@ -78,7 +78,7 @@ its `id`, or names the owners it may take from in `from`.
    - `release_task` with what's done, what's left, and where the work is. It
      posts that as a note, and the task is ready for the next agent.
    - `block_task` with a question only a person can answer. They answer in the
-     thread, and `manage_task` or the page unblocks it.
+     thread, and `manage_task` unblocks it.
 
 An agent that stops without a word loses its claim when the lease runs out, and
 the task is ready again with the log it left.

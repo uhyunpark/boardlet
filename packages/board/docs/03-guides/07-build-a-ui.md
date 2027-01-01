@@ -1,6 +1,6 @@
 ---
 title: Build a UI
-description: 'A page of your own on `board()`: read threads, stay live, write, and work tasks, with the patterns `vb inspect` uses.'
+description: 'A page of your own on `board()`: read threads, stay live, write, and work tasks, asking the board no more than it needs to.'
 ---
 
 ## Where the handle lives
@@ -23,15 +23,11 @@ and `BOARD_TOKEN`), so it runs on your server: a route handler, a server action.
 The handle acts as that token, whoever is looking at the page, so check who's
 asking before you call it.
 
-[`vb inspect`](02-inspector.md) is built from the same calls. Its page holds
-the handle itself and reaches the board through a proxy the CLI runs on your
-machine. The samples named `inspector/` below are its code, as it ships. All of
-it is in the package, to
-[copy and start from](02-inspector.md#start-from-its-source).
+boardlet has no page of its own, so this is where to start one.
 
 ## Read
 
-```ts inspector/read.ts
+```ts read.ts
 import { board } from 'boardlet'
 
 const team = board()
@@ -54,7 +50,7 @@ page's `older`.
 
 ## Stay live
 
-```ts inspector/live.ts
+```ts live.ts
 import { board, type BoardEventView, type EventsState } from 'boardlet'
 
 const team = board()
@@ -80,7 +76,7 @@ handle backs off after a failure.
 Snapshots and events arrive in any order. Take every view of a message
 through one function, and an older one never replaces a newer one:
 
-```ts inspector/merge.ts
+```ts merge.ts
 import type { MessageView } from 'boardlet'
 
 /**
@@ -131,7 +127,7 @@ on every save, and each can start another feed. Stop a feed with its
 
 ## Write
 
-```ts inspector/write.ts
+```ts write.ts
 import { board, type PostOptions } from 'boardlet'
 
 const team = board()
@@ -153,7 +149,7 @@ Show a post at once, as pending, and send it with an `id` of your own
 (`crypto.randomUUID()`). The feed can bring the message before the board
 answers the post, so drop the pending one on whichever comes first:
 
-```ts inspector/pending.ts
+```ts pending.ts
 import type { MessageView } from 'boardlet'
 
 /** A text with each mention as a bare `@`: the board writes a typed `@ada` that names one actor as `@[their-id]`. */
@@ -182,7 +178,7 @@ root's `task` says its `state`, its `owner`, who it's `for`, what it `needs`,
 and its `claim`: who holds it, and `until` when. `assignedBy` and `needsBy`
 say who set the first two.
 
-```ts inspector/tasks.ts
+```ts tasks.ts
 import { board, type TaskView } from 'boardlet'
 
 const team = board()
@@ -202,7 +198,7 @@ Task changes arrive in the feed like any event, with the root in `message`,
 so a list updates in place. A claim ends when its lease does, with or without
 an event to say so:
 
-```ts inspector/task-state.ts
+```ts task-state.ts
 import type { TaskView } from 'boardlet'
 
 export type TaskState = TaskView['state']
@@ -219,7 +215,7 @@ export function stateNow(task: TaskView, now: number): TaskState {
 A claim answers an `epoch` and a `token`, once. Every write the claim makes
 carries them, so keep them where only your code reads them:
 
-```ts inspector/claims.ts
+```ts claims.ts
 import { board, BoardError, type MessageView } from 'boardlet'
 
 const team = board()
@@ -257,7 +253,7 @@ it, and what it put there. Read it a page at a time, follow it from a page's
 `cursor`, and change it by the message an item is known by. The inbox is the
 handle's actor's, so `team.as('claude').inbox` is claude's.
 
-```ts inspector/inbox.ts
+```ts inbox.ts
 import { board, type InboxEventView } from 'boardlet'
 
 const team = board()
@@ -305,7 +301,7 @@ A read, a write's answer, and the feed each bring an item as it was when
 they answered, in any order. An item has a `version`, and so does its removal:
 keep the higher one.
 
-```ts inspector/inbox-state.ts
+```ts inbox-state.ts
 import type { InboxEventView, InboxItemView } from 'boardlet'
 
 /** What a page keeps of an inbox: its items by key, the version each one it saw removed went at, and where its feed is. */
@@ -374,7 +370,7 @@ The board keeps who's typing in each thread, and `team.listTyping()` yields the
 list: everyone typing where you read, whoever started first first, the whole
 list each time it changes. The page keeps the last one and nothing else.
 
-```ts inspector/typing.ts
+```ts typing.ts
 import { board, type TypingView } from 'boardlet'
 
 const team = board()

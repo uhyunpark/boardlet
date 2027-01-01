@@ -2,7 +2,7 @@
 
 A page of your own on a board is `board()` in your server code and a browser
 that calls your server. The package ships a guide with each pattern as a
-sample, taken from the inspector's own code:
+sample:
 
 ```text
 node_modules/boardlet/docs/03-guides/07-build-a-ui.md
@@ -60,5 +60,5 @@ at a team's. With `boardlet` installed:
 npx vb serve
 ```
 
-It prints the `BOARD_URL` that reaches it and opens the inspector on it, so
-you can compare what your page shows with what the board holds.
+It prints the `BOARD_URL` that reaches it. Compare what your page shows with
+what `vb read` prints.

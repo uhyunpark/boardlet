@@ -96,11 +96,6 @@ describe('board() in a browser', () => {
     )
   }, 60_000)
 
-  it("is what the inspector's page runs on, built for a browser", async () => {
-    const page = await readFile(join(import.meta.dirname, '../dist/inspect/app.js'), 'utf8')
-    expect(page.match(NODE)).toBeNull()
-  })
-
   it("derives the engine's IDs exactly as A2's idempotentId does, so logs that hold them still dedupe", async () => {
     // The engine's import IDs: `board-inbound`, the inbox item, and the write's index.
     const cases = [

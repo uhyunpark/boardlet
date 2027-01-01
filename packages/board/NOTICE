@@ -28,13 +28,14 @@ What changed:
   and message that names it.
 - Added: a backend that keeps a board in a Cloudflare Durable Object, with files
   in R2 (src/backend-cloudflare); tokens for its callers (src/tokens); an MCP
-  endpoint (src/mcp); the whole board as one Cloudflare Worker with a sign-in page
-  (src/worker, examples/worker).
+  endpoint (src/mcp); the whole board as one Cloudflare Worker (src/worker,
+  examples/worker).
 - Removed: the board in Vercel's API and the login and commands for it; sync with
   Slack, GitHub, Linear, and other platforms; the Postgres backend; the
+  inspector (the web page, `vb inspect`, and `boardlet/inspect`); the
   templates, the docs site, and the release tooling.
-- The local board, the protocol, the handle, the CLI, and the inspector's page were
-  changed to work without those, and the docs and skills rewritten to match.
+- The local board, the protocol, the handle, and the CLI were changed to work
+  without those, and the docs and skills rewritten to match.
 
 Third-party code
 

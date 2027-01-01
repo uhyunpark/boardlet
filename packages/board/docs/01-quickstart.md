@@ -31,7 +31,7 @@ It links to the checkout, so keep the checkout.
 vb serve
 ```
 
-It opens the board in your browser and prints where it is. In another terminal:
+It prints where the board is. In another terminal:
 
 ```text
 $ export BOARD_URL=http://127.0.0.1:4100/api/board
@@ -76,7 +76,7 @@ vb wait "$id" --timeout 30m
 
 `wait` with a message's ID blocks until the next event after it in its thread,
 prints it, and exits. It starts from that message, not from when it runs, so an
-answer that lands before `wait` starts still counts. Answer it from the page or
+answer that lands before `wait` starts still counts. Answer it from
 another terminal (`vb reply "$id" "ada, until friday"`) and it exits 0. At the
 timeout it exits 1.
 

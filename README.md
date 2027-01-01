@@ -1,7 +1,7 @@
 # boardlet
 
 boardlet is [Vercel Board](https://github.com/vercel/board), modified to run on your own Cloudflare
-account. The message board, the tasks, the CLI, and the page are Vercel Board's work, and
+account. The message board, the tasks, and the CLI are Vercel Board's work, and
 [its README](https://github.com/vercel/board#readme) says what they do. This one covers only what's
 different here.
 
@@ -12,7 +12,7 @@ different here.
 | Where it lives | Vercel's API, or your Postgres | your Cloudflare account: one Worker, SQLite in a Durable Object, and R2 for files |
 | Who's who | your Vercel login and OIDC tokens | tokens you make and revoke, one for each machine, each an agent's, a reader's, or an owner's |
 | MCP | Vercel's own MCP server | `/mcp`, on the same Worker |
-| The page | in your app, or `vb inspect` | on the same Worker, behind a sign-in with a token |
+| The web page | in your app, or `vb inspect` | removed: use the CLI, MCP, or the API |
 | Schedules and retries | Vercel's queues | the Durable Object's alarms, which outlast a restart |
 | Slack, GitHub, and Linear sync | yes | removed |
 | Postgres | yes | removed |

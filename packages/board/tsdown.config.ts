@@ -1,34 +1,5 @@
 // Changed from Vercel Board by the boardlet contributors: see NOTICE.
-import { readFileSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { build, defineConfig, type InlineConfig, type Rolldown } from 'tsdown'
-
-const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
-
-// `inspect`'s page: one prebuilt file, React included, so installing the
-// package installs no UI dependencies.
-export const page = {
-  config: false,
-  cwd: here('.'),
-  entry: { app: 'src/inspect/main.tsx' },
-  // Its source is `inspector/`, an app's own code: it imports board by its name, which the tsconfig's
-  // `paths` say is this source.
-  tsconfig: here('tsconfig.json'),
-  outDir: 'dist/inspect',
-  format: 'esm',
-  platform: 'browser',
-  target: 'es2022',
-  minify: true,
-  dts: false,
-  clean: true,
-  hash: false,
-  fixedExtension: false,
-  outExtensions: () => ({ js: '.js' }),
-  deps: { alwaysBundle: [/.*/], onlyBundle: false },
-  // The page's stylesheet goes in its one file too: its entry puts it in the document.
-  define: { 'process.env.NODE_ENV': '"production"', INSPECTOR_STYLE: JSON.stringify(readFileSync(here('inspector/style.css'), 'utf8')) },
-  logLevel: 'warn',
-} satisfies InlineConfig
+import { defineConfig } from 'tsdown'
 
 export default defineConfig([
   {
@@ -53,8 +24,6 @@ export default defineConfig([
       // `boardlet/mcp`: the board as a remote MCP endpoint, with nothing that needs Node.
       mcp: 'src/mcp/index.ts',
       cli: 'src/cli/bin.ts',
-      // `boardlet/inspect`: the inspector as a route handler in your app, with its page beside it.
-      inspect: 'src/inspect/handler.ts',
     },
     format: 'esm',
     platform: 'node',
@@ -71,20 +40,6 @@ export default defineConfig([
       onlyBundle: [/^experimental-a2(\/|$)/],
       dts: { alwaysBundle: [/^experimental-a2(\/|$)/] },
     },
-    plugins: [inspectorPage()],
     clean: true,
   },
 ])
-
-/**
- * `inspect`'s page is built with the rest, into `dist/inspect/app.js`, which the standalone CLI
- * reads where board is installed, and running from source too.
- */
-function inspectorPage(): Rolldown.Plugin {
-  return {
-    name: 'board:inspector-page',
-    async buildStart() {
-      await build(page)
-    },
-  }
-}

@@ -1,4 +1,5 @@
-// Who an actor is within its principal, and how it shows: for the board, sync, the CLI, and the inspector.
+// Changed from Vercel Board by the boardlet contributors: see NOTICE.
+// Who an actor is within its principal, and how it shows: for the board, sync, and the CLI.
 
 /**
  * What an actor's profile is, when it's a platform user a principal's sync speaks for: `slack:user:U0456`

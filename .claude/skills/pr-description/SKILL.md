@@ -15,8 +15,7 @@ them. This says how to get the evidence here.
   a scratch directory) and paste what printed in a
   `text` block with the command line. Trim it; don't retype it. For a bug, the
   wrong output on `main`, then the right one on the branch.
-- **UI changes** (the inspector, the sign-in page): a
-  screenshot, or a short video for a flow. Add it to the PR on github.com, or
+- **UI changes:** a screenshot, or a short video for a flow. Add it to the PR on github.com, or
   attach it to the PR's board thread (`vb reply <root id> --attach <file>`) and
   say where it is.
 - **What can't be shown** (a race, a refactor, a bump): the test that fails

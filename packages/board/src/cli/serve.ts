@@ -5,37 +5,25 @@ import type { AddressInfo } from 'node:net'
 import { userInfo } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
-import { BoardError, createBoardClient, type BoardClient } from '../client/client.ts'
+import { BoardError } from '../client/client.ts'
 import { localTokenFile } from '../client/node.ts'
 import { local } from '../server/local.ts'
 import { oidcTokens } from '../server/tokens.ts'
 import { board } from '../server/index.ts'
 import { hostCheckedBy } from '../server/board.ts'
-import { tailscale, tailscaleLogin } from './tailscale.ts'
+import { tailscale } from './tailscale.ts'
 
 export const DEFAULT_SERVE_PORT = 4100
-/** Where the board is mounted on its server: every other path is the inspector's, when it's served. */
+/** Where the board is mounted on its server. */
 const MOUNT = '/api/board'
-const mounted = (path: string) => path === MOUNT || path.startsWith(`${MOUNT}/`)
 const ISSUER = 'board:local'
 const BODY_MAX = 8 * 1024 * 1024
-
-/** What answers a request on the board's server that isn't for the board. */
-type Handler = (request: IncomingMessage, response: ServerResponse) => void
 
 export type LocalBoard = {
   /** The board's URL, `http://127.0.0.1:<port>/api/board`. */
   url: string
-  /** The port its server listens on, where a page beside the board is served too. */
+  /** The port its server listens on. */
   port: number
-  /** Answers every request outside the board's mount (`/api/board`) with `handler`: the inspector. Without one, the board answers them 404. */
-  page(handler: Handler): void
-  /**
-   * Who a request to the page is, where Tailscale serves the board: a client on the board as the
-   * person Tailscale says sent it, or null when it names no one. Undefined at any other host, where
-   * the page is yours.
-   */
-  visitor(request: IncomingMessage): BoardClient | null | undefined
   /** Who you are on it: `local:user:<name>`. */
   principal: string
   handle: string
@@ -79,10 +67,9 @@ async function carryOver(dir: string) {
  * Its keys live in memory for this run; it signs one token, for you, into a file only you can read
  * (`localTokenFile`), which `vb` on this machine picks up. `hosts` adds names a proxy in front of
  * it serves it on: a request for one reaches the board at that host's URL, which a token must be
- * minted for there, and your token is for its own. Its server answers the board under `/api/board`,
- * and what `page` is given everywhere else. `tailscale` names the hosts `tailscale serve` is the
- * proxy for: they're allowed like `hosts`, and a request for one with no token is the person
- * Tailscale says sent it (`tailscale()`).
+ * minted for there, and your token is for its own. Its server answers the board under `/api/board`.
+ * `tailscale` names the hosts `tailscale serve` is the proxy for: they're allowed like `hosts`, and
+ * a request for one with no token is the person Tailscale says sent it (`tailscale()`).
  */
 export async function serveLocal(options: { dir: string; port?: number; handle?: string; hosts?: readonly string[]; tailscale?: readonly string[] }): Promise<LocalBoard> {
   const dir = resolve(options.dir)
@@ -99,18 +86,8 @@ export async function serveLocal(options: { dir: string; port?: number; handle?:
   // Its own address, once the port is known: where every request reaches it but one for a host you allowed.
   let origin = ''
   let handler: ((request: Request) => Promise<Response>) | null = null
-  let page: Handler | null = null
   const server = createServer((request, response) => {
     if (!handler) return void response.writeHead(503).end()
-    if (page && !mounted((request.url ?? '/').split('?')[0]!)) {
-      // Whatever the page makes of a request, the board keeps serving.
-      try {
-        return page(request, response)
-      } catch {
-        if (!response.headersSent) response.writeHead(500)
-        return void response.end()
-      }
-    }
     void forward(handler, originOf(request, origin, hosts), request, response)
   })
   let port: number
@@ -157,37 +134,9 @@ export async function serveLocal(options: { dir: string; port?: number; handle?:
   await mkdir(dirname(file), { recursive: true, mode: 0o700 })
   await writeFile(file, JSON.stringify({ url, token, handle }), { mode: 0o600 })
 
-  // One client a person at each host: the page's requests reach the board in this process, as Tailscale named them.
-  const visitors = new Map<string, BoardClient>()
   return {
     url,
     port,
-    page(handler) {
-      page = handler
-    },
-    visitor(request) {
-      const at = originOf(request, origin, hosts)
-      // Only this server's own address is yours. At a host Tailscale serves, the page is whoever
-      // Tailscale names, or no one; and on a board behind Tailscale, so is it at any other host, so
-      // nothing about how a host is written, a port added or left out, makes a caller you.
-      if (at === origin) return undefined
-      if (!servedAt(tailnet, at)) return tailnet.size > 0 ? null : undefined
-      const login = tailscaleLogin(request.headers['tailscale-user-login'])
-      if (login === null) return null
-      const key = `${at} ${login}`
-      const known = visitors.get(key)
-      if (known) return known
-      const client = createBoardClient({
-        url: `${at}${MOUNT}`,
-        fetch: ((input: RequestInfo | URL, init?: RequestInit) => {
-          const sent = new Request(input, init)
-          sent.headers.set('tailscale-user-login', login)
-          return team.fetch(sent)
-        }) as typeof fetch,
-      })
-      visitors.set(key, client)
-      return client
-    },
     principal: `local:user:${handle}`,
     handle,
     token,
